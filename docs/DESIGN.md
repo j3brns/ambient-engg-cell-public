@@ -285,3 +285,7 @@ The [ADR index](adr/README.md) records selected architecture methods and verific
 ## Baseline scope correction
 
 [ADR 0007](adr/0007-baseline-ambient.md) supersedes the selective, coding-first scope of ADR 0001. The full baseline ambient application is the starting point; Kiro engineering is an added route. Historical decisions remain available to explain the correction.
+
+## Git provider bootstrap sequence
+
+Use native Git for clone, fetch, branch, commit and push. The pre-PoC GitHub delivery adapter uses gh; the PoC on-premises GitLab delivery adapter uses glab. Provider-specific commands remain behind explicit operations; constrained publication owns mutation credentials. These application adapters are planned, not implemented by the CI scaffold. See [ADR 0010](adr/0010-git-provider-cli.md).

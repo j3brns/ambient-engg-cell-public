@@ -72,3 +72,9 @@ Read knowledge/index.md, then the relevant concept, source and ADR. Treat draft 
 | Tests proved structure, not deployment or factual truth | Name the tested revision, environment and limits; keep generated content and independent evidence distinct. |
 
 Capture future lessons only when they change an actionable rule, check or design. Update its owning section rather than accumulating a second policy catalogue here.
+
+## Keep both CI adapters current while developing on GitHub
+
+Why: an untested GitLab scaffold drifts if only the active GitHub workflow follows code and tooling changes.
+
+Update GitHub Actions and GitLab CI in the same change whenever commands, dependency pins, language versions, build steps, quality gates or generated artefacts change. Keep the underlying checks equivalent; document provider-specific revision, runner and permission differences in docs/GITLAB.md. Review both configurations before publishing. GitHub success does not prove GitLab execution: record target-instance validation as pending until it runs. Do not postpone GitLab maintenance until migration.

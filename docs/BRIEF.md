@@ -107,3 +107,7 @@ Separate AgentCore sessions with independent clones are selected for concurrent 
 ## Baseline scope correction
 
 [ADR 0007](adr/0007-baseline-ambient.md) supersedes the earlier selective, coding-first interpretation of upstream reuse. Preserve the full baseline ambient capability set unless a concrete incompatibility is documented and escalated.
+
+## Git provider bootstrap sequence
+
+Use native Git for clone, fetch, branch, commit and push. The pre-PoC GitHub delivery adapter uses gh; the PoC on-premises GitLab delivery adapter uses glab. Provider-specific commands remain behind explicit operations; constrained publication owns mutation credentials. These application adapters are planned, not implemented by the CI scaffold. See [ADR 0010](adr/0010-git-provider-cli.md).

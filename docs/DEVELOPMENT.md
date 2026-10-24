@@ -53,3 +53,9 @@ Install the development extras, then run `ruff check .` and `ruff format --check
 ## Make entry point
 
 With development extras installed and GNU Make available, run `make check` after staging changes. Use `make lint`, `make format-check`, `make size-check`, `make test`, `make docs-check` or `make knowledge-check` separately for focused feedback. `make format` applies formatting. The same underlying Python/Ruff commands run in CI; no application logic belongs in Make.
+
+## GitLab CI
+
+The [GitLab scaffold](GITLAB.md) supplies detached-MR/default-branch engineering checks and optional MR/issue templates. Target-instance lint and runner rehearsal are required before treating it as active. Root .gitlab-ci.yml is a setup/configuration change and requires this document to change in the same commit.
+
+CI changes require reviewing both .github/workflows/quality.yml and .gitlab-ci.yml while GitHub is primary. Match the underlying checks and pins; retain provider-specific revision handling and document it in GITLAB.md.

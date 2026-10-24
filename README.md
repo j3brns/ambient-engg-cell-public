@@ -113,3 +113,7 @@ Agent context: [shared rules](AGENTS.md), [OKF decision](docs/adr/0008-curated-o
 Implementation guidance: [coding standards](docs/CODING_STANDARDS.md). Python changes require Ruff lint/format, tests and current documentation.
 
 Convenience entry point: `make check` after staging the change (GNU Make required). Direct commands remain documented for other environments.
+
+GitLab users: [repository scaffold and activation guide](docs/GITLAB.md). Configuration is prepared; target-instance execution remains unverified.
+
+Delivery bootstrap: native Git plus gh on GitHub before the PoC; native Git plus glab for the GitLab PoC. See [the adapter decision](docs/adr/0010-git-provider-cli.md).

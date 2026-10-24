@@ -59,3 +59,11 @@ The [coding standards](CODING_STANDARDS.md) define naming, contract clarity, exc
 ## Size, complexity and test adjudication
 
 Ruff now enforces Python complexity <=10, branches <=12, statements <=50, ordinary-string f-string preference, logging interpolation and Bugbear checks. The module-size check caps first-party Python/TS/TSX modules at 500 physical lines. Make is a thin convenience interface. Test completeness is assessed through observable boundary/failure cases; coverage targets are explicitly distinguished from implemented coverage collection. See [the ambient source review](reviews/ambient-coding-standards.md).
+
+## GitLab verification scope
+
+The GitLab scaffold invokes the existing quality commands and checks each committed documentation change. Local YAML parsing is syntax evidence only; target CI Lint, protected settings and live runner execution remain explicit activation checks. Do not present engineering pipeline success as a trusted production acceptance receipt.
+
+## Dual CI maintenance
+
+While development is hosted on GitHub, GitHub Actions and GitLab CI remain maintained adapters for the same quality checks. A changed toolchain, gate or build command must be reflected in both configurations and setup guidance in the same change. Review command parity, version pins, generated-output checks and each provider's revision range. This is a review requirement; no claim of automatic cross-provider semantic equivalence is made. GitLab runner execution remains a separate activation check.

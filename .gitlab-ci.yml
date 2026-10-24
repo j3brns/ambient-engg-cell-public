@@ -1,0 +1,37 @@
+# Engineering feedback only. Protected acceptance is configured separately.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - when: never
+
+stages: [verify]
+
+variables:
+  GIT_DEPTH: "0"
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+quality:
+  stage: verify
+  image: python:3.11.14-bookworm
+  timeout: 10m
+  before_script:
+    - python --version
+    - git --version
+    - make --version
+    - python -m pip install 'ruff==0.16.6'
+  script:
+    - make lint format-check size-check test knowledge-check
+    - |
+      set -eu
+      if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then
+        if [ "${CI_MERGE_REQUEST_EVENT_TYPE:-detached}" != "detached" ]; then
+          echo 'Merged-result/train range handling requires separate validation.' >&2
+          exit 1
+        fi
+        base="$CI_MERGE_REQUEST_DIFF_BASE_SHA"
+      else
+        base="$CI_COMMIT_BEFORE_SHA"
+      fi
+      test -n "$base"
+      python scripts/check_docs.py --base "$base" --head "$CI_COMMIT_SHA"
