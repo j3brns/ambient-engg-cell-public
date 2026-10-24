@@ -14,7 +14,7 @@ Use uv 0.11.33 and Python 3.11.14, locked setup and make check as documented in 
 
 ## Repository context
 
-The source of record is the foundation/scaffold-quality branch in j3brns/ambient-engg-cell-public, reviewed in PR #1. Issue #2 tracks the implementation ledger. This session's local repository was materialised through the authenticated GitHub connector and has no committed local ancestry; staged local checks do not establish remote history. A successor should prefer a normal authenticated clone of the review branch. Preserve any uncommitted local changes before replacing this working copy. Do not force-push, invent ancestry or treat the local unborn main as the remote main.
+The source of record is the foundation/scaffold-quality branch in j3brns/ambient-engg-cell-public, reviewed in PR #3 (follow-up to merged PR #1). Issue #2 tracks the implementation ledger. This session's local repository was materialised through the authenticated GitHub connector and has no committed local ancestry; staged local checks do not establish remote history. A successor should prefer a normal authenticated clone of the review branch. Preserve any uncommitted local changes before replacing this working copy. Do not force-push, invent ancestry or treat the local unborn main as the remote main.
 
 ## Evidence limits
 

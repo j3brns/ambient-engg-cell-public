@@ -2,7 +2,7 @@
 
 Owner: project maintainer · Updated: 24 October 2026
 
-This is the implementation ledger. ADRs own design decisions; the OKF corpus explains sourced context. Status means evidence is available, not merely a file exists. Progress is delivered through PR #1 until reviewed and merged.
+This is the implementation ledger. ADRs own design decisions; the OKF corpus explains sourced context. Status means evidence is available, not merely a file exists. Initial scaffold PR #1 is merged. Foundation hardening is reviewed in PR #3; issue #2 tracks remaining gates.
 
 | ID | Work | Status | Exit evidence / dependency |
 | --- | --- | --- | --- |
