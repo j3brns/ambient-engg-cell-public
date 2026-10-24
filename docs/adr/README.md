@@ -1,9 +1,12 @@
 # Architecture decision records
 
+Follow [ADR 00: the Y-statement convention](0000-adr-convention.md). Records are comprehensive enough to judge the trade-off and succinct enough to read during review.
+
 These records explain the selected methods, alternatives and consequences. Accepted design does not mean deployed or verified. Changes that supersede a decision require a new ADR and updates to the owning design documentation.
 
 | ADR | Decision | State |
 | --- | --- | --- |
+| [00](0000-adr-convention.md) | ADR convention, illustrated by kettle placement | Accepted convention; illustrative example |
 | [0001](0001-ambient-foundation.md) | Derive from the AWS ambient sample | Accepted for implementation; source import pending |
 | [0002](0002-durable-progression.md) | Step Functions owns durable progression | Accepted design; live integration pending |
 | [0003](0003-concurrent-isolation.md) | Separate AgentCore sessions and independent clones | Accepted design; concurrency spike pending |

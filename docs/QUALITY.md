@@ -39,3 +39,7 @@ Escalate material scope changes, unverifiable security assumptions, inaccessible
 These principles were compared with Modelo AGENTS.md, CONTRIBUTING.md and ADR 0004 at commit `5ed75c2e42651c70101be77ebb155518914b9610`. One writer per branch, exact-revision evidence and documentation completion transfer to this workspace. Catalogue-specific restrictions do not.
 
 The initial CI gate executes unit tests and documentation validation, including every commit in a PR range. It does not yet perform lint, vulnerability scanning or deployed integration tests; those capabilities must be added and demonstrated before claiming them. Failed or unavailable tooling must not be labelled clean. Pre-v1 debt requires escalation and resolution, not merely an issue permitting an unbounded workaround.
+
+## Decision records explain the trade-off
+
+Follow [ADR 00](adr/0000-adr-convention.md): a Y-statement captures context, concern, choice, benefit and accepted downside. Keep alternatives, consequences and verification succinct; distinguish accepted design from demonstrated behaviour. Record one consequential choice per ADR.

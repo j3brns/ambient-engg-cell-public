@@ -1,27 +1,19 @@
 # 0002: Step Functions owns durable progression
 
-Date: 24 October 2026
-
-Status: Accepted design; live integration pending
-
-## Context and purpose
-
-Jobs must survive coding processes, human waits and retries. Competing schedulers could repeat work or external effects.
+Date: 24 October 2026 · Status: Accepted design; live integration pending
 
 ## Decision
 
-Use Step Functions Standard for durable stages. The job service owns records, claims and decisions; SQS buffers dispatch. Kiro native workflows operate inside a bounded assignment.
+In the context of **engineering jobs that outlive individual coding processes**, facing **human waits, retries and the risk of competing schedulers**, we decided to **use Step Functions Standard for durable progression, with job records and claims in the job service, SQS for buffering and Kiro workflows bounded to one assignment**, to achieve **make progression recoverable and give each transition one owner**, accepting **AWS coupling, orchestration cost and explicit adapter and reconciliation work**.
 
-## Alternatives considered
+## Alternatives
 
 A custom DynamoDB/SQS engine duplicates durable progression. Temporal adds an operated platform. Native Kiro workflows do not own external acceptance.
 
-## Consequences
+## Consequences and verification
 
 Define authoritative transitions and reconcile uncertain starts and side effects. No competing dependency graph for externally tracked work.
 
-## Verification
+**Verify:** Duplicate dispatch, stale completion, callback loss, cancellation and recovery rehearsals.
 
-Duplicate dispatch, stale completion, callback loss, cancellation and recovery rehearsals.
-
-See [technical design](../DESIGN.md) and [agreed brief](../BRIEF.md).
+See [design](../DESIGN.md) and [brief](../BRIEF.md).

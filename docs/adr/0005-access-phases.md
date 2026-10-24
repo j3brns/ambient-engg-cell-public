@@ -1,27 +1,19 @@
 # 0005: AWS credential helper for PoC; corporate IdP for MVP
 
-Date: 24 October 2026
-
-Status: Accepted phased requirement; federation configuration pending
-
-## Context and purpose
-
-The existing AWS login does not automatically authenticate an unrelated web application. The PoC should use current team access without adding a directory.
+Date: 24 October 2026 · Status: Accepted phased requirement; federation configuration pending
 
 ## Decision
 
-Use a loopback helper with the existing AWS credential chain and SigV4 for PoC. Move to corporate browser federation for MVP, retaining workspace capabilities and separate workload IAM roles.
+In the context of **a PoC using the team’s existing AWS login and an MVP needing ordinary browser access**, facing **the absence of automatic authentication between an AWS console session and this application**, we decided to **use a loopback credential helper with SigV4 for the PoC, then corporate IdP browser federation for the MVP while retaining the capability model**, to achieve **start with available access and move to shared browser sign-in without redesigning authorisation**, accepting **a temporary local installation burden and a later federation integration**.
 
-## Alternatives considered
+## Alternatives
 
 Direct IdP sign-in is the desired MVP experience. Cognito brokerage versus direct federation remains an implementation decision requiring the actual IdP contract.
 
-## Consequences
+## Consequences and verification
 
 The helper must validate host/origin and session/CSRF tokens, reject arbitrary targets and keep credentials outside browser JavaScript. Jobs continue after it closes.
 
-## Verification
+**Verify:** Credential expiry; denied principal; CSRF/origin checks; stopping helper does not stop remote work.
 
-Credential expiry; denied principal; CSRF/origin checks; stopping helper does not stop remote work.
-
-See [technical design](../DESIGN.md) and [agreed brief](../BRIEF.md).
+See [design](../DESIGN.md) and [brief](../BRIEF.md).
