@@ -13,3 +13,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: knowledge-contract
+        name: Validate curated knowledge and graph freshness
+        entry: python scripts/check_knowledge.py --check
+        language: system
+        pass_filenames: false
+        always_run: true

@@ -37,3 +37,7 @@ Reviewed [Modelo](https://gitlab.com/julianburns/modelo/-/tree/main) at commit `
 ## README illustrations
 
 The README uses repository-owned SVGs in docs/img/: a geometric cell logo, proposed architecture and concurrent-delivery diagrams. They contain no external resources or executable content. They describe the intended design, not a deployed system or UI capture. Update labels, captions and descriptive text in the same change when architecture changes.
+
+## Curated knowledge
+
+Start at [the knowledge index](../knowledge/index.md). ADRs remain the decision authority; wiki pages explain and link their context. Run `python scripts/check_knowledge.py` after curated changes and stage graph.json alongside the pages. CI and pre-commit check graph freshness without invoking an LLM. The generated graph can be deleted and rebuilt. No graph server or embedding service is required.

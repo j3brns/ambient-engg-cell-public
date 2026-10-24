@@ -77,8 +77,9 @@ def validate(before: dict[str, bytes], after: dict[str, bytes]) -> list[str]:
         text = re.sub(r"```.*?```|~~~.*?~~~", "", text, flags=re.S)
         targets = re.findall(r"!?\[[^\]]*\]\(([^)]+)\)", text)
         # Reference definitions cover full, collapsed and shortcut references.
-        # Validate every definition, including unused ones, to avoid stale targets.
-        targets.extend(re.findall(r"^ {0,3}\[[^\]]+\]:[ \t]*(<[^>]+>|\S+)", text, flags=re.M))
+        # Validate every link definition, including unused ones, to avoid stale
+        # targets. Footnote definitions contain prose rather than link targets.
+        targets.extend(re.findall(r"^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*(<[^>]+>|\S+)", text, flags=re.M))
         for target in targets:
             target = target.strip().split(' "', 1)[0].strip("<>")
             url = urlsplit(target)

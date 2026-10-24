@@ -1,0 +1,834 @@
+{
+  "edges": [
+    {
+      "from": "architecture/baseline",
+      "kind": "link",
+      "to": "architecture/contracts"
+    },
+    {
+      "from": "architecture/baseline",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "architecture/baseline",
+      "kind": "link",
+      "to": "architecture/identity"
+    },
+    {
+      "from": "architecture/baseline",
+      "kind": "link",
+      "to": "architecture/lifecycle"
+    },
+    {
+      "from": "architecture/baseline",
+      "kind": "link",
+      "to": "blueprints/aws-ambient"
+    },
+    {
+      "from": "architecture/baseline",
+      "kind": "link",
+      "to": "decisions/evolution"
+    },
+    {
+      "from": "architecture/baseline",
+      "kind": "source",
+      "to": "https://github.com/aws-samples/sample-ambient-agent/tree/7b9e0f1b7d45ac4c704e6f40090d029323e43c79"
+    },
+    {
+      "from": "architecture/baseline",
+      "kind": "link",
+      "to": "sources/ambient-article"
+    },
+    {
+      "from": "architecture/baseline",
+      "kind": "link",
+      "to": "sources/rc31"
+    },
+    {
+      "from": "architecture/baseline",
+      "kind": "link",
+      "to": "sources/rc31a"
+    },
+    {
+      "from": "architecture/baseline",
+      "kind": "source",
+      "to": "sources/session-2026-10-24"
+    },
+    {
+      "from": "architecture/contracts",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "architecture/contracts",
+      "kind": "link",
+      "to": "architecture/identity"
+    },
+    {
+      "from": "architecture/contracts",
+      "kind": "link",
+      "to": "architecture/lifecycle"
+    },
+    {
+      "from": "architecture/contracts",
+      "kind": "link",
+      "to": "concepts/evidence-learning"
+    },
+    {
+      "from": "architecture/contracts",
+      "kind": "source",
+      "to": "sources/rc31"
+    },
+    {
+      "from": "architecture/engineering",
+      "kind": "link",
+      "to": "architecture/baseline"
+    },
+    {
+      "from": "architecture/engineering",
+      "kind": "link",
+      "to": "architecture/identity"
+    },
+    {
+      "from": "architecture/engineering",
+      "kind": "link",
+      "to": "blueprints/aws-coding-hosting"
+    },
+    {
+      "from": "architecture/engineering",
+      "kind": "link",
+      "to": "concepts/evidence-learning"
+    },
+    {
+      "from": "architecture/engineering",
+      "kind": "source",
+      "to": "https://kiro.dev/docs/cli/headless/"
+    },
+    {
+      "from": "architecture/engineering",
+      "kind": "link",
+      "to": "project/requirements"
+    },
+    {
+      "from": "architecture/engineering",
+      "kind": "source",
+      "to": "sources/session-2026-10-24"
+    },
+    {
+      "from": "architecture/identity",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "architecture/identity",
+      "kind": "link",
+      "to": "concepts/curation"
+    },
+    {
+      "from": "architecture/identity",
+      "kind": "link",
+      "to": "project/requirements"
+    },
+    {
+      "from": "architecture/identity",
+      "kind": "source",
+      "to": "sources/session-2026-10-24"
+    },
+    {
+      "from": "architecture/lifecycle",
+      "kind": "link",
+      "to": "architecture/baseline"
+    },
+    {
+      "from": "architecture/lifecycle",
+      "kind": "link",
+      "to": "architecture/contracts"
+    },
+    {
+      "from": "architecture/lifecycle",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "architecture/lifecycle",
+      "kind": "link",
+      "to": "context/current"
+    },
+    {
+      "from": "architecture/lifecycle",
+      "kind": "source",
+      "to": "sources/rc31"
+    },
+    {
+      "from": "blueprints/aws-ambient",
+      "kind": "link",
+      "to": "architecture/baseline"
+    },
+    {
+      "from": "blueprints/aws-ambient",
+      "kind": "link",
+      "to": "architecture/contracts"
+    },
+    {
+      "from": "blueprints/aws-ambient",
+      "kind": "link",
+      "to": "architecture/lifecycle"
+    },
+    {
+      "from": "blueprints/aws-ambient",
+      "kind": "source",
+      "to": "https://aws.amazon.com/blogs/machine-learning/building-ambient-agents-with-amazon-bedrock-agentcore-from-event-driven-signals-to-human-in-the-loop-workflows/"
+    },
+    {
+      "from": "blueprints/aws-ambient",
+      "kind": "source",
+      "to": "https://github.com/aws-samples/sample-ambient-agent/tree/7b9e0f1b7d45ac4c704e6f40090d029323e43c79"
+    },
+    {
+      "from": "blueprints/aws-assisted-sdlc",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "blueprints/aws-assisted-sdlc",
+      "kind": "source",
+      "to": "https://github.com/aws-samples/sample-agent-assisted-sdlc"
+    },
+    {
+      "from": "blueprints/aws-coding-hosting",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "blueprints/aws-coding-hosting",
+      "kind": "source",
+      "to": "https://aws.amazon.com/blogs/machine-learning/its-safe-to-close-your-laptop-now-hosting-coding-agents-on-amazon-bedrock-agentcore/"
+    },
+    {
+      "from": "blueprints/aws-coding-hosting",
+      "kind": "source",
+      "to": "https://github.com/aws-samples/sample-amazon-bedrock-agentcore-coding-agents"
+    },
+    {
+      "from": "concepts/curation",
+      "kind": "link",
+      "to": "context/current"
+    },
+    {
+      "from": "concepts/curation",
+      "kind": "link",
+      "to": "decisions/evolution"
+    },
+    {
+      "from": "concepts/curation",
+      "kind": "link",
+      "to": "sources/earlier-context"
+    },
+    {
+      "from": "concepts/curation",
+      "kind": "source",
+      "to": "sources/llm-wiki"
+    },
+    {
+      "from": "concepts/curation",
+      "kind": "source",
+      "to": "sources/okf"
+    },
+    {
+      "from": "concepts/evidence-learning",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "concepts/evidence-learning",
+      "kind": "link",
+      "to": "concepts/curation"
+    },
+    {
+      "from": "concepts/evidence-learning",
+      "kind": "link",
+      "to": "context/current"
+    },
+    {
+      "from": "concepts/evidence-learning",
+      "kind": "source",
+      "to": "sources/symphonic"
+    },
+    {
+      "from": "context/current",
+      "kind": "link",
+      "to": "concepts/curation"
+    },
+    {
+      "from": "context/current",
+      "kind": "link",
+      "to": "decisions/evolution"
+    },
+    {
+      "from": "context/current",
+      "kind": "link",
+      "to": "project/overview"
+    },
+    {
+      "from": "context/current",
+      "kind": "source",
+      "to": "sources/session-2026-10-24"
+    },
+    {
+      "from": "decisions/evolution",
+      "kind": "link",
+      "to": "architecture/baseline"
+    },
+    {
+      "from": "decisions/evolution",
+      "kind": "link",
+      "to": "context/current"
+    },
+    {
+      "from": "decisions/evolution",
+      "kind": "link",
+      "to": "project/requirements"
+    },
+    {
+      "from": "decisions/evolution",
+      "kind": "source",
+      "to": "sources/session-2026-10-24"
+    },
+    {
+      "from": "project/overview",
+      "kind": "link",
+      "to": "architecture/baseline"
+    },
+    {
+      "from": "project/overview",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "project/overview",
+      "kind": "link",
+      "to": "context/current"
+    },
+    {
+      "from": "project/overview",
+      "kind": "link",
+      "to": "decisions/evolution"
+    },
+    {
+      "from": "project/overview",
+      "kind": "link",
+      "to": "project/requirements"
+    },
+    {
+      "from": "project/overview",
+      "kind": "source",
+      "to": "sources/session-2026-10-24"
+    },
+    {
+      "from": "project/requirements",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "project/requirements",
+      "kind": "link",
+      "to": "architecture/identity"
+    },
+    {
+      "from": "project/requirements",
+      "kind": "link",
+      "to": "context/current"
+    },
+    {
+      "from": "project/requirements",
+      "kind": "link",
+      "to": "decisions/evolution"
+    },
+    {
+      "from": "project/requirements",
+      "kind": "source",
+      "to": "sources/session-2026-10-24"
+    },
+    {
+      "from": "sources/ambient-article",
+      "kind": "link",
+      "to": "architecture/baseline"
+    },
+    {
+      "from": "sources/ambient-article",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "sources/ambient-article",
+      "kind": "link",
+      "to": "concepts/evidence-learning"
+    },
+    {
+      "from": "sources/ambient-article",
+      "kind": "source",
+      "to": "urn:ambient-cell:private-source:02-Ambient-Blueprint.txt"
+    },
+    {
+      "from": "sources/earlier-context",
+      "kind": "link",
+      "to": "concepts/curation"
+    },
+    {
+      "from": "sources/earlier-context",
+      "kind": "link",
+      "to": "concepts/evidence-learning"
+    },
+    {
+      "from": "sources/earlier-context",
+      "kind": "source",
+      "to": "urn:ambient-cell:private-retrieval:earlier-project-context"
+    },
+    {
+      "from": "sources/hosting-article",
+      "kind": "link",
+      "to": "architecture/baseline"
+    },
+    {
+      "from": "sources/hosting-article",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "sources/hosting-article",
+      "kind": "link",
+      "to": "concepts/evidence-learning"
+    },
+    {
+      "from": "sources/hosting-article",
+      "kind": "source",
+      "to": "urn:ambient-cell:private-source:03-Agentcore-hosting-Coding-agents.txt"
+    },
+    {
+      "from": "sources/llm-wiki",
+      "kind": "link",
+      "to": "concepts/curation"
+    },
+    {
+      "from": "sources/llm-wiki",
+      "kind": "source",
+      "to": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f"
+    },
+    {
+      "from": "sources/okf",
+      "kind": "link",
+      "to": "concepts/curation"
+    },
+    {
+      "from": "sources/okf",
+      "kind": "source",
+      "to": "https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md"
+    },
+    {
+      "from": "sources/rc31",
+      "kind": "link",
+      "to": "architecture/baseline"
+    },
+    {
+      "from": "sources/rc31",
+      "kind": "link",
+      "to": "architecture/contracts"
+    },
+    {
+      "from": "sources/rc31",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "sources/rc31",
+      "kind": "link",
+      "to": "architecture/identity"
+    },
+    {
+      "from": "sources/rc31",
+      "kind": "link",
+      "to": "architecture/lifecycle"
+    },
+    {
+      "from": "sources/rc31",
+      "kind": "link",
+      "to": "concepts/evidence-learning"
+    },
+    {
+      "from": "sources/rc31",
+      "kind": "link",
+      "to": "context/current"
+    },
+    {
+      "from": "sources/rc31",
+      "kind": "link",
+      "to": "decisions/evolution"
+    },
+    {
+      "from": "sources/rc31",
+      "kind": "source",
+      "to": "urn:ambient-cell:private-blueprint:rc31"
+    },
+    {
+      "from": "sources/rc31a",
+      "kind": "link",
+      "to": "architecture/baseline"
+    },
+    {
+      "from": "sources/rc31a",
+      "kind": "link",
+      "to": "architecture/contracts"
+    },
+    {
+      "from": "sources/rc31a",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "sources/rc31a",
+      "kind": "link",
+      "to": "architecture/identity"
+    },
+    {
+      "from": "sources/rc31a",
+      "kind": "link",
+      "to": "architecture/lifecycle"
+    },
+    {
+      "from": "sources/rc31a",
+      "kind": "link",
+      "to": "concepts/evidence-learning"
+    },
+    {
+      "from": "sources/rc31a",
+      "kind": "link",
+      "to": "context/current"
+    },
+    {
+      "from": "sources/rc31a",
+      "kind": "link",
+      "to": "decisions/evolution"
+    },
+    {
+      "from": "sources/rc31a",
+      "kind": "source",
+      "to": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/ambient-engineering-blueprint-rc-3-1a.html"
+    },
+    {
+      "from": "sources/session-2026-10-24",
+      "kind": "link",
+      "to": "context/current"
+    },
+    {
+      "from": "sources/session-2026-10-24",
+      "kind": "link",
+      "to": "decisions/evolution"
+    },
+    {
+      "from": "sources/session-2026-10-24",
+      "kind": "link",
+      "to": "project/requirements"
+    },
+    {
+      "from": "sources/session-2026-10-24",
+      "kind": "source",
+      "to": "urn:ambient-cell:private-session:2026-10-24"
+    },
+    {
+      "from": "sources/symphonic",
+      "kind": "link",
+      "to": "architecture/baseline"
+    },
+    {
+      "from": "sources/symphonic",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "sources/symphonic",
+      "kind": "link",
+      "to": "concepts/evidence-learning"
+    },
+    {
+      "from": "sources/symphonic",
+      "kind": "source",
+      "to": "urn:ambient-cell:private-source:01-Symphonic-article.txt"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "architecture/baseline",
+      "path": "architecture/baseline.md",
+      "sha256": "ed9d7e4e3249b3fe3d8bc9af4205fd5dea1aee2a831d07d1d66f72a08930c5b5",
+      "status": "draft",
+      "title": "Baseline ambient application",
+      "type": "Architecture"
+    },
+    {
+      "id": "architecture/contracts",
+      "path": "architecture/contracts.md",
+      "sha256": "91f8b6c2023bae128ec12d8277ebfe70a244c42272243c7c909856927ac09726",
+      "status": "draft",
+      "title": "Job and execution contracts",
+      "type": "Architecture"
+    },
+    {
+      "id": "architecture/engineering",
+      "path": "architecture/engineering.md",
+      "sha256": "4c28d8d31e56e44d7d755da4a27b58a2f3cb77faef43e0d73c78829178117205",
+      "status": "draft",
+      "title": "Kiro engineering route",
+      "type": "Architecture"
+    },
+    {
+      "id": "architecture/identity",
+      "path": "architecture/identity.md",
+      "sha256": "b8ddc009da01d18f15b5534d371c4506e06b286fc9a32148dc3052ca0ebf488e",
+      "status": "draft",
+      "title": "Team access and workload authority",
+      "type": "Architecture"
+    },
+    {
+      "id": "architecture/lifecycle",
+      "path": "architecture/lifecycle.md",
+      "sha256": "f1c75406a23c4ff4235b3eb88a636c743016e0bcd54b8c7ef1f40e4d21dacc4f",
+      "status": "draft",
+      "title": "Human handover and recovery",
+      "type": "Architecture"
+    },
+    {
+      "id": "blueprints/aws-ambient",
+      "path": "blueprints/aws-ambient.md",
+      "sha256": "0c26b337f601b7c9c5825bd4d7701163b1aa2f9118692d057bf7ce80afb88136",
+      "status": "draft",
+      "title": "AWS ambient agents blueprint",
+      "type": "Reference Blueprint"
+    },
+    {
+      "id": "blueprints/aws-assisted-sdlc",
+      "path": "blueprints/aws-assisted-sdlc.md",
+      "sha256": "4eb774f73b216c2a019b0808873658aba41d061788b4697d30c5f7f9316c2ca7",
+      "status": "draft",
+      "title": "AWS agent-assisted SDLC sample",
+      "type": "Reference Blueprint"
+    },
+    {
+      "id": "blueprints/aws-coding-hosting",
+      "path": "blueprints/aws-coding-hosting.md",
+      "sha256": "c450a1cb9135668937d5f32888ba97e9f0421792974a1565301d9f203cb1fdd3",
+      "status": "draft",
+      "title": "AWS coding-agent hosting blueprint",
+      "type": "Reference Blueprint"
+    },
+    {
+      "id": "concepts/curation",
+      "path": "concepts/curation.md",
+      "sha256": "1cb26c79dbdada2cb73a9b983111d666f5fa916f46dad956292b29882d3272ce",
+      "status": "draft",
+      "title": "Curated content and working context",
+      "type": "Playbook"
+    },
+    {
+      "id": "concepts/evidence-learning",
+      "path": "concepts/evidence-learning.md",
+      "sha256": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
+      "status": "draft",
+      "title": "Evidence and learning",
+      "type": "Concept"
+    },
+    {
+      "id": "context/current",
+      "path": "context/current.md",
+      "sha256": "30304a7c1b1058236b09d4740d3579aa1a5ec6b32c97a0bd0cd01e3529ce1a97",
+      "status": "draft",
+      "title": "Working context at initial wiki ingestion",
+      "type": "Context"
+    },
+    {
+      "id": "decisions/evolution",
+      "path": "decisions/evolution.md",
+      "sha256": "4fe0168c9b4752ef086e1369b129cf67464b153720a3e461e6cb1be26bd9c5e8",
+      "status": "draft",
+      "title": "Scope evolution and superseded statements",
+      "type": "Decision history"
+    },
+    {
+      "id": "https://aws.amazon.com/blogs/machine-learning/building-ambient-agents-with-amazon-bedrock-agentcore-from-event-driven-signals-to-human-in-the-loop-workflows/",
+      "type": "External source"
+    },
+    {
+      "id": "https://aws.amazon.com/blogs/machine-learning/its-safe-to-close-your-laptop-now-hosting-coding-agents-on-amazon-bedrock-agentcore/",
+      "type": "External source"
+    },
+    {
+      "id": "https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f",
+      "type": "External source"
+    },
+    {
+      "id": "https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md",
+      "type": "External source"
+    },
+    {
+      "id": "https://github.com/aws-samples/sample-agent-assisted-sdlc",
+      "type": "External source"
+    },
+    {
+      "id": "https://github.com/aws-samples/sample-amazon-bedrock-agentcore-coding-agents",
+      "type": "External source"
+    },
+    {
+      "id": "https://github.com/aws-samples/sample-ambient-agent/tree/7b9e0f1b7d45ac4c704e6f40090d029323e43c79",
+      "type": "External source"
+    },
+    {
+      "id": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/ambient-engineering-blueprint-rc-3-1a.html",
+      "type": "External source"
+    },
+    {
+      "id": "https://kiro.dev/docs/cli/headless/",
+      "type": "External source"
+    },
+    {
+      "id": "project/overview",
+      "path": "project/overview.md",
+      "sha256": "bc8c62e29f16c670827e2d0e74b444c6b02d26e15a7bd5991c5746bc8e7ebbc7",
+      "status": "draft",
+      "title": "Ambient Engineering Cell",
+      "type": "Project"
+    },
+    {
+      "id": "project/requirements",
+      "path": "project/requirements.md",
+      "sha256": "6100ebe0fddbff3f93cb3987338f2104e084371ac7c4a549b7e3ff3f8b296a1e",
+      "status": "draft",
+      "title": "Requirements and authority",
+      "type": "Requirements"
+    },
+    {
+      "id": "sources/ambient-article",
+      "path": "sources/ambient-article.md",
+      "sha256": "6f76fb7487e817ae4b65688529c1a5fec38b18d563df188066d7be70c3262f01",
+      "status": "draft",
+      "title": "AWS ambient article supplied by user",
+      "type": "Source"
+    },
+    {
+      "id": "sources/earlier-context",
+      "path": "sources/earlier-context.md",
+      "sha256": "9527e6382e7037f834c7bf57db63d12bc86d705d0e1131d9d89d6747d22ca353",
+      "status": "draft",
+      "title": "Earlier context: curation and evidence",
+      "type": "Source"
+    },
+    {
+      "id": "sources/hosting-article",
+      "path": "sources/hosting-article.md",
+      "sha256": "5a033eecf781a3d280aefea3c1de3d00e02920b6538d9eb69063c0704b1d663b",
+      "status": "draft",
+      "title": "Coding-agent hosting article supplied by user",
+      "type": "Source"
+    },
+    {
+      "id": "sources/llm-wiki",
+      "path": "sources/llm-wiki.md",
+      "sha256": "4e484b10cd666ac4914ab99e8524dbacefc094c9de0756589613653d41bb3103",
+      "status": "draft",
+      "title": "LLM Wiki pattern",
+      "type": "Reference"
+    },
+    {
+      "id": "sources/okf",
+      "path": "sources/okf.md",
+      "sha256": "7a49b98529555744a1f613e8481e093b41aa64d6d5bd48e698616fc9f00ec6eb",
+      "status": "draft",
+      "title": "Open Knowledge Format v0.2",
+      "type": "Reference"
+    },
+    {
+      "id": "sources/rc31",
+      "path": "sources/rc31.md",
+      "sha256": "1e52e1d44cd821430cf0b97f1f715604e2f5ecd9b9d14a73f688bb34d528792d",
+      "status": "draft",
+      "title": "Ambient Engineering Blueprint RC3.1",
+      "type": "Source"
+    },
+    {
+      "id": "sources/rc31a",
+      "path": "sources/rc31a.md",
+      "sha256": "15a649d78ff71079fb5cfb2d9cf17fc35ee6711b94fd829fd9ed1e63007306c9",
+      "status": "draft",
+      "title": "Ambient Engineering Blueprint RC3.1a working revision",
+      "type": "Source"
+    },
+    {
+      "id": "sources/session-2026-10-24",
+      "path": "sources/session-2026-10-24.md",
+      "sha256": "9b5cd87c001bd7987a81f1a1daf2fea2a0c758e32d4717e79d951adeb2fc8957",
+      "status": "draft",
+      "title": "Project session: 24 October 2026",
+      "type": "Source"
+    },
+    {
+      "id": "sources/symphonic",
+      "path": "sources/symphonic.md",
+      "sha256": "80b53268cf4e14671b018c11661e0905624fbe9574d5e47c7be16b136f1dd6f2",
+      "status": "draft",
+      "title": "Symphonic article",
+      "type": "Source"
+    },
+    {
+      "id": "urn:ambient-cell:private-blueprint:rc31",
+      "type": "External source"
+    },
+    {
+      "id": "urn:ambient-cell:private-retrieval:earlier-project-context",
+      "type": "External source"
+    },
+    {
+      "id": "urn:ambient-cell:private-session:2026-10-24",
+      "type": "External source"
+    },
+    {
+      "id": "urn:ambient-cell:private-source:01-Symphonic-article.txt",
+      "type": "External source"
+    },
+    {
+      "id": "urn:ambient-cell:private-source:02-Ambient-Blueprint.txt",
+      "type": "External source"
+    },
+    {
+      "id": "urn:ambient-cell:private-source:03-Agentcore-hosting-Coding-agents.txt",
+      "type": "External source"
+    }
+  ],
+  "okf_version": "0.2",
+  "pages": {
+    "architecture/baseline.md": "ed9d7e4e3249b3fe3d8bc9af4205fd5dea1aee2a831d07d1d66f72a08930c5b5",
+    "architecture/contracts.md": "91f8b6c2023bae128ec12d8277ebfe70a244c42272243c7c909856927ac09726",
+    "architecture/engineering.md": "4c28d8d31e56e44d7d755da4a27b58a2f3cb77faef43e0d73c78829178117205",
+    "architecture/identity.md": "b8ddc009da01d18f15b5534d371c4506e06b286fc9a32148dc3052ca0ebf488e",
+    "architecture/lifecycle.md": "f1c75406a23c4ff4235b3eb88a636c743016e0bcd54b8c7ef1f40e4d21dacc4f",
+    "blueprints/aws-ambient.md": "0c26b337f601b7c9c5825bd4d7701163b1aa2f9118692d057bf7ce80afb88136",
+    "blueprints/aws-assisted-sdlc.md": "4eb774f73b216c2a019b0808873658aba41d061788b4697d30c5f7f9316c2ca7",
+    "blueprints/aws-coding-hosting.md": "c450a1cb9135668937d5f32888ba97e9f0421792974a1565301d9f203cb1fdd3",
+    "concepts/curation.md": "1cb26c79dbdada2cb73a9b983111d666f5fa916f46dad956292b29882d3272ce",
+    "concepts/evidence-learning.md": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
+    "context/current.md": "30304a7c1b1058236b09d4740d3579aa1a5ec6b32c97a0bd0cd01e3529ce1a97",
+    "decisions/evolution.md": "4fe0168c9b4752ef086e1369b129cf67464b153720a3e461e6cb1be26bd9c5e8",
+    "index.md": "69ba827edb82160cdf032aaed8d0caed5bd7fd6e48518c65e416d20ab174ce55",
+    "log.md": "33878eb3e6d3b20a7a4a290acc294021742667394b06bd34ef2ca849960e2087",
+    "project/overview.md": "bc8c62e29f16c670827e2d0e74b444c6b02d26e15a7bd5991c5746bc8e7ebbc7",
+    "project/requirements.md": "6100ebe0fddbff3f93cb3987338f2104e084371ac7c4a549b7e3ff3f8b296a1e",
+    "sources/ambient-article.md": "6f76fb7487e817ae4b65688529c1a5fec38b18d563df188066d7be70c3262f01",
+    "sources/earlier-context.md": "9527e6382e7037f834c7bf57db63d12bc86d705d0e1131d9d89d6747d22ca353",
+    "sources/hosting-article.md": "5a033eecf781a3d280aefea3c1de3d00e02920b6538d9eb69063c0704b1d663b",
+    "sources/llm-wiki.md": "4e484b10cd666ac4914ab99e8524dbacefc094c9de0756589613653d41bb3103",
+    "sources/okf.md": "7a49b98529555744a1f613e8481e093b41aa64d6d5bd48e698616fc9f00ec6eb",
+    "sources/rc31.md": "1e52e1d44cd821430cf0b97f1f715604e2f5ecd9b9d14a73f688bb34d528792d",
+    "sources/rc31a.md": "15a649d78ff71079fb5cfb2d9cf17fc35ee6711b94fd829fd9ed1e63007306c9",
+    "sources/session-2026-10-24.md": "9b5cd87c001bd7987a81f1a1daf2fea2a0c758e32d4717e79d951adeb2fc8957",
+    "sources/symphonic.md": "80b53268cf4e14671b018c11661e0905624fbe9574d5e47c7be16b136f1dd6f2"
+  },
+  "profile": "ambient-cell-okf/1"
+}

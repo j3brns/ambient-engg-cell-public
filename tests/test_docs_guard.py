@@ -83,6 +83,19 @@ class DocumentationGuardTests(unittest.TestCase):
         self.write("docs/DESIGN.md", "[Broken](missing.md)\n")
         self.assertEqual(self.check_guard("--base", base, "--head", head).returncode, 0)
 
+    def test_footnote_prose_is_not_a_reference_link_target(self):
+        self.write("docs/BRIEF.md", "Claim.[^session]\n\n[^session]: session context, not a file path.\n")
+        self.git("add", "docs/BRIEF.md")
+        self.assertEqual(self.check_guard().returncode, 0)
+
+    def test_footnote_does_not_hide_broken_reference_link(self):
+        self.write("docs/BRIEF.md", "Claim.[^session] [Reference][target]\n\n[^session]: session context.\n[target]: missing.md\n")
+        self.git("add", "docs/BRIEF.md")
+        result = self.check_guard()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing link target: missing.md", result.stderr)
+        self.assertNotIn("missing link target: session", result.stderr)
+
     def test_reference_link_missing_target_fails(self):
         self.write("docs/BRIEF.md", "[Reference][target]\n\n[target]: missing.md\n")
         self.git("add", "docs/BRIEF.md")

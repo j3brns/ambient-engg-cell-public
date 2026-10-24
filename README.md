@@ -2,9 +2,9 @@
 
 # Ambient Engineering Cell
 
-A team workspace for turning queued engineering work into reviewed changes, using Kiro on Amazon Bedrock AgentCore. The proposed service keeps work moving between developer sessions: people set intent, answer questions and accept changes; remote assignments perform the engineering work.
+A team workspace based on the AWS ambient application: signals create durable jobs, agents perform bounded work, and people answer questions or approve consequences. Kiro on Amazon Bedrock AgentCore adds a concurrent engineering route from authorised work to reviewed changes.
 
-**Current status: design and quality scaffold, v0.1.** The board, Kiro worker and delivery integrations are planned. There is no deployed engineering cell yet.
+**Current status: design and quality scaffold, v0.1.** The baseline ambient application has been reviewed but not imported; its retained capabilities, Kanban extension, Kiro worker and delivery integrations are planned. There is no deployed engineering cell yet.
 
 ## What can I do today?
 
@@ -12,7 +12,13 @@ A team workspace for turning queued engineering work into reviewed changes, usin
 - **Run the checks:** execute the documentation-guard tests and validate the files staged for your next commit.
 - **Contribute:** work on a topic branch, update the affected documentation and submit a pull request under the [engineering rules](AGENTS.md).
 
-## How the workspace will work
+## Baseline ambient capabilities
+
+Retain the baseline application as the foundation: agent registration, S3 upload signals, scheduled jobs, queued execution, job views, standalone chat, job chat and human interruption/resumption. Correct its execution defects without dropping those capabilities. A signal observes a change; policy decides whether to create, queue or continue authorised work. Observation alone grants no execution authority.
+
+The initial sensors are the baseline S3 and scheduled routes. Repository, pipeline and external-board sensors are additional adapters. GitLab is the target Git and delivery service; its issue tracker is not required.
+
+## Engineering extension
 
 A card moved to Ready selects **plan only** or **plan and execute**. Plan-only work stops for approval; approving that version queues implementation. Kiro can break an authorised feature into dependent assignments. Independent assignments run concurrently, including against the same repository.
 
@@ -24,9 +30,9 @@ Each assignment gets a separate AgentCore session, clone and branch. A dedicated
 
 ## Architecture and authority
 
-Step Functions owns durable job progression. The job service owns versioned records, claims and decisions. Kiro performs the coding loop inside a bounded assignment; its native workflows and subagents do not replace the platform's approval or acceptance decisions.
+The baseline signal and agent-registration services feed jobs and conversational routes. Step Functions owns durable job progression in the adapted design. The job service owns versioned records, claims and decisions. Kiro performs the coding loop inside a bounded assignment; its native workflows and subagents do not replace the platform's approval or acceptance decisions.
 
-![Proposed architecture connecting team Kanban, durable coordination, Kiro workers, controlled publication and GitLab acceptance](docs/img/architecture.svg)
+![Proposed ambient architecture connecting signals, job admission, human interaction, registered agents and the Kiro engineering route](docs/img/architecture.svg)
 
 *Proposed architecture. Corporate, team and repository guidance is pinned per job. Publication authority and independent acceptance remain outside agent-editable state.*
 
@@ -78,11 +84,11 @@ The [quality guide](docs/QUALITY.md) explains why the rules exist. The approach 
 
 ## Current limits and next steps
 
-Implemented: Python package scaffold, staged documentation guard, local tests and GitHub quality workflow. Live Kiro/AgentCore execution, Kanban UI, concurrent integration, GitLab access and corporate identity have not yet been verified or implemented.
+Implemented: Python package scaffold, staged documentation guard, local tests and GitHub quality workflow. The baseline application import, live Kiro/AgentCore execution, Kanban UI, concurrent integration, GitLab access and corporate identity have not yet been verified or implemented in this repository.
 
 The PoC design uses existing AWS credentials through a local helper and SES notifications where configured. The MVP adds corporate IdP browser sign-in and Teams interaction. Native terminal attachment is lower priority. **KiroCrew hosting is an optional later interactive route**, subject to the same job, identity and acceptance boundaries.
 
-The first execution milestone must prove hosted Kiro planning, concurrent isolated assignments, recovery and private GitLab access. The [implementation backlog](docs/DESIGN.md#11-implementation-backlog-and-exit-gates) defines the exit evidence.
+The first implementation milestone imports and verifies the baseline ambient application and records retained capabilities. The engineering feasibility milestone then proves hosted Kiro planning, concurrent isolated assignments, recovery and private GitLab access. The [implementation backlog](docs/DESIGN.md#11-implementation-backlog-and-exit-gates) defines the exit evidence.
 
 ## Architecture decisions
 
@@ -97,3 +103,7 @@ The [ADR index](docs/adr/README.md) records the reasons, alternatives and conseq
 - [Contributor and agent instructions](AGENTS.md)
 
 The repository licence for original project code remains undecided. Public visibility alone does not grant reuse rights; any imported upstream code must retain its own licence notices.
+
+## Curated project context
+
+The [OKF knowledge bundle](knowledge/index.md) preserves sourced project understanding, corrections and a dated handover. It follows an LLM Wiki maintenance approach; the graph is generated from the pages. Initial pages are draft, not human-verified. Read the [curation contract](knowledge/concepts/curation.md) before proposing updates.

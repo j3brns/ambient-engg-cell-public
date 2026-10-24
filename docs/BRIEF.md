@@ -4,7 +4,7 @@ Version 0.1 · 24 October 2026 · Working design baseline
 
 ## 1. Purpose
 
-Give one engineering team a shared service that moves authorised work from a simple Kanban queue to reviewable software changes. Kiro runs remotely on AgentCore. Engineers can delegate work, answer questions and review evidence without keeping a laptop session alive.
+Give one engineering team the baseline ambient application: signals, durable jobs, registered agents, chat and human handovers. Extend it with a simple Kanban engineering route that moves authorised work to reviewable software changes. Kiro runs remotely on AgentCore. Engineers can delegate work, answer questions and review evidence without keeping a laptop session alive.
 
 This is a team workspace, not an organisation-wide platform or a multi-tenant product. Corporate standards are inherited inputs to the workspace.
 
@@ -28,11 +28,14 @@ This is a team workspace, not an organisation-wide platform or a multi-tenant pr
 | B14 | Questions and approval requests appear on the workspace card. |
 | B15 | PoC email notifications use SES, subject to confirming availability. MVP adds Teams interaction. |
 | B16 | Terminal attachment is useful but lower priority. An embedded web terminal is not a PoC prerequisite. |
-| B17 | Target code, CI and merge requests are in on-premises GitLab. This service's development repository is on GitHub for now. |
+| B17 | Target code, CI and merge requests are in on-premises GitLab. This service's development repository is on GitHub for now. GitLab supplies Git/delivery, not a required issue tracker. |
+| B18 | Retain baseline agent registration, S3 signals, scheduled jobs, queued execution, job views, standalone chat and job chat with human handovers. |
+| B19 | Sensors observe events; signal policy filters, deduplicates and maps them to admitted jobs or continuations. A signal does not grant authority. |
+| B20 | Kiro engineering extends the ambient application. Other registered-agent routes remain available, with their own permitted tools and outcomes. |
 
 ## 3. Scope and interaction
 
-The workspace presents cards, plans, dependency relationships, running attempts, questions, check results and merge-request links. Every card shows its repository, execution mode, accountable owner and current stage.
+The workspace retains agent registration, signals, schedules, jobs and standalone/job chat. Its engineering view adds cards, plans, dependency relationships, running attempts, questions, check results and merge-request links. Engineering cards show repository, execution mode, accountable owner and current stage; general ambient jobs need no repository.
 
 A plan-only card can investigate and produce a plan, but cannot implement until approval. A plan-and-execute card can proceed within its authorised scope. Creating children does not multiply permissions or the parent's budget.
 
@@ -66,20 +69,20 @@ Instruction precedence is not an enforcement mechanism. Destination permissions 
 | --- | --- | --- |
 | Team access | Existing AWS login via local helper | Corporate IdP browser sign-in |
 | Permissions | IAM principal mapped to workspace capabilities | Same capability model with federated user claims |
-| Work intake | Native cards and Kanban view | External-source adapters as needed |
-| Execution | Concurrent Kiro jobs and child integration | Operational hardening and capacity tuning |
+| Work intake | Baseline S3/scheduled signals and native jobs, plus engineering Kanban | Repository, pipeline and external-board adapters as needed |
+| Execution | Retained baseline agent routes; concurrent Kiro engineering and child integration | Operational hardening and capacity tuning |
 | Human input | Workspace card | Workspace plus authenticated Teams interaction |
 | Notifications | SES if configured; otherwise workspace only | Teams, with optional email |
 | Terminal | Native AgentCore attachment where feasible | Optional embedded terminal |
 | Browser tests | Relevant web changes | Expanded protected acceptance coverage |
 
-Native cards for the PoC are a recommendation to avoid a tracker integration blocking the execution proof.
+Native cards avoid requiring an external tracker. They supplement baseline S3/scheduled intake and do not replace the ambient signal model. Retained upstream capability is not evidence that it is already implemented or deployed here.
 
 ## 7. Open decisions and checks
 
 | Item | Current position | Resolution |
 | --- | --- | --- |
-| Upstream reuse | Derive selected ambient components | Record provenance before importing source |
+| Upstream reuse | Retain the baseline ambient application; extend with engineering | Import pinned source and verify baseline capabilities before adaptation |
 | Orchestration | Step Functions Standard owns durable progression; DynamoDB records and SQS dispatch | Verify callbacks, claims, waits and recovery |
 | Compute isolation | Separate AgentCore sessions and independent clones selected | Verify isolated concurrent sessions and integration |
 | Kiro authentication | Unresolved | Confirm supported headless access, entitlement and secret lifecycle |
@@ -100,3 +103,7 @@ The brief does not promise uninterrupted processes across runtime replacement. D
 ## RC3.1a decision update
 
 Separate AgentCore sessions with independent clones are selected for concurrent execution. Worktrees are an alternative method, not a user preference or requirement. Step Functions Standard owns durable progression. Optional later KiroCrew hosting must preserve the job and acceptance contracts. See [RC3.1a HTML](ambient-engineering-blueprint-rc-3-1a.html) for the authoritative revision decisions.
+
+## Baseline scope correction
+
+[ADR 0007](adr/0007-baseline-ambient.md) supersedes the earlier selective, coding-first interpretation of upstream reuse. Preserve the full baseline ambient capability set unless a concrete incompatibility is documented and escalated.

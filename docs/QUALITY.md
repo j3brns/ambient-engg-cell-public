@@ -28,7 +28,7 @@ Agents may perform independent reviews. The implementing agent remains responsib
 
 ## Keep dependencies purposeful
 
-The scaffold uses Python's standard library for its guard and tests. Add a dependency only when its purpose, maintenance and integration justify it. Pin build and development tools; lock application dependencies when an application is introduced. Do not import the entire upstream feature set merely because it exists.
+The scaffold uses Python's standard library for its guard and tests. Add a dependency only when its purpose, maintenance and integration justify it. Pin build and development tools; lock application dependencies when an application is introduced. Retain the agreed baseline ambient features. Add unrelated extensions only when their purpose justifies their cost.
 
 ## Escalate concrete design conflicts
 
@@ -43,3 +43,7 @@ The initial CI gate executes unit tests and documentation validation, including 
 ## Decision records explain the trade-off
 
 Follow [ADR 00](adr/0000-adr-convention.md): a Y-statement captures context, concern, choice, benefit and accepted downside. Keep alternatives, consequences and verification succinct; distinguish accepted design from demonstrated behaviour. Record one consequential choice per ADR.
+
+## Knowledge curation checks
+
+The knowledge/ bundle follows a strict project authoring profile of OKF v0.2, using JSON-object frontmatter (valid YAML), attributed source records and draft lifecycle status. The validator is not a general OKF parser. Run `python scripts/check_knowledge.py` to regenerate its deterministic graph, then `python scripts/check_knowledge.py --check` to validate the profile, attribution IDs, internal targets and graph freshness. Structural checks do not establish source truth or human review. Raw sessions and attachments stay outside the repository.
