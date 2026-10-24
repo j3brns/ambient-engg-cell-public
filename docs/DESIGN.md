@@ -1,0 +1,247 @@
+# Ambient Engineering Cell: technical design
+
+Version 0.1 · 24 October 2026 · Proposed implementation; not deployed
+
+## 1. Architecture decision: derive, do not rebuild from zero
+
+**Recommendation: use the existing GitHub repository as a maintained derivative of the AWS ambient sample. Reuse its application foundation and replace the execution-critical paths.**
+
+The sample already supplies a React frontend, jobs and conversation APIs, DynamoDB records, SQS execution, scheduled and S3 triggers, AgentCore registration and deployment scaffolding. Rebuilding these provides little value to the PoC.
+
+It does not supply the required Kiro adapter, dependency scheduling, concurrent feature integration, protected GitLab acceptance or reliable attempt fencing.
+
+| Approach | Assessment |
+| --- | --- |
+| Start from zero | Clean boundaries, but repeats UI, API and infrastructure work before proving Kiro integration. |
+| Adopt the sample unchanged | Fast demonstration, but incorrect for concurrent code mutation and the agreed delivery contract. |
+| Maintained derivative | Recommended: retain useful components, introduce tested contracts at execution boundaries. |
+
+Because this destination already exists, it need not be a GitHub-native fork. At source-import time, preserve the pinned upstream history through an explicit import/merge strategy, retain MIT-0 notices, and record the source commit in an UPSTREAM document. Do not automatically mirror upstream changes into the working branch. Review updates and run regression checks before adoption.
+
+No source import or repository-wide licence decision is made by this documentation commit.
+
+## 2. Evidence and provenance
+
+Upstream inspected: [sample-ambient-agent](https://github.com/aws-samples/sample-ambient-agent), commit [7b9e0f1](https://github.com/aws-samples/sample-ambient-agent/tree/7b9e0f1b7d45ac4c704e6f40090d029323e43c79).
+
+Source inspection identified:
+
+| Component | Finding | Required treatment |
+| --- | --- | --- |
+| job_execution/worker.py | Reads a job, then sets busy without a conditional attempt claim | Replace with conditional dispatch and attempt ownership |
+| job_execution/worker.py | Catches execution exceptions and returns an error value ignored by the SQS caller | Classify errors explicitly; propagate retryable delivery failures |
+| job_execution/status.py | Status writes have no expected state/version; failures are logged and swallowed | Conditional state transitions; failed durable writes must not acknowledge success |
+| job_execution/api.py | Deduplication uses job plus trace ID, with no deduplication when trace ID is absent | Client action keys and domain-level run identity |
+| Infrastructure | Synchronous worker timeout is 15 minutes; queue visibility is also 15 minutes | Short dispatch path and asynchronous completion; derive queue settings from actual worker behaviour |
+| frontend/src/pages/jobs.tsx | Status tabs and tables | Add board projection; preserve useful job chat |
+| Agent | LangGraph-based agent with explicit human-input termination | Replace coding route with supervised Kiro adapter |
+| Ownership | User-owned resources | Add team membership and capability checks |
+| Completion | Agent completed maps directly to job completed | Introduce verification, integration and review stages |
+
+These are static findings, not reproduced production incidents. Source comments and threat-model assertions are not substitutes for tests.
+
+## 3. Components and ownership
+
+| Component | Responsibility |
+| --- | --- |
+| Workspace UI | Kanban, card detail, plans, questions, evidence and approvals |
+| Access adapter | PoC SigV4 path; later corporate browser authentication |
+| Job service | Sole owner of lifecycle, run generations, approvals and dependency admission |
+| DynamoDB | Versioned jobs, assignments, attempts, decisions and delivery outbox |
+| Outbox dispatcher and SQS | Recoverable delivery of eligible assignments |
+| Runtime adapter | Starts and monitors a bounded Kiro execution in AgentCore |
+| Kiro worker | Plans, edits, invokes permitted development tools and proposes outcomes |
+| Integration worker | Combines accepted child revisions in a dedicated integration checkout |
+| Publisher | Publishes approved candidate revisions and draft MRs using scoped credentials |
+| GitLab adapter | Reads authoritative pipeline/MR status and records exact-revision evidence |
+| Artefact store | Versioned plans, patches, manifests, logs and browser evidence |
+| Reconciler | Finds expired attempts, undelivered outbox entries and uncertain external outcomes |
+| Notification adapter | SES initially; Teams later |
+
+The proposed PoC baseline retains SQS/DynamoDB orchestration. Before runtime implementation, record an architecture decision comparing the custom recovery burden with Step Functions; this choice is not yet agreed. This intentionally differs from RC3.1's Step Functions process owner. If Step Functions is adopted later, transfer progression ownership explicitly; do not introduce competing schedulers.
+
+## 4. Records and invariants
+
+Use stable IDs and conditional version updates. Large content is stored by reference and digest.
+
+| Record | Minimum content |
+| --- | --- |
+| Job/card | workspace, source reference, repository, mode, scope, state/version, parent, budget, accepted plan |
+| Assignment | job, role, dependencies, base SHA, allowed scope, config digest, acceptance profile |
+| Attempt | assignment, monotonically increasing generation, runtime/session references, lease, deadline, outcome |
+| Plan | immutable version, tasks, dependencies, acceptance criteria, scope and budget proposal |
+| Decision | request ID/version, plan or action digest, actor, entitlement, decision, expiry |
+| Evidence | writer, source SHA, profile/version, toolchain, outcome, artefact references |
+| Publication | action ID, target project/ref, expected old SHA, candidate SHA, destination receipt |
+| Outbox | event ID, target operation, payload reference, delivery state |
+| External mapping | source system/item, source version, job ID, explicit rerun generation |
+
+Invariants:
+
+1. Only one active attempt generation owns an assignment.
+2. An expired attempt cannot advance state or publish.
+3. Child concurrency consumes a shared parent/team budget.
+4. Completion receipts never come solely from model-written text.
+5. Approval applies only to its immutable proposal and current authority.
+6. Independent children may run concurrently; shared integration writes are serialised.
+7. Review or dependency waits do not require live compute.
+8. An uncertain side effect is reconciled before retry.
+9. Mandatory acceptance checks cannot be removed by the candidate change.
+10. IAM and destination credentials must enforce these boundaries, including shell bypass paths.
+
+## 5. Queueing, dispatch and recovery
+
+A user action carries a stable request ID. The job service validates role, repository admission, mode, guidance and budget, then transactionally updates the record and writes an outbox entry. Dispatch delivery may repeat; admission must not.
+
+Every SQS envelope identifies an immutable dispatch ID, run generation and expected assignment version. The consumer rejects obsolete deliveries even if the card has since become eligible again. It conditionally claims that exact dispatch and increments its attempt generation. It persists the claim before starting compute. Dispatch/start ambiguity is reconciled using stored runtime and launch correlation. Do not assume AgentCore start APIs provide idempotency without verifying the selected API.
+
+Use a short-lived dispatcher. Long Kiro runs report progress and completion through a trusted runtime supervisor and completion service, rather than holding the sample Lambda open for the entire coding turn. Validate the actual asynchronous AgentCore mechanism during the first spike.
+
+If that mechanism does not support the intended contract, stop at the feasibility gate and select a supported invocation design. Do not conceal the limitation with an unverified process daemon.
+
+Admission atomically reserves team concurrency and a parent budget allowance; completion and reconciliation release or settle reservations. Cost limits are estimates until the Kiro metering and stop mechanism is proven. Hard time, tool and attempt limits apply regardless.
+
+Heartbeats renew leases within a fixed deadline. Cancellation denies new publication authorisations, requests process termination and fences late results. It cannot undo a publication already in flight; record that outcome as uncertain and reconcile the destination before declaring cancellation complete. Expired leases do not authorise blindly starting a replacement that can still publish alongside the old worker.
+
+The reconciler repairs stuck dispatch, checks unknown publication outcomes and exposes actionable failure states. Retryable infrastructure failure differs from failed acceptance and from cancelled work. Numerical retry/deadline settings are configuration decisions still to agree.
+
+## 6. Planning and concurrent implementation
+
+Ready(plan-only) queues planning. Its immutable output enters plan review. Approval validates scope, digest, reviewer entitlement and current job version, then creates/adopts assignments and queues eligible children.
+
+Ready(plan-and-execute) authorises bounded planning and implementation under standing policy. Deterministic validation still checks the proposed task graph, cycle freedom, repository scope and aggregate budget. Scope expansion requires approval.
+
+Every child gets its own branch and workspace at a recorded base. Concurrent work in the same repository is mandatory. Prefer Git worktrees as requested where they preserve the required isolation. They are suitable within a common trusted filesystem boundary, but do not isolate ports, processes or credentials. For separate AgentCore microVMs, independent clones or supported storage arrangements may be safer than sharing worktree administrative files. Any clone-based alternative requires an explicit rationale and concurrency demonstration. This is a spike decision, not permission to serialise the whole repository.
+
+Dependency semantics must be explicit: a child requiring another child's code consumes a named integrated revision containing that output, not merely the other child's status label.
+
+## 7. Integration and acceptance
+
+1. Accept child artefacts only from current attempts.
+2. A dedicated integration assignment combines immutable child commits in deterministic dependency order.
+3. Resolve mechanical conflicts within scope; escalate semantic conflicts or exhausted repair limits.
+4. Publish the combined candidate to an allowed feature branch through the publisher.
+5. Run GitLab acceptance checks against the recorded candidate SHA.
+6. Collect independent receipts and prepare/update one draft MR for the feature in that repository.
+7. Enter change review. Human feedback can authorise bounded repair.
+8. Revalidate after any candidate change or target-branch movement according to the acceptance profile.
+9. Observe authoritative GitLab merge status before applying the provisional Done convention.
+
+Unrelated cards have separate branches/MRs. Integration must not overwrite another feature's refs. The publisher checks the current integration generation and lock ownership as well as the expected remote SHA; a stale integration process cannot publish after its lease expires. Use expected-reference checks and reconcile lost acknowledgements by inspecting the remote before repeating publication.
+
+GitLab runner/check configuration is protected separately from candidate code. Candidate tests can supplement mandatory tests. Neither local browser checks nor a second model's review is independent acceptance by itself.
+
+## 8. Kiro worker and tools
+
+Package pinned Kiro CLI, language toolchains, Git and optional browser dependencies. Resolve configuration before launch; exclude developer-global settings. Record versions and startup checks.
+
+The adapter translates native Kiro events into the application protocol. Required tool startup failures must fail the assignment. A model-generated completed string cannot substitute for supervisor-observed process state and validated artefacts. A supervisor sharing the coding worker's security context is not inherently trusted: treat its reports as execution observations, never independent acceptance. Keep authoritative state transitions and publication credentials outside the coding VM, and prove the worker cannot alter the launcher configuration or obtain completion credentials that would bypass active-attempt checks.
+
+The feasibility spike must prove the pinned Kiro CLI/profile can create and resume the intended versioned plan/task breakdown in hosted operation, including plan-only interruption and approval continuation. Desktop planning capability is not assumed to imply headless parity.
+
+A human-question tool persists the request through a trusted channel and causes supported loop termination/pause. A pending string alone is insufficient. A response wakes a new bounded attempt with the correct context; stale requests are rejected.
+
+Kiro authentication and approved headless entitlement require verification. The Runtime execution role is not assumed to supply Kiro model access. Publication credentials and workflow callback secrets must not be placed in the coding shell.
+
+Browser tools are enabled for relevant cards, using task-scoped profiles and test credentials. Store screenshots, scenario details and tested SHA. Human application-preview routing is a separate optional feature.
+
+## 9. Identity and network
+
+PoC: a loopback-only local helper serves/proxies the UI and signs backend requests with temporary credentials from the existing AWS profile. No static AWS keys or credentials are exposed to browser JavaScript. Validate origins, host headers and per-launch session/CSRF tokens; reject arbitrary proxy targets. Use the installed AWS credential provider chain and surface expiry clearly.
+
+The backend maps verified IAM principals to team capabilities. Never accept actor or role claims from untrusted request bodies. Proposed capabilities include view, submit, answer, approve, cancel and administer; exact role mappings remain open.
+
+MVP: corporate IdP browser sign-in replaces the helper. Decide direct federation or Cognito brokerage once the IdP contract is known. Preserve stable actor audit identity and the same capability model.
+
+Workloads use distinct IAM roles. The coding worker cannot assume the publisher's role. GitLab merge/deployment permissions remain separate from workspace approval.
+
+Prove on-premises GitLab routing, DNS, TLS trust and least-privilege repository access. Include package registries, Kiro endpoints and required AWS endpoints in egress validation. A working internal poller does not prove the remote worker has these routes.
+
+## 10. UI and communications
+
+Board columns project lifecycle states; they are not the execution lock. Cards display parent/dependency links, repository, mode, stage, pending question, evidence and MR.
+
+Plan approval queues implementation automatically. Change review is distinct from plan review. Answers do not expand authority. Conflicting writes return a version conflict and refresh the view.
+
+SES sends notifications for pending input, exhausted repairs and review availability. Record delivery independently, retry with deduplication and never block job progression on notification failure. Verify SES sender/region before enabling. A PoC workspace link requires the local helper.
+
+MVP Teams interaction uses authenticated responses mapped to workspace entitlement and exact pending-request versions. Notification transport never becomes the authoritative approval store.
+
+Native terminal attachment is lower priority. Retain runtime/session/shell references where applicable. A new shell is not automatically the existing headless Kiro process. Recovery from replaced compute restores artefacts and context, not a live PTY. Inspection must not interfere with active work. A human editing takeover pauses automated writers through the job service, records the resulting revision and invalidates affected acceptance evidence before automation resumes.
+
+### Board state projection
+
+| State | Entry and exit |
+| --- | --- |
+| Backlog | Editable intent; Ready requests admission under the selected mode |
+| Ready / queued | Readiness validated, waiting for capacity or eligible dependencies |
+| Running | Active planning, implementation, integration or verification attempt |
+| Awaiting input | Versioned question persisted; valid answer queues continuation |
+| Plan review | Plan-only output; authorised approval queues implementation |
+| Change review | MR and evidence available; feedback queues bounded repair |
+| Blocked / failed | Dependency, exhausted budget or execution failure; explicit recovery required |
+| Integrated | Child incorporated into a recorded parent revision |
+| Done | Provisional: required MR merge confirmed by GitLab |
+| Closed | Declined/cancelled with known effect status; unknown effects remain reconciling |
+
+Execution substates and retry timers are not exposed as editable board locks. State changes are validated commands, not unrestricted drag-and-drop updates.
+
+## 11. Implementation backlog and exit gates
+
+| Phase | Deliverable | Exit evidence |
+| --- | --- | --- |
+| 0: Baseline | Pinned upstream import, provenance, repo conventions, local checks | Reproducible source baseline; licences retained; no accidental secrets |
+| 1: Feasibility | Kiro on AgentCore, GitLab access, isolated concurrent runs, browser dependency check | Two same-repository assignments run concurrently; disconnect does not end work; artefact recovery demonstrated |
+| 2: Job core | Claims, outbox, attempt fencing, completion and reconciliation | Duplicate delivery runs once; failed durable write is not acknowledged; expired worker cannot publish |
+| 3: Team PoC UI | Native cards, two Ready modes, plans, child graph, local helper | Authorised plan approval queues children; denied role cannot approve; CSRF/origin rejection tested |
+| 4: Delivery | Publisher, integration, protected CI, draft MR, repair | Combined SHA checked; conflict repair bounded; lost push acknowledgement reconciled |
+| 5: PoC operation | SES, evidence retention, limits and operator controls | Waiting consumes no worker; cancellation fences effects; budget exhaustion escalates |
+| 6: MVP | IdP, Teams, operational hardening | Identity mapping, stale approvals, membership revocation and recovery exercised |
+
+Do not import every optional upstream capability into the PoC UI. S3 signals, standalone general chat and scheduling may remain disabled until needed.
+
+## 12. Verification matrix
+
+| Scenario | Required result |
+| --- | --- |
+| Two consumers receive the same assignment | One active claim; duplicate acknowledged without a second execution |
+| Two independent cards target one repository | Both run concurrently in isolated environments |
+| Child dependency not satisfied | Dependent child cannot start |
+| Child completion arrives from an old attempt | Rejected; state and feature branch unchanged |
+| Process dies after writing artefacts | New attempt restores known inputs/outputs; unfinished work remains visible |
+| Job state persisted but dispatch fails | Outbox retries without duplicating the job |
+| Runtime starts but acknowledgement is lost | Reconcile before launching another writable attempt |
+| Human answers an obsolete question | Response rejected or retained as non-authoritative history |
+| Plan changes after approval | Old approval cannot authorise the changed plan |
+| GitLab push succeeds but receipt is lost | Inspect target ref; do not blindly repeat the mutation |
+| Candidate changes after CI | Previous evidence cannot accept the new SHA |
+| Target branch moves before merge | Revalidate the integration according to protected policy |
+| Kiro edits skills/check files | Changes remain proposals; current governing snapshot/checks remain protected |
+| Browser finds regression | Bounded repair followed by fresh checks |
+| Email fails | Job remains actionable in the workspace |
+| Local helper stops | Remote work continues |
+| Stale delivery after a new retry generation | Old dispatch cannot claim the later generation |
+| Cancellation races with successful push | Destination reconciled; accepted effect recorded |
+| Expired integration worker attempts publication | Generation/ref checks reject it |
+| Children compete for the last capacity allowance | Atomic reservation admits only permitted work |
+| Parent budget exhausted across children | No new dispatch; defined policy pauses/stops active work |
+| MR closed without merge | Card is not marked Done |
+
+These are required future tests. None has been executed against a deployed cell.
+
+## 13. RC3.1 alignment and intentional changes
+
+Retain durable work, explicit handovers, pinned configuration, independent evidence and the protected merge/deployment boundary.
+
+Change the worked example from Jira-specific intake to a generic Kanban source. Replace the initial sequential pilot assumption with concurrent child execution and serialised integration. Add the agreed team scope, PoC AWS-login helper, later IdP access and notification phases.
+
+Step Functions is deferred in this proposed PoC, not silently removed from the assurance model. The replacement job service must demonstrate equivalent required transitions and recovery through the tests above.
+
+## 14. References
+
+- [AWS ambient source](https://github.com/aws-samples/sample-ambient-agent/tree/7b9e0f1b7d45ac4c704e6f40090d029323e43c79)
+- [Worker implementation reviewed](https://github.com/aws-samples/sample-ambient-agent/blob/7b9e0f1b7d45ac4c704e6f40090d029323e43c79/backend/functions/multi_agent/job_execution/worker.py)
+- [Status implementation reviewed](https://github.com/aws-samples/sample-ambient-agent/blob/7b9e0f1b7d45ac4c704e6f40090d029323e43c79/backend/functions/multi_agent/job_execution/status.py)
+- [AWS ambient pattern article](https://aws.amazon.com/blogs/machine-learning/building-ambient-agents-with-amazon-bedrock-agentcore-from-event-driven-signals-to-human-in-the-loop-workflows/)
+- [AWS coding-agent hosting article](https://aws.amazon.com/blogs/machine-learning/its-safe-to-close-your-laptop-now-hosting-coding-agents-on-amazon-bedrock-agentcore/)
+- User-supplied Ambient Engineering Blueprint RC3.1 and Symphonic article: design inputs reviewed in this conversation; not published in this repository.
