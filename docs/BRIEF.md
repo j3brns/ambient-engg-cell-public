@@ -81,7 +81,7 @@ Native cards for the PoC are a recommendation to avoid a tracker integration blo
 | --- | --- | --- |
 | Upstream reuse | Derive selected ambient components | Record provenance before importing source |
 | Orchestration | Job service, DynamoDB and SQS proposed for PoC | Validate recovery; reconsider Step Functions if durable workflow complexity warrants it |
-| Compute isolation | Worktrees preferred; strong execution isolation required | Prove clones per session versus worktrees within an isolation boundary |
+| Compute isolation | Separate AgentCore sessions and independent clones selected | Verify isolated concurrent sessions and integration |
 | Kiro authentication | Unresolved | Confirm supported headless access, entitlement and secret lifecycle |
 | GitLab network | Unresolved | Prove private routing, DNS, CA trust and scoped credentials |
 | Acceptance commands | Repository-specific | Define protected acceptance profiles for the first target repository |
@@ -96,3 +96,7 @@ Native cards for the PoC are a recommendation to avoid a tracker integration blo
 No production deployment authority, enterprise app store, organisation-wide tenant administration, unrestricted self-modification of governing skills, or automatic merge authority is included.
 
 The brief does not promise uninterrupted processes across runtime replacement. Durable job records and artefacts provide recovery.
+
+## RC3.1a decision update
+
+Separate AgentCore sessions with independent clones are selected for concurrent execution. Worktrees are an alternative method, not a user preference or requirement. Step Functions Standard owns durable progression. Optional later KiroCrew hosting must preserve the job and acceptance contracts. See [RC3.1a HTML](ambient-engineering-blueprint-rc-3-1a.html) for the authoritative revision decisions.
