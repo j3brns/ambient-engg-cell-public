@@ -41,11 +41,11 @@ This is the implementation ledger. ADRs own design decisions; the OKF corpus exp
 - uv 0.11.33 and Python 3.11.14 were obtained and verified; locked sync, offline sdist/wheel build and isolated offline wheel install/import passed locally. Both CI adapters use the same Make entry point and preserve reports.
 - GitHub action commit references and the GitLab Python manifest digest were resolved from upstream. Runner/apt prerequisites and bootstrap remain non-hermetic inputs; GitLab runner execution is pending.
 - UBS v5.3.13 at the configured SHA completed against five first-party Python files. A missing Git subprocess deadline was fixed and regression-tested. Residual warnings/information are dispositioned in [the report](reviews/ubs-baseline.md); this is not a clean-code claim.
-- The logo and two README diagrams were rendered and inspected. The concurrency footer overlap was corrected. HTML browser interaction/layout testing remains pending.
+- The logo and two README diagrams were rendered and inspected. The concurrency footer overlap was corrected. RC3.1a Chromium layout and interaction smoke checks now pass; see reviews/rc31a-layout.md.
 - Current test and remote-head results are recorded in the PR/issue after the final run. [Tracking issue #2](https://github.com/j3brns/ambient-engg-cell-public/issues/2) links this ledger.
 
 - Fresh-agent review recovered the plan, scope and commands without chat context; authority precedence corrected and SESSION_HANDOVER.md added. Current local connector materialisation has no local commit ancestry, so remote head/CI evidence is checked through GitHub.
-- RC3.1a decisions are merged into their owning chapters; no prepended panel remains. Static syntax checked; browser verification blocked by invalid Chromium download archives.
+- RC3.1a decisions are merged into their owning chapters; no prepended panel remains. Earlier Chromium archive downloads failed; a subsequent local Chromium rendering/check pass is recorded in reviews/rc31a-layout.md.
 
 ## Development delegation update
 

@@ -18,4 +18,4 @@ The source of record is the foundation/scaffold-quality branch in j3brns/ambient
 
 ## Evidence limits
 
-README diagrams were rendered and visually inspected; HTML static JSON/XML/JavaScript checks pass. A local browser launch was attempted but browser installation returned invalid archives, so full HTML browser/layout interaction is still unverified. The integrated RC3.1a removes the prepended panel. The OKF source digest tracks that working revision.
+README diagrams were rendered and inspected. RC3.1a now has Chromium layout checks at 1280, 1440, 1920 and 768 pixels across six chapters and five implementation topics, plus smoke checks for navigation, inspectors, zoom, flows, lifecycle/reset and contract examples. No page-level overflow or JavaScript errors were observed. This supersedes the earlier browser-installation blocker; it does not establish cross-browser/print accessibility or runtime deployment. See [layout review](reviews/rc31a-layout.md).

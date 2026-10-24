@@ -28,3 +28,5 @@
 - Added lightweight session-end triage and improvement backlog using OpenAI cookbook ownership categories; no automatic hook/parser claimed.
 
 - 25 October 2026: reduced supporting policy duplication; recorded three fresh-agent decision trials and 19/20 independent editorial review with explicit local/read-only limits.
+
+- 25 October 2026: refreshed RC3.1a source digest after editorial/layout cleanup; Chromium document checks now supersede the earlier browser-installation blocker. Runtime capability remains unverified.

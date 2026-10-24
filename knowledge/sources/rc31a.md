@@ -14,7 +14,7 @@
       "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/ambient-engineering-blueprint-rc-3-1a.html"
     }
   ],
-  "source_sha256": "2a0580fe30fc0cab97fe5119a7f8d5252b88c4eedffa3574b2caf933d601d86f",
+  "source_sha256": "b8f8eb5bbe8171fb96c5d1b7498941f0edb7cefb7063f5973df26b33f47bb7d0",
   "source_access": "project working branch; snapshot digest recorded"
 }
 ---
@@ -23,7 +23,7 @@
 
 The HTML was read and its conceptual architecture, implementation contracts and embedded engineering walkthrough were reviewed. This is a curated source summary, not an assertion that the depicted service is deployed.[^original]
 
-SHA-256 of this ingestion snapshot: `2a0580fe30fc0cab97fe5119a7f8d5252b88c4eedffa3574b2caf933d601d86f`. RC3.1a is an evolving working revision; later edits require a new ingestion record/digest.
+SHA-256 of this ingestion snapshot: `b8f8eb5bbe8171fb96c5d1b7498941f0edb7cefb7063f5973df26b33f47bb7d0`. RC3.1a is an evolving working revision; later edits require a new ingestion record/digest.
 
 ## Coverage map
 
@@ -43,3 +43,5 @@ The diagrams and example payloads are design illustrations, not literal API comp
 [^original]: original
 
 Layout revision: removed the prepended decisions panel and merged its summary, choices, communication, Crew option and gates into the original chapters. Runtime design status is unchanged.
+
+25 October layout/editorial revision: removed temporary GitHub/bootstrap and drafting-history prose, consolidated CSS and checked six chapters at four viewport widths with Chromium. Interactive smoke checks passed; this verifies document behaviour, not deployed architecture.
