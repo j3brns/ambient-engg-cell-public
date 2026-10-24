@@ -7,6 +7,7 @@ Unstaged documentation never satisfies a staged source change. Whitespace-only
 edits do not satisfy the change requirement. Meaningless prose or timestamp
 changes can still pass; no syntactic hook can establish semantic accuracy.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -17,7 +18,13 @@ import sys
 from pathlib import PurePosixPath
 from urllib.parse import unquote, urlsplit
 
-REQUIRED = {"README.md", "docs/BRIEF.md", "docs/DESIGN.md", "docs/QUALITY.md", "docs/DEVELOPMENT.md"}
+REQUIRED = {
+    "README.md",
+    "docs/BRIEF.md",
+    "docs/DESIGN.md",
+    "docs/QUALITY.md",
+    "docs/DEVELOPMENT.md",
+}
 RULES = (
     (("src/",), {"docs/DESIGN.md"}),
     (("scripts/", "tests/", ".pre-commit-config.yaml"), {"docs/QUALITY.md"}),
@@ -64,11 +71,15 @@ def validate(before: dict[str, bytes], after: dict[str, bytes]) -> list[str]:
     missing = REQUIRED - after.keys()
     errors.extend(f"Required document missing: {p}" for p in sorted(missing))
     changed = {p for p in before.keys() | after.keys() if before.get(p) != after.get(p)}
-    meaningful = {p for p in changed if p in after and normalise(after[p]) != normalise(before.get(p, b""))}
+    meaningful = {
+        p for p in changed if p in after and normalise(after[p]) != normalise(before.get(p, b""))
+    }
     for prefixes, documents in RULES:
         affected = sorted(p for p in changed if any(p.startswith(x) for x in prefixes))
         if affected and not (meaningful & documents):
-            errors.append(f"Changes to {', '.join(affected)} require a substantive staged/committed update to {', '.join(sorted(documents))}")
+            errors.append(
+                f"Changes to {', '.join(affected)} require a substantive staged/committed update to {', '.join(sorted(documents))}"
+            )
     for name, data in after.items():
         if not name.endswith(".md"):
             continue
@@ -85,10 +96,14 @@ def validate(before: dict[str, bytes], after: dict[str, bytes]) -> list[str]:
             url = urlsplit(target)
             if url.scheme or url.netloc or not url.path:
                 continue
-            resolved = posixpath.normpath(posixpath.join(str(PurePosixPath(name).parent), unquote(url.path)))
+            resolved = posixpath.normpath(
+                posixpath.join(str(PurePosixPath(name).parent), unquote(url.path))
+            )
             if resolved.startswith("../") or resolved.startswith("/"):
                 errors.append(f"{name}: link escapes repository: {target}")
-            elif resolved not in after and not any(p.startswith(resolved.rstrip("/") + "/") for p in after):
+            elif resolved not in after and not any(
+                p.startswith(resolved.rstrip("/") + "/") for p in after
+            ):
                 errors.append(f"{name}: missing link target: {target}")
     return errors
 
@@ -109,7 +124,9 @@ def main() -> int:
             for commit in commits:
                 lineage = git("rev-list", "--parents", "-n", "1", commit).decode().split()
                 before = snapshot(lineage[1]) if len(lineage) > 1 else {}
-                errors.extend(f"{commit[:12]}: {error}" for error in validate(before, snapshot(commit)))
+                errors.extend(
+                    f"{commit[:12]}: {error}" for error in validate(before, snapshot(commit))
+                )
             if not commits:
                 errors.extend(validate(snapshot(args.head), snapshot(args.head)))
         else:

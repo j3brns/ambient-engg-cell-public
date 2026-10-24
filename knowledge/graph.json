@@ -624,7 +624,7 @@
     {
       "id": "concepts/curation",
       "path": "concepts/curation.md",
-      "sha256": "1cb26c79dbdada2cb73a9b983111d666f5fa916f46dad956292b29882d3272ce",
+      "sha256": "51af65ca0bd21baf81991265f0a3bf48dcc4ece3caf84fb745b138c28769cc71",
       "status": "draft",
       "title": "Curated content and working context",
       "type": "Playbook"
@@ -812,12 +812,12 @@
     "blueprints/aws-ambient.md": "0c26b337f601b7c9c5825bd4d7701163b1aa2f9118692d057bf7ce80afb88136",
     "blueprints/aws-assisted-sdlc.md": "4eb774f73b216c2a019b0808873658aba41d061788b4697d30c5f7f9316c2ca7",
     "blueprints/aws-coding-hosting.md": "c450a1cb9135668937d5f32888ba97e9f0421792974a1565301d9f203cb1fdd3",
-    "concepts/curation.md": "1cb26c79dbdada2cb73a9b983111d666f5fa916f46dad956292b29882d3272ce",
+    "concepts/curation.md": "51af65ca0bd21baf81991265f0a3bf48dcc4ece3caf84fb745b138c28769cc71",
     "concepts/evidence-learning.md": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
     "context/current.md": "30304a7c1b1058236b09d4740d3579aa1a5ec6b32c97a0bd0cd01e3529ce1a97",
     "decisions/evolution.md": "4fe0168c9b4752ef086e1369b129cf67464b153720a3e461e6cb1be26bd9c5e8",
     "index.md": "69ba827edb82160cdf032aaed8d0caed5bd7fd6e48518c65e416d20ab174ce55",
-    "log.md": "33878eb3e6d3b20a7a4a290acc294021742667394b06bd34ef2ca849960e2087",
+    "log.md": "18320c970daf2820c02cb0d425e03d906987ed1263f1d7eb1d7cc879a9f30787",
     "project/overview.md": "bc8c62e29f16c670827e2d0e74b444c6b02d26e15a7bd5991c5746bc8e7ebbc7",
     "project/requirements.md": "6100ebe0fddbff3f93cb3987338f2104e084371ac7c4a549b7e3ff3f8b296a1e",
     "sources/ambient-article.md": "6f76fb7487e817ae4b65688529c1a5fec38b18d563df188066d7be70c3262f01",

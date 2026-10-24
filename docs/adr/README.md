@@ -14,3 +14,5 @@ These records explain the selected methods, alternatives and consequences. Accep
 | [0005](0005-access-phases.md) | AWS credential helper for PoC; corporate IdP for MVP | Accepted phased requirement; federation configuration pending |
 | [0006](0006-pre-v1-quality.md) | Purpose-led rules and documentation enforced with code | Accepted; initial guard implemented |
 | [0007](0007-baseline-ambient.md) | Retain the baseline ambient application | Accepted scope; import and verification pending |
+
+| [0008](0008-curated-okf.md) | Curated OKF knowledge with a derived graph | Accepted approach; human content review pending |

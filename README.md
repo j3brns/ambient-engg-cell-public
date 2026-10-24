@@ -107,3 +107,7 @@ The repository licence for original project code remains undecided. Public visib
 ## Curated project context
 
 The [OKF knowledge bundle](knowledge/index.md) preserves sourced project understanding, corrections and a dated handover. It follows an LLM Wiki maintenance approach; the graph is generated from the pages. Initial pages are draft, not human-verified. Read the [curation contract](knowledge/concepts/curation.md) before proposing updates.
+
+Agent context: [shared rules](AGENTS.md), [OKF decision](docs/adr/0008-curated-okf.md) and [code navigation/index options](docs/CODE_CONTEXT.md). Claude Code uses CLAUDE.md to import the shared rules.
+
+Implementation guidance: [coding standards](docs/CODING_STANDARDS.md). Python changes require Ruff lint/format, tests and current documentation.

@@ -5,6 +5,7 @@ JSON is a YAML subset. This deliberately validates the repository profile, not
 all valid OKF. In particular, unresolved local links fail here although OKF
 consumers must tolerate them. It does not verify factual truth or human approval.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -33,7 +34,7 @@ def frontmatter(text: str, name: str) -> tuple[dict, str]:
         raise ValueError(f"{name}: profile requires JSON-object YAML frontmatter: {exc}") from exc
     if not isinstance(metadata, dict):
         raise ValueError(f"{name}: frontmatter must be an object")
-    return metadata, "".join(lines[end + 1:])
+    return metadata, "".join(lines[end + 1 :])
 
 
 def local_target(target: str, name: str, *, bundle_root: bool = False) -> str | None:
@@ -45,7 +46,9 @@ def local_target(target: str, name: str, *, bundle_root: bool = False) -> str | 
     if path.startswith("/"):
         path = path[1:]
         bundle_root = True
-    resolved = posixpath.normpath(posixpath.join("" if bundle_root else posixpath.dirname(name), path))
+    resolved = posixpath.normpath(
+        posixpath.join("" if bundle_root else posixpath.dirname(name), path)
+    )
     if resolved == ".." or resolved.startswith("../") or resolved.startswith("/"):
         raise ValueError(f"{name}: path escapes knowledge bundle: {target}")
     return resolved
@@ -59,7 +62,11 @@ def markdown_links(body: str) -> list[str]:
 
 
 def compile_bundle(root: Path) -> dict:
-    files = {p.relative_to(root).as_posix(): p for p in sorted(root.rglob("*")) if p.is_file() and p.name != "graph.json"}
+    files = {
+        p.relative_to(root).as_posix(): p
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and p.name != "graph.json"
+    }
     for required in ("index.md", "log.md"):
         if required not in files:
             raise ValueError(f"Missing bundle {required}")
@@ -75,7 +82,11 @@ def compile_bundle(root: Path) -> dict:
         if path.name in RESERVED:
             if text.startswith("---"):
                 meta, body = frontmatter(text, name)
-                if name != "index.md" or set(meta) - {"okf_version"} or meta.get("okf_version") != "0.2":
+                if (
+                    name != "index.md"
+                    or set(meta) - {"okf_version"}
+                    or meta.get("okf_version") != "0.2"
+                ):
                     raise ValueError(f"{name}: reserved file has invalid frontmatter")
                 bodies[name] = body
             else:
@@ -91,7 +102,11 @@ def compile_bundle(root: Path) -> dict:
             raise ValueError(f"{name}: profile requires nonempty sources")
         ids = set()
         for source in meta["sources"]:
-            if not isinstance(source, dict) or not isinstance(source.get("id"), str) or not source["id"]:
+            if (
+                not isinstance(source, dict)
+                or not isinstance(source.get("id"), str)
+                or not source["id"]
+            ):
                 raise ValueError(f"{name}: source requires an id")
             if source["id"] in ids:
                 raise ValueError(f"{name}: duplicate source id {source['id']}")
@@ -109,7 +124,9 @@ def compile_bundle(root: Path) -> dict:
             resolved = local_target(target, name)
             if resolved is None:
                 continue
-            if resolved not in files and not any(p.startswith(resolved.rstrip("/") + "/") for p in files):
+            if resolved not in files and not any(
+                p.startswith(resolved.rstrip("/") + "/") for p in files
+            ):
                 raise ValueError(f"{name}: missing link target {target}")
             if name in pages and resolved in pages:
                 edges.add((name[:-3], resolved[:-3], "link"))
@@ -126,15 +143,34 @@ def compile_bundle(root: Path) -> dict:
                 if resolved not in files:
                     raise ValueError(f"{name}: missing source target {resource}")
                 edges.add((name[:-3], resolved[:-3] if resolved in pages else resolved, "source"))
-    nodes = [{"id": name[:-3], "path": name, "type": meta["type"], "title": meta["title"], "status": meta["status"], "sha256": digests[name]} for name, meta in sorted(pages.items())]
+    nodes = [
+        {
+            "id": name[:-3],
+            "path": name,
+            "type": meta["type"],
+            "title": meta["title"],
+            "status": meta["status"],
+            "sha256": digests[name],
+        }
+        for name, meta in sorted(pages.items())
+    ]
     node_ids = {node["id"] for node in nodes}
     for _, target, _ in edges:
         if target not in node_ids:
-            nodes.append({"id": target, "type": "External source" if target in external else "Source artefact"})
+            nodes.append(
+                {
+                    "id": target,
+                    "type": "External source" if target in external else "Source artefact",
+                }
+            )
             node_ids.add(target)
-    return {"profile": PROFILE, "okf_version": "0.2", "pages": digests,
-            "nodes": sorted(nodes, key=lambda x: x["id"]),
-            "edges": [{"from": a, "to": b, "kind": c} for a, b, c in sorted(edges)]}
+    return {
+        "profile": PROFILE,
+        "okf_version": "0.2",
+        "pages": digests,
+        "nodes": sorted(nodes, key=lambda x: x["id"]),
+        "edges": [{"from": a, "to": b, "kind": c} for a, b, c in sorted(edges)],
+    }
 
 
 def serialise(graph: dict) -> str:
@@ -144,14 +180,20 @@ def serialise(graph: dict) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("knowledge"))
-    parser.add_argument("--check", action="store_true", help="Validate and reject stale/missing graph without writing")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Validate and reject stale/missing graph without writing",
+    )
     args = parser.parse_args()
     try:
         output = serialise(compile_bundle(args.root))
         path = args.root / "graph.json"
         if args.check:
             if not path.is_file() or path.read_text() != output:
-                raise ValueError("Derived graph missing or stale; run python scripts/check_knowledge.py")
+                raise ValueError(
+                    "Derived graph missing or stale; run python scripts/check_knowledge.py"
+                )
         else:
             path.write_text(output)
     except (OSError, UnicodeError, ValueError) as exc:

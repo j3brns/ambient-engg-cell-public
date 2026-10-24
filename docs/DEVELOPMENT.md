@@ -41,3 +41,11 @@ The README uses repository-owned SVGs in docs/img/: a geometric cell logo, propo
 ## Curated knowledge
 
 Start at [the knowledge index](../knowledge/index.md). ADRs remain the decision authority; wiki pages explain and link their context. Run `python scripts/check_knowledge.py` after curated changes and stage graph.json alongside the pages. CI and pre-commit check graph freshness without invoking an LLM. The generated graph can be deleted and rebuilt. No graph server or embedding service is required.
+
+## Assistant entry points
+
+Codex and other compatible tools read AGENTS.md. CLAUDE.md contains the single import `@AGENTS.md`; the target contains all shared rules. Agents start with the knowledge index and follow relevant ADR/source links, checking the actual code revision. See [code context options](CODE_CONTEXT.md) for the deliberate Graphify evaluation gate. No new indexing dependency is installed.
+
+## Python lint and formatting
+
+Install the development extras, then run `ruff check .` and `ruff format --check .` before tests. Ruff is pinned in pyproject.toml and used by pre-commit and CI. Use `ruff format .` to apply layout changes. The [coding standards](CODING_STANDARDS.md) distinguish automated checks from review expectations.

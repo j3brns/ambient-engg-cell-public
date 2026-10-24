@@ -38,7 +38,7 @@ Escalate material scope changes, unverifiable security assumptions, inaccessible
 
 These principles were compared with Modelo AGENTS.md, CONTRIBUTING.md and ADR 0004 at commit `5ed75c2e42651c70101be77ebb155518914b9610`. One writer per branch, exact-revision evidence and documentation completion transfer to this workspace. Catalogue-specific restrictions do not.
 
-The initial CI gate executes unit tests and documentation validation, including every commit in a PR range. It does not yet perform lint, vulnerability scanning or deployed integration tests; those capabilities must be added and demonstrated before claiming them. Failed or unavailable tooling must not be labelled clean. Pre-v1 debt requires escalation and resolution, not merely an issue permitting an unbounded workaround.
+The initial CI gate executes unit tests and documentation validation, including every commit in a PR range. Python lint and formatting are now configured with pinned Ruff. Vulnerability scanning, frontend lint and deployed integration tests remain outside the implemented gate. Failed or unavailable tooling must not be labelled clean. Pre-v1 debt requires escalation and resolution, not merely an issue permitting an unbounded workaround.
 
 ## Decision records explain the trade-off
 
@@ -47,3 +47,11 @@ Follow [ADR 00](adr/0000-adr-convention.md): a Y-statement captures context, con
 ## Knowledge curation checks
 
 The knowledge/ bundle follows a strict project authoring profile of OKF v0.2, using JSON-object frontmatter (valid YAML), attributed source records and draft lifecycle status. The validator is not a general OKF parser. Run `python scripts/check_knowledge.py` to regenerate its deterministic graph, then `python scripts/check_knowledge.py --check` to validate the profile, attribution IDs, internal targets and graph freshness. Structural checks do not establish source truth or human review. Raw sessions and attachments stay outside the repository.
+
+## One rule source and actionable lessons
+
+AGENTS.md owns contributor rules; CLAUDE.md imports it without copying policies. Session lessons must change an owning rule, check or decision. ADR 0008 records the OKF/LLM Wiki choice. Review source coverage before calling material ingested, and never use structural tests as factual or deployment attestation.
+
+## Coding checks
+
+The [coding standards](CODING_STANDARDS.md) define naming, contract clarity, exception handling, effect boundaries and tests. Pinned Ruff enforces Python lint, formatting and imports locally and in CI. Only the configured lint families are claimed; review covers semantic standards.

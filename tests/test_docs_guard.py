@@ -1,9 +1,10 @@
 """Exercise documentation enforcement against real Git index snapshots."""
-from pathlib import Path
+
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check_docs.py"
 
@@ -16,14 +17,24 @@ class DocumentationGuardTests(unittest.TestCase):
         self.git("init", "-q")
         self.git("config", "user.name", "Test")
         self.git("config", "user.email", "test@example.invalid")
-        for name in ("README.md", "docs/BRIEF.md", "docs/DESIGN.md", "docs/QUALITY.md", "docs/DEVELOPMENT.md"):
+        for name in (
+            "README.md",
+            "docs/BRIEF.md",
+            "docs/DESIGN.md",
+            "docs/QUALITY.md",
+            "docs/DEVELOPMENT.md",
+        ):
             self.write(name, "# Initial documentation\n")
         self.write("src/example.py", "value = 1\n")
         self.git("add", ".")
         self.git("commit", "-qm", "baseline")
 
     def git(self, *args):
-        return subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True).stdout.decode().strip()
+        return (
+            subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
+            .stdout.decode()
+            .strip()
+        )
 
     def write(self, name, content):
         path = self.root / name
@@ -31,7 +42,9 @@ class DocumentationGuardTests(unittest.TestCase):
         path.write_text(content)
 
     def check_guard(self, *args):
-        return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.root, capture_output=True, text=True)
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), *args], cwd=self.root, capture_output=True, text=True
+        )
 
     def source_change(self):
         self.write("src/example.py", "value = 2\n")
@@ -84,12 +97,17 @@ class DocumentationGuardTests(unittest.TestCase):
         self.assertEqual(self.check_guard("--base", base, "--head", head).returncode, 0)
 
     def test_footnote_prose_is_not_a_reference_link_target(self):
-        self.write("docs/BRIEF.md", "Claim.[^session]\n\n[^session]: session context, not a file path.\n")
+        self.write(
+            "docs/BRIEF.md", "Claim.[^session]\n\n[^session]: session context, not a file path.\n"
+        )
         self.git("add", "docs/BRIEF.md")
         self.assertEqual(self.check_guard().returncode, 0)
 
     def test_footnote_does_not_hide_broken_reference_link(self):
-        self.write("docs/BRIEF.md", "Claim.[^session] [Reference][target]\n\n[^session]: session context.\n[target]: missing.md\n")
+        self.write(
+            "docs/BRIEF.md",
+            "Claim.[^session] [Reference][target]\n\n[^session]: session context.\n[target]: missing.md\n",
+        )
         self.git("add", "docs/BRIEF.md")
         result = self.check_guard()
         self.assertEqual(result.returncode, 1)
