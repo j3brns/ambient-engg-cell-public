@@ -58,7 +58,7 @@ These are static findings, not reproduced production incidents. Source comments 
 | Reconciler | Finds expired attempts, undelivered outbox entries and uncertain external outcomes |
 | Notification adapter | SES initially; Teams later |
 
-The proposed PoC baseline retains SQS/DynamoDB orchestration. Before runtime implementation, record an architecture decision comparing the custom recovery burden with Step Functions; this choice is not yet agreed. This intentionally differs from RC3.1's Step Functions process owner. If Step Functions is adopted later, transfer progression ownership explicitly; do not introduce competing schedulers.
+RC3.1a selects Step Functions Standard for durable progression. DynamoDB owns versioned records and claims; SQS buffers dispatch. This retains the blueprint process owner and avoids constructing a separate durable orchestration engine.
 
 ## 4. Records and invariants
 
@@ -235,7 +235,7 @@ Retain durable work, explicit handovers, pinned configuration, independent evide
 
 Change the worked example from Jira-specific intake to a generic Kanban source. Replace the initial sequential pilot assumption with concurrent child execution and serialised integration. Add the agreed team scope, PoC AWS-login helper, later IdP access and notification phases.
 
-Step Functions is deferred in this proposed PoC, not silently removed from the assurance model. The replacement job service must demonstrate equivalent required transitions and recovery through the tests above.
+RC3.1a retains Step Functions Standard as the process owner. The job service, dispatch and recovery contracts must pass the verification matrix.
 
 ## 14. References
 
@@ -245,3 +245,7 @@ Step Functions is deferred in this proposed PoC, not silently removed from the a
 - [AWS ambient pattern article](https://aws.amazon.com/blogs/machine-learning/building-ambient-agents-with-amazon-bedrock-agentcore-from-event-driven-signals-to-human-in-the-loop-workflows/)
 - [AWS coding-agent hosting article](https://aws.amazon.com/blogs/machine-learning/its-safe-to-close-your-laptop-now-hosting-coding-agents-on-amazon-bedrock-agentcore/)
 - User-supplied Ambient Engineering Blueprint RC3.1 and Symphonic article: design inputs reviewed in this conversation; not published in this repository.
+
+## RC3.1a decision update
+
+Separate AgentCore sessions with independent clones are selected for concurrent execution. Worktrees are an alternative method, not a user preference or requirement. Step Functions Standard owns durable progression. Optional later KiroCrew hosting must preserve the job and acceptance contracts. See [RC3.1a HTML](ambient-engineering-blueprint-rc-3-1a.html) for the authoritative revision decisions.
