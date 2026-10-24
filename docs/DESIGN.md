@@ -258,3 +258,7 @@ Kiro supports its own sub-agent and workflow coordination. Use it for bounded re
 Plan-only means the implementation capability remains denied until a recorded approval authorises the accepted plan. Headless permissions or trust-all settings must not auto-answer that platform approval. The exact launch, pause and continuation mechanism must be proven with the pinned Kiro CLI before deployment.
 
 Primary references: [Kiro sub-agents](https://kiro.dev/docs/cli/chat/subagents/), [Kiro Workflows](https://kiro.dev/docs/workflows/), [headless execution](https://kiro.dev/docs/cli/headless/).
+
+## Decision history
+
+The [ADR index](adr/README.md) records selected architecture methods and verification gates. Update the design and supersede the relevant ADR when a method changes.

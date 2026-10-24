@@ -1,48 +1,99 @@
+<p align="center"><img src="docs/img/logo.svg" width="112" alt="Ambient Engineering Cell: independent work converging on a verified change" /></p>
+
 # Ambient Engineering Cell
 
-A team workspace for concurrent, queue-driven engineering with Kiro on Amazon Bedrock AgentCore.
+A team workspace for turning queued engineering work into reviewed changes, using Kiro on Amazon Bedrock AgentCore. The proposed service keeps work moving between developer sessions: people set intent, answer questions and accept changes; remote assignments perform the engineering work.
 
-**Status: design baseline v0.1, 24 October 2026. No deployable implementation yet.**
+**Current status: design and quality scaffold, v0.1.** The board, Kiro worker and delivery integrations are planned. There is no deployed engineering cell yet.
 
-Move a card to Ready to request a plan, or a plan followed by implementation. Kiro can decompose authorised work into dependent child cards, execute independent assignments concurrently, repair within limits and prepare a combined change with evidence. People retain plan and change acceptance decisions.
+## What can I do today?
 
-## Design documents
+- **Explore the design:** read the [brief](docs/BRIEF.md), [technical specification](docs/DESIGN.md) or [interactive RC3.1a blueprint](docs/ambient-engineering-blueprint-rc-3-1a.html). Download the HTML and open it locally to use its interactive views.
+- **Run the checks:** execute the documentation-guard tests and validate the files staged for your next commit.
+- **Contribute:** work on a topic branch, update the affected documentation and submit a pull request under the [engineering rules](AGENTS.md).
 
-- [Agreed brief and open decisions](docs/BRIEF.md)
-- [Technical design and implementation backlog](docs/DESIGN.md)
+## How the workspace will work
 
-## Repository and deployment context
+A card moved to Ready selects **plan only** or **plan and execute**. Plan-only work stops for approval; approving that version queues implementation. Kiro can break an authorised feature into dependent assignments. Independent assignments run concurrently, including against the same repository.
 
-This GitHub repository is the development home for the service. The intended delivery integration remains **on-premises GitLab**. GitHub hosting does not change that requirement.
+Each assignment gets a separate AgentCore session, clone and branch. A dedicated integration stage combines the resulting commits, checks the combined revision and prepares one merge request per feature per repository. Questions and review decisions stay attached to the card. Bounded repair handles failed checks; unresolved decisions return to the team.
 
-The proposed implementation derives selected components from [AWS sample-ambient-agent](https://github.com/aws-samples/sample-ambient-agent). The upstream implementation has been inspected at commit `7b9e0f1b7d45ac4c704e6f40090d029323e43c79`. It has not been imported here.
+![Proposed concurrent feature delivery: two isolated assignments join at integration before one merge request](docs/img/concurrent-delivery.svg)
 
-No AWS resources have been deployed. No operational claims should be inferred from the design.
+*Proposed workflow. Parallel implementation and serialised integration are selected design methods; they have not yet been demonstrated in a live cell.*
 
-## Delivery principles
+## Architecture and authority
 
-- One team workspace; concurrent assignments, including within a repository.
-- Corporate, team and repository guidance resolved and pinned for each job.
-- Independent checks bound to the exact revision proposed for acceptance.
-- Explicit questions, approvals, attempts and recovery.
-- Work continues remotely after an engineer disconnects.
-- Production deployment remains outside the workspace.
+Step Functions owns durable job progression. The job service owns versioned records, claims and decisions. Kiro performs the coding loop inside a bounded assignment; its native workflows and subagents do not replace the platform's approval or acceptance decisions.
 
-The design deliberately distinguishes agreed requirements, recommendations and decisions still to validate.
+![Proposed architecture connecting team Kanban, durable coordination, Kiro workers, controlled publication and GitLab acceptance](docs/img/architecture.svg)
+
+*Proposed architecture. Corporate, team and repository guidance is pinned per job. Publication authority and independent acceptance remain outside agent-editable state.*
+
+GitHub hosts development of this service. The target repositories, CI and merge requests are in **on-premises GitLab**. Production release remains a separate authorised process. The proposed foundation is a maintained derivative of the [AWS ambient sample](https://github.com/aws-samples/sample-ambient-agent); that source has been reviewed but not imported.
+
+## Understand the work
+
+| Term | Meaning |
+| --- | --- |
+| Card / job | The durable piece of work with an owner, scope and execution mode |
+| Plan | A versioned proposal for tasks, dependencies and acceptance criteria |
+| Assignment | A bounded unit of engineering work, normally in one repository |
+| Attempt | One execution of an assignment with a deadline and generation |
+| Integration | Combining child revisions and checking the resulting feature revision |
+| Evidence | Check results tied to the exact revision and acceptance profile |
+
+A successful agent execution is not acceptance. **Done provisionally means the merge request has merged**, while a child can be Integrated into its parent's recorded revision. See the [completion convention](docs/BRIEF.md#4-working-completion-convention).
 
 ## Develop and verify
 
-Python 3.11 or later is required. From the repository root:
+Use Python 3.11 or later and Git. From an authenticated checkout:
 
 ```bash
+git clone https://github.com/j3brns/ambient-engg-cell-public.git
+cd ambient-engg-cell-public
+python -m venv .venv
+source .venv/bin/activate
 python -m pip install -e '.[dev]'
 pre-commit install
 python -m unittest discover -s tests -v
-# After staging the complete change:
+```
+
+On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1` instead of `source`.
+
+After staging the complete change:
+
+```bash
 python scripts/check_docs.py
 pre-commit run --all-files
 ```
 
-The documentation hook validates staged content and relevant documentation changes. CI checks committed changes independently. Prose accuracy is a review responsibility. See [quality rules](docs/QUALITY.md), [developer setup](docs/DEVELOPMENT.md) and [agent instructions](AGENTS.md).
+The hook reads **staged Git content**. Unstaged documentation cannot satisfy a staged source change. CI validates each commit independently and reruns the tests. It checks required documents, relevant substantive documentation updates and local Markdown targets. A reviewer must still check prose accuracy; editing a timestamp is not documentation completion.
 
-Current implementation: package scaffold and tested repository-quality tooling. AgentCore/Kiro execution, board and delivery adapters remain planned. The [RC3.1a HTML blueprint](docs/ambient-engineering-blueprint-rc-3-1a.html) records selected methods and the optional later KiroCrew route.
+## Quality and contribution
+
+Fix the component that owns the behaviour and update its callers. Through v1, avoid compatibility shims, monkey patches and duplicate execution paths. Escalate a concrete constraint if the proper fix cannot be made. One writer owns a mutable branch; independent reviews inspect the exact revision being proposed.
+
+The [quality guide](docs/QUALITY.md) explains why the rules exist. The approach was checked against [Modelo](https://gitlab.com/julianburns/modelo/-/tree/main), including its emphasis on current documentation, exact-revision evidence and clear capability limits. Catalogue-specific rules are not copied into this project.
+
+## Current limits and next steps
+
+Implemented: Python package scaffold, staged documentation guard, local tests and GitHub quality workflow. Live Kiro/AgentCore execution, Kanban UI, concurrent integration, GitLab access and corporate identity have not yet been verified or implemented.
+
+The PoC design uses existing AWS credentials through a local helper and SES notifications where configured. The MVP adds corporate IdP browser sign-in and Teams interaction. Native terminal attachment is lower priority. **KiroCrew hosting is an optional later interactive route**, subject to the same job, identity and acceptance boundaries.
+
+The first execution milestone must prove hosted Kiro planning, concurrent isolated assignments, recovery and private GitLab access. The [implementation backlog](docs/DESIGN.md#11-implementation-backlog-and-exit-gates) defines the exit evidence.
+
+## Architecture decisions
+
+The [ADR index](docs/adr/README.md) records the reasons, alternatives and consequences behind the foundation, orchestration, concurrency, acceptance, identity and quality choices. Design acceptance is distinguished from implementation and live verification.
+
+## Read more
+
+- [Agreed brief and open environment checks](docs/BRIEF.md)
+- [Architecture, contracts and verification matrix](docs/DESIGN.md)
+- [Developer setup and documentation ownership](docs/DEVELOPMENT.md)
+- [Quality rules and review process](docs/QUALITY.md)
+- [Contributor and agent instructions](AGENTS.md)
+
+The repository licence for original project code remains undecided. Public visibility alone does not grant reuse rights; any imported upstream code must retain its own licence notices.

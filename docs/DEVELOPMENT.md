@@ -33,3 +33,7 @@ Keep credentials outside the repository. PoC access uses the existing AWS creden
 ## Reference to Modelo
 
 Reviewed [Modelo](https://gitlab.com/julianburns/modelo/-/tree/main) at commit `5ed75c2e42651c70101be77ebb155518914b9610`: AGENTS.md, CONTRIBUTING.md and ADR 0004. Adopted the principles of exact-head evidence, one writer, provider adapters, contemporaneous documentation and explicit capability limits. Catalogue-only authority rules and its particular scanner stack are not copied into this scaffold.
+
+## README illustrations
+
+The README uses repository-owned SVGs in docs/img/: a geometric cell logo, proposed architecture and concurrent-delivery diagrams. They contain no external resources or executable content. They describe the intended design, not a deployed system or UI capture. Update labels, captions and descriptive text in the same change when architecture changes.
