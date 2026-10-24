@@ -4,9 +4,9 @@ Version 0.1 · 24 October 2026 · Proposed implementation; not deployed
 
 ## 1. Architecture decision: derive, do not rebuild from zero
 
-**Recommendation: use the existing GitHub repository as a maintained derivative of the AWS ambient sample. Reuse its application foundation and replace the execution-critical paths.**
+**Decision: retain the baseline AWS ambient application in this repository, correct execution-critical defects, then extend it with the Kiro engineering route.**
 
-The sample already supplies a React frontend, jobs and conversation APIs, DynamoDB records, SQS execution, scheduled and S3 triggers, AgentCore registration and deployment scaffolding. Rebuilding these provides little value to the PoC.
+The retained baseline includes the React frontend, agent registry, S3 signals, scheduled jobs, queued execution, job views, standalone chat, per-job chat, conversations and human handovers. DynamoDB, SQS and deployment scaffolding support these capabilities. Import and verify that baseline before adding the engineering route; source review is not deployment evidence.
 
 It does not supply the required Kiro adapter, dependency scheduling, concurrent feature integration, protected GitLab acceptance or reliable attempt fencing.
 
@@ -14,7 +14,7 @@ It does not supply the required Kiro adapter, dependency scheduling, concurrent 
 | --- | --- |
 | Start from zero | Clean boundaries, but repeats UI, API and infrastructure work before proving Kiro integration. |
 | Adopt the sample unchanged | Fast demonstration, but incorrect for concurrent code mutation and the agreed delivery contract. |
-| Maintained derivative | Recommended: retain useful components, introduce tested contracts at execution boundaries. |
+| Maintained derivative | Selected: retain the baseline ambient application, repair execution boundaries and add engineering capabilities. |
 
 Because this destination already exists, it need not be a GitHub-native fork. At source-import time, preserve the pinned upstream history through an explicit import/merge strategy, retain MIT-0 notices, and record the source commit in an UPSTREAM document. Do not automatically mirror upstream changes into the working branch. Review updates and run regression checks before adoption.
 
@@ -34,9 +34,9 @@ Source inspection identified:
 | job_execution/api.py | Deduplication uses job plus trace ID, with no deduplication when trace ID is absent | Client action keys and domain-level run identity |
 | Infrastructure | Synchronous worker timeout is 15 minutes; queue visibility is also 15 minutes | Short dispatch path and asynchronous completion; derive queue settings from actual worker behaviour |
 | frontend/src/pages/jobs.tsx | Status tabs and tables | Add board projection; preserve useful job chat |
-| Agent | LangGraph-based agent with explicit human-input termination | Replace coding route with supervised Kiro adapter |
+| Agent | LangGraph-based agent with explicit human-input termination | Retain the baseline route; add a supervised Kiro coding route |
 | Ownership | User-owned resources | Add team membership and capability checks |
-| Completion | Agent completed maps directly to job completed | Introduce verification, integration and review stages |
+| Completion | Agent completed maps directly to job completed | Add route-specific validation; engineering adds integration, CI and review |
 
 These are static findings, not reproduced production incidents. Source comments and threat-model assertions are not substitutes for tests.
 
@@ -44,9 +44,14 @@ These are static findings, not reproduced production incidents. Source comments 
 
 | Component | Responsibility |
 | --- | --- |
-| Workspace UI | Kanban, card detail, plans, questions, evidence and approvals |
+| Workspace UI | Retained agents, signals, schedules, jobs and chat; engineering Kanban, plans, evidence and approvals |
+| Agent registry | Versioned registered-agent routes, owners, capabilities and execution configuration |
+| Sensors/source adapters | Observe S3 uploads and schedules initially; repository/pipeline/board events through later adapters |
+| Signal service | Filter, correlate and deduplicate observations, then propose a job or continuation without granting authority |
+| Conversation service | Standalone and job-scoped chat, preserved context and human handovers |
 | Access adapter | PoC SigV4 path; later corporate browser authentication |
-| Job service | Sole owner of lifecycle, run generations, approvals and dependency admission |
+| Step Functions Standard | Durable stage progression, dependencies, retries and waits |
+| Job service | Versioned records, run generations, approvals, claims and admission checks |
 | DynamoDB | Versioned jobs, assignments, attempts, decisions and delivery outbox |
 | Outbox dispatcher and SQS | Recoverable delivery of eligible assignments |
 | Runtime adapter | Starts and monitors a bounded Kiro execution in AgentCore |
@@ -91,11 +96,11 @@ Invariants:
 
 ## 5. Queueing, dispatch and recovery
 
-A user action carries a stable request ID. The job service validates role, repository admission, mode, guidance and budget, then transactionally updates the record and writes an outbox entry. Dispatch delivery may repeat; admission must not.
+A user action or accepted signal carries a stable request ID. The job service validates role, repository admission, mode, guidance and budget, then transactionally updates the record and writes an outbox entry. Dispatch delivery may repeat; admission must not.
 
 Every SQS envelope identifies an immutable dispatch ID, run generation and expected assignment version. The consumer rejects obsolete deliveries even if the card has since become eligible again. It conditionally claims that exact dispatch and increments its attempt generation. It persists the claim before starting compute. Dispatch/start ambiguity is reconciled using stored runtime and launch correlation. Do not assume AgentCore start APIs provide idempotency without verifying the selected API.
 
-Use a short-lived dispatcher. Long Kiro runs report progress and completion through a trusted runtime supervisor and completion service, rather than holding the sample Lambda open for the entire coding turn. Validate the actual asynchronous AgentCore mechanism during the first spike.
+Use a short-lived dispatcher. Long Kiro runs report execution observations through a runtime supervisor to an external completion service, rather than holding the sample Lambda open for the entire coding turn. Validate the actual asynchronous AgentCore mechanism during the first spike.
 
 If that mechanism does not support the intended contract, stop at the feasibility gate and select a supported invocation design. Do not conceal the limitation with an unverified process daemon.
 
@@ -105,13 +110,23 @@ Heartbeats renew leases within a fixed deadline. Cancellation denies new publica
 
 The reconciler repairs stuck dispatch, checks unknown publication outcomes and exposes actionable failure states. Retryable infrastructure failure differs from failed acceptance and from cancelled work. Numerical retry/deadline settings are configuration decisions still to agree.
 
+### Sensors and signal admission
+
+Retain the baseline S3-upload and scheduled-job paths. A sensor records the source identity, event/occurrence identity, observation time and relevant source version. Signal configuration identifies the registered agent route, matching criteria, owner and execution policy. Filter, deduplicate and correlate before job admission. Replayed events return the recorded admission outcome; schedules use an occurrence identity so missed-run policy is explicit.
+
+An observation may create a pending job, queue a job under standing policy, or attach evidence to an existing job. Admission rechecks scope, authority, capacity and budget. Preserve review-first and authorised automatic execution as explicit choices; a sensor never confers authority. Changes to a source or policy cannot silently rewrite accepted job inputs.
+
+Repository and pipeline sensors are later adapters, not substitutes for baseline S3 and scheduled signals. GitLab source-control operations use Git; its API supplies merge requests and CI evidence. GitLab Issues remains optional. Shared upload matching must enforce the intended team scope rather than inherit undocumented cross-user behaviour.
+
+Retain standalone chat as a conversational route and job chat as a continuation interface. Neither can bypass validated job admission, approvals or route-specific acceptance. General ambient jobs do not require a repository, feature branch or MR.
+
 ## 6. Planning and concurrent implementation
 
 Ready(plan-only) queues planning. Its immutable output enters plan review. Approval validates scope, digest, reviewer entitlement and current job version, then creates/adopts assignments and queues eligible children.
 
 Ready(plan-and-execute) authorises bounded planning and implementation under standing policy. Deterministic validation still checks the proposed task graph, cycle freedom, repository scope and aggregate budget. Scope expansion requires approval.
 
-Every child gets its own branch and workspace at a recorded base. Concurrent work in the same repository is mandatory. Prefer Git worktrees as requested where they preserve the required isolation. They are suitable within a common trusted filesystem boundary, but do not isolate ports, processes or credentials. For separate AgentCore microVMs, independent clones or supported storage arrangements may be safer than sharing worktree administrative files. Any clone-based alternative requires an explicit rationale and concurrency demonstration. This is a spike decision, not permission to serialise the whole repository.
+Every child gets its own branch, independent clone and AgentCore Runtime session at a recorded base. Concurrent same-repository assignments are supported by separate execution environments. Git worktrees remain an alternative within one trusted host; they are not the selected isolation mechanism and are not a user requirement. The integration worker also has its own checkout and exclusive publication generation.
 
 Dependency semantics must be explicit: a child requiring another child's code consumes a named integrated revision containing that output, not merely the other child's status label.
 
@@ -190,7 +205,7 @@ Execution substates and retry timers are not exposed as editable board locks. St
 
 | Phase | Deliverable | Exit evidence |
 | --- | --- | --- |
-| 0: Baseline | Pinned upstream import, provenance, repo conventions, local checks | Reproducible source baseline; licences retained; no accidental secrets |
+| 0: Baseline | Pinned full ambient import, provenance and retained-capability verification | Agent registry, S3 signal, schedule, queue, jobs, standalone/job chat and human handovers exercised; licences retained |
 | 1: Feasibility | Kiro on AgentCore, GitLab access, isolated concurrent runs, browser dependency check | Two same-repository assignments run concurrently; disconnect does not end work; artefact recovery demonstrated |
 | 2: Job core | Claims, outbox, attempt fencing, completion and reconciliation | Duplicate delivery runs once; failed durable write is not acknowledged; expired worker cannot publish |
 | 3: Team PoC UI | Native cards, two Ready modes, plans, child graph, local helper | Authorised plan approval queues children; denied role cannot approve; CSRF/origin rejection tested |
@@ -198,12 +213,17 @@ Execution substates and retry timers are not exposed as editable board locks. St
 | 5: PoC operation | SES, evidence retention, limits and operator controls | Waiting consumes no worker; cancellation fences effects; budget exhaustion escalates |
 | 6: MVP | IdP, Teams, operational hardening | Identity mapping, stale approvals, membership revocation and recovery exercised |
 
-Do not import every optional upstream capability into the PoC UI. S3 signals, standalone general chat and scheduling may remain disabled until needed.
+Retain the baseline ambient capabilities in the PoC scope. Source import does not prove operation: record each capability as imported, locally checked or remotely verified. Any concrete incompatibility that would remove a baseline capability requires a documented escalation. Engineering features extend these routes rather than replace them.
 
 ## 12. Verification matrix
 
 | Scenario | Required result |
 | --- | --- |
+| Same S3 event delivered twice | One admitted job or recorded duplicate outcome |
+| Replayed scheduled occurrence | No duplicate execution; missed-run policy visible |
+| Signal matches without current authority | Pending/rejected admission; no unauthorised execution |
+| Registered general agent job | Runs without an engineering repository or MR requirement |
+| Standalone and job chat | Context preserved; job responses follow current request/version checks |
 | Two consumers receive the same assignment | One active claim; duplicate acknowledged without a second execution |
 | Two independent cards target one repository | Both run concurrently in isolated environments |
 | Child dependency not satisfied | Dependent child cannot start |
@@ -249,3 +269,23 @@ RC3.1a retains Step Functions Standard as the process owner. The job service, di
 ## RC3.1a decision update
 
 Separate AgentCore sessions with independent clones are selected for concurrent execution. Worktrees are an alternative method, not a user preference or requirement. Step Functions Standard owns durable progression. Optional later KiroCrew hosting must preserve the job and acceptance contracts. See [RC3.1a HTML](ambient-engineering-blueprint-rc-3-1a.html) for the authoritative revision decisions.
+
+## Kiro orchestration boundary
+
+Kiro supports its own sub-agent and workflow coordination. Use it for bounded reasoning and delegated analysis inside an assignment; sub-agents share the workspace and do not create the selected cross-assignment isolation boundary. Step Functions owns team jobs, child-card admission, durable approvals and integration. Do not duplicate the same dependency graph in competing schedulers. A native workflow must return a stage outcome rather than independently publishing or completing the parent job.
+
+Plan-only means the implementation capability remains denied until a recorded approval authorises the accepted plan. Headless permissions or trust-all settings must not auto-answer that platform approval. The exact launch, pause and continuation mechanism must be proven with the pinned Kiro CLI before deployment.
+
+Primary references: [Kiro sub-agents](https://kiro.dev/docs/cli/chat/subagents/), [Kiro Workflows](https://kiro.dev/docs/workflows/), [headless execution](https://kiro.dev/docs/cli/headless/).
+
+## Decision history
+
+The [ADR index](adr/README.md) records selected architecture methods and verification gates. Update the design and supersede the relevant ADR when a method changes.
+
+## Baseline scope correction
+
+[ADR 0007](adr/0007-baseline-ambient.md) supersedes the selective, coding-first scope of ADR 0001. The full baseline ambient application is the starting point; Kiro engineering is an added route. Historical decisions remain available to explain the correction.
+
+## Git provider bootstrap sequence
+
+Use native Git for clone, fetch, branch, commit and push. The pre-PoC GitHub delivery adapter uses gh; the PoC on-premises GitLab delivery adapter uses glab. Provider-specific commands remain behind explicit operations; constrained publication owns mutation credentials. These application adapters are planned, not implemented by the CI scaffold. See [ADR 0010](adr/0010-git-provider-cli.md).

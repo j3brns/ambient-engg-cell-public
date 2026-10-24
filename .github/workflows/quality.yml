@@ -1,0 +1,34 @@
+name: Quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned quality tools
+        run: python -m pip install 'ruff==0.16.6'
+      - name: Lint Python
+        run: ruff check src scripts tests
+      - name: Check Python formatting
+        run: ruff format --check src scripts tests
+      - name: Test documentation enforcement
+        run: python -m unittest discover -s tests -v
+      - name: Validate committed documentation
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: python scripts/check_docs.py --base "$BASE" --head "$HEAD"
+      - name: Validate curated knowledge
+        run: python scripts/check_knowledge.py --check
+      - name: Bound first-party module size
+        run: python scripts/check_size.py

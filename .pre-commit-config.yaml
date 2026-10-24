@@ -1,0 +1,39 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-lint
+        name: Ruff lint
+        entry: ruff check
+        language: python
+        additional_dependencies: [ruff==0.16.6]
+        types: [python]
+      - id: ruff-format
+        name: Ruff format check
+        entry: ruff format --check
+        language: python
+        additional_dependencies: [ruff==0.16.6]
+        types: [python]
+      - id: documentation-contract
+        name: Check staged documentation contract
+        entry: python scripts/check_docs.py
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: unit-tests
+        name: Run unit tests
+        entry: python -m unittest discover -s tests -v
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: knowledge-contract
+        name: Validate curated knowledge and graph freshness
+        entry: python scripts/check_knowledge.py --check
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: module-size
+        name: Bound first-party module size
+        entry: python scripts/check_size.py
+        language: system
+        pass_filenames: false
+        always_run: true
