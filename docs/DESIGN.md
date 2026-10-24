@@ -46,7 +46,8 @@ These are static findings, not reproduced production incidents. Source comments 
 | --- | --- |
 | Workspace UI | Kanban, card detail, plans, questions, evidence and approvals |
 | Access adapter | PoC SigV4 path; later corporate browser authentication |
-| Job service | Sole owner of lifecycle, run generations, approvals and dependency admission |
+| Step Functions Standard | Durable stage progression, dependencies, retries and waits |
+| Job service | Versioned records, run generations, approvals, claims and admission checks |
 | DynamoDB | Versioned jobs, assignments, attempts, decisions and delivery outbox |
 | Outbox dispatcher and SQS | Recoverable delivery of eligible assignments |
 | Runtime adapter | Starts and monitors a bounded Kiro execution in AgentCore |
@@ -95,7 +96,7 @@ A user action carries a stable request ID. The job service validates role, repos
 
 Every SQS envelope identifies an immutable dispatch ID, run generation and expected assignment version. The consumer rejects obsolete deliveries even if the card has since become eligible again. It conditionally claims that exact dispatch and increments its attempt generation. It persists the claim before starting compute. Dispatch/start ambiguity is reconciled using stored runtime and launch correlation. Do not assume AgentCore start APIs provide idempotency without verifying the selected API.
 
-Use a short-lived dispatcher. Long Kiro runs report progress and completion through a trusted runtime supervisor and completion service, rather than holding the sample Lambda open for the entire coding turn. Validate the actual asynchronous AgentCore mechanism during the first spike.
+Use a short-lived dispatcher. Long Kiro runs report execution observations through a runtime supervisor to an external completion service, rather than holding the sample Lambda open for the entire coding turn. Validate the actual asynchronous AgentCore mechanism during the first spike.
 
 If that mechanism does not support the intended contract, stop at the feasibility gate and select a supported invocation design. Do not conceal the limitation with an unverified process daemon.
 
@@ -111,7 +112,7 @@ Ready(plan-only) queues planning. Its immutable output enters plan review. Appro
 
 Ready(plan-and-execute) authorises bounded planning and implementation under standing policy. Deterministic validation still checks the proposed task graph, cycle freedom, repository scope and aggregate budget. Scope expansion requires approval.
 
-Every child gets its own branch and workspace at a recorded base. Concurrent work in the same repository is mandatory. Prefer Git worktrees as requested where they preserve the required isolation. They are suitable within a common trusted filesystem boundary, but do not isolate ports, processes or credentials. For separate AgentCore microVMs, independent clones or supported storage arrangements may be safer than sharing worktree administrative files. Any clone-based alternative requires an explicit rationale and concurrency demonstration. This is a spike decision, not permission to serialise the whole repository.
+Every child gets its own branch, independent clone and AgentCore Runtime session at a recorded base. Concurrent same-repository assignments are supported by separate execution environments. Git worktrees remain an alternative within one trusted host; they are not the selected isolation mechanism and are not a user requirement. The integration worker also has its own checkout and exclusive publication generation.
 
 Dependency semantics must be explicit: a child requiring another child's code consumes a named integrated revision containing that output, not merely the other child's status label.
 
@@ -249,3 +250,11 @@ RC3.1a retains Step Functions Standard as the process owner. The job service, di
 ## RC3.1a decision update
 
 Separate AgentCore sessions with independent clones are selected for concurrent execution. Worktrees are an alternative method, not a user preference or requirement. Step Functions Standard owns durable progression. Optional later KiroCrew hosting must preserve the job and acceptance contracts. See [RC3.1a HTML](ambient-engineering-blueprint-rc-3-1a.html) for the authoritative revision decisions.
+
+## Kiro orchestration boundary
+
+Kiro supports its own sub-agent and workflow coordination. Use it for bounded reasoning and delegated analysis inside an assignment; sub-agents share the workspace and do not create the selected cross-assignment isolation boundary. Step Functions owns team jobs, child-card admission, durable approvals and integration. Do not duplicate the same dependency graph in competing schedulers. A native workflow must return a stage outcome rather than independently publishing or completing the parent job.
+
+Plan-only means the implementation capability remains denied until a recorded approval authorises the accepted plan. Headless permissions or trust-all settings must not auto-answer that platform approval. The exact launch, pause and continuation mechanism must be proven with the pinned Kiro CLI before deployment.
+
+Primary references: [Kiro sub-agents](https://kiro.dev/docs/cli/chat/subagents/), [Kiro Workflows](https://kiro.dev/docs/workflows/), [headless execution](https://kiro.dev/docs/cli/headless/).

@@ -1,0 +1,123 @@
+"""Exercise documentation enforcement against real Git index snapshots."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check_docs.py"
+
+
+class DocumentationGuardTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.git("init", "-q")
+        self.git("config", "user.name", "Test")
+        self.git("config", "user.email", "test@example.invalid")
+        for name in ("README.md", "docs/BRIEF.md", "docs/DESIGN.md", "docs/QUALITY.md", "docs/DEVELOPMENT.md"):
+            self.write(name, "# Initial documentation\n")
+        self.write("src/example.py", "value = 1\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "baseline")
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True).stdout.decode().strip()
+
+    def write(self, name, content):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+
+    def check_guard(self, *args):
+        return subprocess.run([sys.executable, str(SCRIPT), *args], cwd=self.root, capture_output=True, text=True)
+
+    def source_change(self):
+        self.write("src/example.py", "value = 2\n")
+        self.git("add", "src/example.py")
+
+    def test_source_without_staged_docs_fails(self):
+        self.source_change()
+        self.assertEqual(self.check_guard().returncode, 1)
+
+    def test_unstaged_docs_cannot_bypass(self):
+        self.source_change()
+        self.write("docs/DESIGN.md", "# Updated behaviour\n")
+        self.assertEqual(self.check_guard().returncode, 1)
+
+    def test_staged_docs_allow_source_change(self):
+        self.source_change()
+        self.write("docs/DESIGN.md", "# Updated behaviour\n")
+        self.git("add", "docs/DESIGN.md")
+        self.assertEqual(self.check_guard().returncode, 0)
+
+    def test_whitespace_only_documentation_fails(self):
+        self.source_change()
+        self.write("docs/DESIGN.md", "#  Initial documentation\n\n")
+        self.git("add", "docs/DESIGN.md")
+        self.assertEqual(self.check_guard().returncode, 1)
+
+    def test_deleted_required_document_fails(self):
+        self.git("rm", "docs/BRIEF.md")
+        self.assertEqual(self.check_guard().returncode, 1)
+
+    def test_documentation_only_is_allowed(self):
+        self.write("docs/BRIEF.md", "# Revised brief\n")
+        self.git("add", "docs/BRIEF.md")
+        self.assertEqual(self.check_guard().returncode, 0)
+
+    def test_unstaged_link_target_does_not_count(self):
+        self.write("docs/BRIEF.md", "[Missing](missing.md)\n")
+        self.write("docs/missing.md", "# Not staged\n")
+        self.git("add", "docs/BRIEF.md")
+        self.assertEqual(self.check_guard().returncode, 1)
+
+    def test_ci_range_uses_committed_content(self):
+        base = self.git("rev-parse", "HEAD")
+        self.source_change()
+        self.write("docs/DESIGN.md", "# Updated behaviour\n")
+        self.git("add", "docs/DESIGN.md")
+        self.git("commit", "-qm", "change")
+        head = self.git("rev-parse", "HEAD")
+        self.write("docs/DESIGN.md", "[Broken](missing.md)\n")
+        self.assertEqual(self.check_guard("--base", base, "--head", head).returncode, 0)
+
+    def test_reference_link_missing_target_fails(self):
+        self.write("docs/BRIEF.md", "[Reference][target]\n\n[target]: missing.md\n")
+        self.git("add", "docs/BRIEF.md")
+        result = self.check_guard()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing link target", result.stderr)
+
+    def test_reference_link_staged_target_passes(self):
+        self.write("docs/BRIEF.md", '[Reference][target]\n\n[target]: <target.md> "Title"\n')
+        self.write("docs/target.md", "# Target\n")
+        self.git("add", "docs")
+        self.assertEqual(self.check_guard().returncode, 0)
+
+    def test_ci_each_commit_requires_its_own_docs(self):
+        base = self.git("rev-parse", "HEAD")
+        self.write("docs/DESIGN.md", "# Earlier documentation\n")
+        self.git("add", "docs/DESIGN.md")
+        self.git("commit", "-qm", "docs first")
+        self.source_change()
+        self.git("commit", "-qm", "source without docs")
+        head = self.git("rev-parse", "HEAD")
+        result = self.check_guard("--base", base, "--head", head)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(head[:12], result.stderr)
+
+    def test_ci_initial_zero_base_checks_root_commit(self):
+        head = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.check_guard("--base", "0" * 40, "--head", head).returncode, 0)
+
+    def test_wrong_document_does_not_satisfy_source_change(self):
+        self.source_change()
+        self.write("docs/QUALITY.md", "# Different concern\n")
+        self.git("add", "docs/QUALITY.md")
+        self.assertEqual(self.check_guard().returncode, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

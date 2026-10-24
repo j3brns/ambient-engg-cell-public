@@ -80,7 +80,7 @@ Native cards for the PoC are a recommendation to avoid a tracker integration blo
 | Item | Current position | Resolution |
 | --- | --- | --- |
 | Upstream reuse | Derive selected ambient components | Record provenance before importing source |
-| Orchestration | Job service, DynamoDB and SQS proposed for PoC | Validate recovery; reconsider Step Functions if durable workflow complexity warrants it |
+| Orchestration | Step Functions Standard owns durable progression; DynamoDB records and SQS dispatch | Verify callbacks, claims, waits and recovery |
 | Compute isolation | Separate AgentCore sessions and independent clones selected | Verify isolated concurrent sessions and integration |
 | Kiro authentication | Unresolved | Confirm supported headless access, entitlement and secret lifecycle |
 | GitLab network | Unresolved | Prove private routing, DNS, CA trust and scoped credentials |

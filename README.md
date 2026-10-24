@@ -29,3 +29,20 @@ No AWS resources have been deployed. No operational claims should be inferred fr
 - Production deployment remains outside the workspace.
 
 The design deliberately distinguishes agreed requirements, recommendations and decisions still to validate.
+
+## Develop and verify
+
+Python 3.11 or later is required. From the repository root:
+
+```bash
+python -m pip install -e '.[dev]'
+pre-commit install
+python -m unittest discover -s tests -v
+# After staging the complete change:
+python scripts/check_docs.py
+pre-commit run --all-files
+```
+
+The documentation hook validates staged content and relevant documentation changes. CI checks committed changes independently. Prose accuracy is a review responsibility. See [quality rules](docs/QUALITY.md), [developer setup](docs/DEVELOPMENT.md) and [agent instructions](AGENTS.md).
+
+Current implementation: package scaffold and tested repository-quality tooling. AgentCore/Kiro execution, board and delivery adapters remain planned. The [RC3.1a HTML blueprint](docs/ambient-engineering-blueprint-rc-3-1a.html) records selected methods and the optional later KiroCrew route.
