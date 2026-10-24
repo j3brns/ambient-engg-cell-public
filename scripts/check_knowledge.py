@@ -13,8 +13,10 @@ import hashlib
 import json
 import posixpath
 import re
+import subprocess
 import sys
-from pathlib import Path
+import tempfile
+from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 
 PROFILE = "ambient-cell-okf/1"
@@ -207,26 +209,71 @@ def serialise(graph: dict) -> str:
     return json.dumps(graph, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
 
 
+def git_output(repo: Path, *args: str) -> bytes:
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], check=True, capture_output=True, timeout=30
+    ).stdout
+
+
+def stage_snapshot(root: Path, destination: Path) -> None:
+    """Materialise regular staged blobs only; never follow working-tree symlinks."""
+    repo = Path(git_output(Path.cwd(), "rev-parse", "--show-toplevel").decode().strip())
+    requested = root.absolute()
+    try:
+        prefix = requested.relative_to(repo).as_posix()
+    except ValueError as exc:
+        raise ValueError("Staged bundle must be inside the Git repository") from exc
+    records = git_output(repo, "ls-files", "--stage", "-z", "--", prefix)
+    for record in records.split(b"\0"):
+        if record:
+            write_stage_blob(repo, prefix, record, destination)
+
+
+def write_stage_blob(repo: Path, prefix: str, record: bytes, destination: Path) -> None:
+    metadata, name = record.split(b"\t", 1)
+    mode, sha, stage = metadata.split()
+    if stage != b"0":
+        raise ValueError("Resolve knowledge merge conflicts before validating")
+    if mode not in {b"100644", b"100755"}:
+        raise ValueError("Staged knowledge must contain regular files, not symlinks/submodules")
+    relative = PurePosixPath(name.decode()).relative_to(PurePosixPath(prefix))
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError("Staged knowledge path escapes bundle")
+    target = destination / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(git_output(repo, "cat-file", "blob", sha.decode()))
+
+
+def check_graph(root: Path, *, check: bool) -> None:
+    output = serialise(compile_bundle(root))
+    path = root / "graph.json"
+    if check:
+        if not path.is_file() or path.read_text() != output:
+            raise ValueError(
+                "Derived graph missing or stale; run python scripts/check_knowledge.py"
+            )
+    else:
+        path.write_text(output)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path("knowledge"))
-    parser.add_argument(
-        "--check",
-        action="store_true",
-        help="Validate and reject stale/missing graph without writing",
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--check", action="store_true", help="Check working-tree graph without writing"
     )
+    mode.add_argument("--staged", action="store_true", help="Check staged blobs and graph only")
     args = parser.parse_args()
     try:
-        output = serialise(compile_bundle(args.root))
-        path = args.root / "graph.json"
-        if args.check:
-            if not path.is_file() or path.read_text() != output:
-                raise ValueError(
-                    "Derived graph missing or stale; run python scripts/check_knowledge.py"
-                )
+        if args.staged:
+            with tempfile.TemporaryDirectory(prefix="knowledge-index-") as temporary:
+                snapshot = Path(temporary)
+                stage_snapshot(args.root, snapshot)
+                check_graph(snapshot, check=True)
         else:
-            path.write_text(output)
-    except (OSError, UnicodeError, ValueError) as exc:
+            check_graph(args.root, check=args.check)
+    except (OSError, UnicodeError, ValueError, subprocess.SubprocessError) as exc:
         print(f"Knowledge check failed: {exc}", file=sys.stderr)
         return 1
     print("Knowledge profile and derived graph checked; factual review remains required.")

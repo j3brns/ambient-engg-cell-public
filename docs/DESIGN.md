@@ -268,7 +268,7 @@ RC3.1a retains Step Functions Standard as the process owner. The job service, di
 
 ## RC3.1a decision update
 
-Separate AgentCore sessions with independent clones are selected for concurrent execution. Worktrees are an alternative method, not a user preference or requirement. Step Functions Standard owns durable progression. Optional later KiroCrew hosting must preserve the job and acceptance contracts. See [RC3.1a HTML](ambient-engineering-blueprint-rc-3-1a.html) for the authoritative revision decisions.
+Separate AgentCore sessions with independent clones are selected for concurrent execution. Worktrees are an alternative method, not a user preference or requirement. Step Functions Standard owns durable progression. Optional later KiroCrew hosting must preserve the job and acceptance contracts. See [RC3.1a HTML](ambient-engineering-blueprint-rc-3-1a.html) for the illustrated revision summary.
 
 ## Kiro orchestration boundary
 

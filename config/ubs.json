@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/Dicklesworthstone/ultimate_bug_scanner.git",
+  "revision": "0af10c926d6fbb14a1f589326d75c03f610207f0",
+  "tag": "v5.3.13",
+  "ast_grep_version": "0.40.1",
+  "roots": ["src", "scripts"],
+  "language": "python",
+  "timeout_seconds": 300
+}

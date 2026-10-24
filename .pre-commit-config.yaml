@@ -27,7 +27,7 @@ repos:
         always_run: true
       - id: knowledge-contract
         name: Validate curated knowledge and graph freshness
-        entry: python scripts/check_knowledge.py --check
+        entry: python scripts/check_knowledge.py --staged
         language: system
         pass_filenames: false
         always_run: true

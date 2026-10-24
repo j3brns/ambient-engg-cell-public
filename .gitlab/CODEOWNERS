@@ -1,0 +1,3 @@
+# Confirm the mapped account on the target GitLab before enabling required review.
+# This username is the known GitLab namespace owner, not verified project membership.
+* @julianburns

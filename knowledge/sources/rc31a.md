@@ -6,7 +6,7 @@
   "status": "draft",
   "generated": {
     "by": "codex/curator",
-    "at": "2026-10-24T22:04:47+00:00"
+    "at": "2026-10-24T22:34:02+00:00"
   },
   "sources": [
     {
@@ -14,7 +14,7 @@
       "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/ambient-engineering-blueprint-rc-3-1a.html"
     }
   ],
-  "source_sha256": "d39396e359a409913d42a255322be4f815d40c00f81f312bc7c06c955a36f7a2",
+  "source_sha256": "2a0580fe30fc0cab97fe5119a7f8d5252b88c4eedffa3574b2caf933d601d86f",
   "source_access": "project working branch; snapshot digest recorded"
 }
 ---
@@ -23,7 +23,7 @@
 
 The HTML was read and its conceptual architecture, implementation contracts and embedded engineering walkthrough were reviewed. This is a curated source summary, not an assertion that the depicted service is deployed.[^original]
 
-SHA-256 of this ingestion snapshot: `d39396e359a409913d42a255322be4f815d40c00f81f312bc7c06c955a36f7a2`. RC3.1a is an evolving working revision; later edits require a new ingestion record/digest.
+SHA-256 of this ingestion snapshot: `2a0580fe30fc0cab97fe5119a7f8d5252b88c4eedffa3574b2caf933d601d86f`. RC3.1a is an evolving working revision; later edits require a new ingestion record/digest.
 
 ## Coverage map
 
@@ -41,3 +41,5 @@ RC3.1 used a Jira engineering example and a sequential pilot. Later conversation
 The diagrams and example payloads are design illustrations, not literal API compatibility evidence. Managed Harness is a separate optional execution route, not a wrapper that replaces its internal loop with Kiro.
 
 [^original]: original
+
+Layout revision: removed the prepended decisions panel and merged its summary, choices, communication, Crew option and gates into the original chapters. Runtime design status is unchanged.

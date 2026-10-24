@@ -25,18 +25,31 @@ REQUIRED = {
     "docs/QUALITY.md",
     "docs/DEVELOPMENT.md",
 }
+GIT_TIMEOUT_SECONDS = 30
+
 RULES = (
     (("src/",), {"docs/DESIGN.md"}),
-    (("scripts/", "tests/", ".pre-commit-config.yaml"), {"docs/QUALITY.md"}),
+    (("scripts/", "tests/", ".pre-commit-config.yaml", "config/"), {"docs/QUALITY.md"}),
     (
-        ("pyproject.toml", "Makefile", ".gitlab-ci.yml", ".gitlab/", ".github/", ".gitignore"),
+        (
+            "pyproject.toml",
+            "uv.lock",
+            ".python-version",
+            "Makefile",
+            ".gitlab-ci.yml",
+            ".gitlab/",
+            ".github/",
+            ".gitignore",
+        ),
         {"docs/DEVELOPMENT.md"},
     ),
 )
 
 
 def git(*args: str, check: bool = True) -> bytes:
-    return subprocess.run(["git", *args], check=check, capture_output=True).stdout
+    return subprocess.run(
+        ["git", *args], check=check, capture_output=True, timeout=GIT_TIMEOUT_SECONDS
+    ).stdout
 
 
 def normalise(data: bytes) -> bytes:
@@ -135,7 +148,7 @@ def main() -> int:
         else:
             head = git("rev-parse", "--verify", "HEAD", check=False).decode().strip()
             errors = validate(empty_or_revision(head), snapshot(None))
-    except (subprocess.CalledProcessError, ValueError, UnicodeDecodeError) as exc:
+    except (subprocess.SubprocessError, ValueError, UnicodeDecodeError) as exc:
         print(f"Documentation check failed: {exc}", file=sys.stderr)
         return 1
     if errors:
