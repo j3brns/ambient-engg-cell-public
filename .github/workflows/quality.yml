@@ -30,3 +30,5 @@ jobs:
         run: python scripts/check_docs.py --base "$BASE" --head "$HEAD"
       - name: Validate curated knowledge
         run: python scripts/check_knowledge.py --check
+      - name: Bound first-party module size
+        run: python scripts/check_size.py

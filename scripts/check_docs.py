@@ -28,7 +28,7 @@ REQUIRED = {
 RULES = (
     (("src/",), {"docs/DESIGN.md"}),
     (("scripts/", "tests/", ".pre-commit-config.yaml"), {"docs/QUALITY.md"}),
-    (("pyproject.toml", ".github/", ".gitignore"), {"docs/DEVELOPMENT.md"}),
+    (("pyproject.toml", "Makefile", ".github/", ".gitignore"), {"docs/DEVELOPMENT.md"}),
 )
 
 

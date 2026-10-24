@@ -61,7 +61,7 @@ def markdown_links(body: str) -> list[str]:
     return [target.strip().split(' "', 1)[0].strip("<>") for target in targets]
 
 
-def compile_bundle(root: Path) -> dict:
+def bundle_files(root: Path) -> dict[str, Path]:
     files = {
         p.relative_to(root).as_posix(): p
         for p in sorted(root.rglob("*"))
@@ -70,9 +70,51 @@ def compile_bundle(root: Path) -> dict:
     for required in ("index.md", "log.md"):
         if required not in files:
             raise ValueError(f"Missing bundle {required}")
-    pages: dict[str, dict] = {}
-    bodies: dict[str, str] = {}
-    digests = {}
+    return files
+
+
+def validate_source_ids(sources: list, name: str) -> set[str]:
+    ids = set()
+    for source in sources:
+        if (
+            not isinstance(source, dict)
+            or not isinstance(source.get("id"), str)
+            or not source["id"]
+        ):
+            raise ValueError(f"{name}: source requires an id")
+        if source["id"] in ids:
+            raise ValueError(f"{name}: duplicate source id {source['id']}")
+        ids.add(source["id"])
+        if not isinstance(source.get("resource"), str) or not source["resource"].strip():
+            raise ValueError(f"{name}: source requires a resource")
+    return ids
+
+
+def validate_metadata(meta: dict, body: str, name: str) -> None:
+    for field in ("type", "title", "description"):
+        if not isinstance(meta.get(field), str) or not meta[field].strip():
+            raise ValueError(f"{name}: missing or invalid {field}")
+    if meta.get("status") not in {"draft", "stable", "deprecated"}:
+        raise ValueError(f"{name}: invalid lifecycle status")
+    if not isinstance(meta.get("sources"), list) or not meta["sources"]:
+        raise ValueError(f"{name}: profile requires nonempty sources")
+    ids = validate_source_ids(meta["sources"], name)
+    for label in re.findall(r"\[\^([^\]]+)\]", body):
+        if label not in ids:
+            raise ValueError(f"{name}: footnote {label} is not a source id")
+
+
+def reserved_body(text: str, name: str) -> str:
+    if not text.startswith("---"):
+        return text
+    meta, body = frontmatter(text, name)
+    if name != "index.md" or set(meta) - {"okf_version"} or meta.get("okf_version") != "0.2":
+        raise ValueError(f"{name}: reserved file has invalid frontmatter")
+    return body
+
+
+def load_pages(files: dict[str, Path]) -> tuple[dict, dict, dict]:
+    pages, bodies, digests = {}, {}, {}
     for name, path in files.items():
         if path.suffix != ".md":
             continue
@@ -80,45 +122,16 @@ def compile_bundle(root: Path) -> dict:
         text = data.decode("utf-8")
         digests[name] = hashlib.sha256(data).hexdigest()
         if path.name in RESERVED:
-            if text.startswith("---"):
-                meta, body = frontmatter(text, name)
-                if (
-                    name != "index.md"
-                    or set(meta) - {"okf_version"}
-                    or meta.get("okf_version") != "0.2"
-                ):
-                    raise ValueError(f"{name}: reserved file has invalid frontmatter")
-                bodies[name] = body
-            else:
-                bodies[name] = text
-            continue
-        meta, bodies[name] = frontmatter(text, name)
-        for field in ("type", "title", "description"):
-            if not isinstance(meta.get(field), str) or not meta[field].strip():
-                raise ValueError(f"{name}: missing or invalid {field}")
-        if meta.get("status") not in {"draft", "stable", "deprecated"}:
-            raise ValueError(f"{name}: invalid lifecycle status")
-        if not isinstance(meta.get("sources"), list) or not meta["sources"]:
-            raise ValueError(f"{name}: profile requires nonempty sources")
-        ids = set()
-        for source in meta["sources"]:
-            if (
-                not isinstance(source, dict)
-                or not isinstance(source.get("id"), str)
-                or not source["id"]
-            ):
-                raise ValueError(f"{name}: source requires an id")
-            if source["id"] in ids:
-                raise ValueError(f"{name}: duplicate source id {source['id']}")
-            ids.add(source["id"])
-            if not isinstance(source.get("resource"), str) or not source["resource"].strip():
-                raise ValueError(f"{name}: source requires a resource")
-        for label in re.findall(r"\[\^([^\]]+)\]", bodies[name]):
-            if label not in ids:
-                raise ValueError(f"{name}: footnote {label} is not a source id")
-        pages[name] = meta
+            bodies[name] = reserved_body(text, name)
+        else:
+            meta, bodies[name] = frontmatter(text, name)
+            validate_metadata(meta, bodies[name], name)
+            pages[name] = meta
+    return pages, bodies, digests
+
+
+def body_edges(files: dict, pages: dict, bodies: dict) -> set[tuple[str, str, str]]:
     edges = set()
-    external = set()
     for name, body in bodies.items():
         for target in markdown_links(body):
             resolved = local_target(target, name)
@@ -130,6 +143,11 @@ def compile_bundle(root: Path) -> dict:
                 raise ValueError(f"{name}: missing link target {target}")
             if name in pages and resolved in pages:
                 edges.add((name[:-3], resolved[:-3], "link"))
+    return edges
+
+
+def source_edges(files: dict, pages: dict) -> tuple[set, set]:
+    edges, external = set(), set()
     for name, meta in pages.items():
         for source in meta["sources"]:
             resource = source["resource"]
@@ -143,6 +161,10 @@ def compile_bundle(root: Path) -> dict:
                 if resolved not in files:
                     raise ValueError(f"{name}: missing source target {resource}")
                 edges.add((name[:-3], resolved[:-3] if resolved in pages else resolved, "source"))
+    return edges, external
+
+
+def graph_document(pages: dict, digests: dict, edges: set, external: set) -> dict:
     nodes = [
         {
             "id": name[:-3],
@@ -171,6 +193,14 @@ def compile_bundle(root: Path) -> dict:
         "nodes": sorted(nodes, key=lambda x: x["id"]),
         "edges": [{"from": a, "to": b, "kind": c} for a, b, c in sorted(edges)],
     }
+
+
+def compile_bundle(root: Path) -> dict:
+    files = bundle_files(root)
+    pages, bodies, digests = load_pages(files)
+    edges, external = source_edges(files, pages)
+    edges.update(body_edges(files, pages, bodies))
+    return graph_document(pages, digests, edges, external)
 
 
 def serialise(graph: dict) -> str:

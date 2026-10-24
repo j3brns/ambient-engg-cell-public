@@ -49,3 +49,7 @@ Codex and other compatible tools read AGENTS.md. CLAUDE.md contains the single i
 ## Python lint and formatting
 
 Install the development extras, then run `ruff check .` and `ruff format --check .` before tests. Ruff is pinned in pyproject.toml and used by pre-commit and CI. Use `ruff format .` to apply layout changes. The [coding standards](CODING_STANDARDS.md) distinguish automated checks from review expectations.
+
+## Make entry point
+
+With development extras installed and GNU Make available, run `make check` after staging changes. Use `make lint`, `make format-check`, `make size-check`, `make test`, `make docs-check` or `make knowledge-check` separately for focused feedback. `make format` applies formatting. The same underlying Python/Ruff commands run in CI; no application logic belongs in Make.

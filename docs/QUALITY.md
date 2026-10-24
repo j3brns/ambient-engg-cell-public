@@ -55,3 +55,7 @@ AGENTS.md owns contributor rules; CLAUDE.md imports it without copying policies.
 ## Coding checks
 
 The [coding standards](CODING_STANDARDS.md) define naming, contract clarity, exception handling, effect boundaries and tests. Pinned Ruff enforces Python lint, formatting and imports locally and in CI. Only the configured lint families are claimed; review covers semantic standards.
+
+## Size, complexity and test adjudication
+
+Ruff now enforces Python complexity <=10, branches <=12, statements <=50, ordinary-string f-string preference, logging interpolation and Bugbear checks. The module-size check caps first-party Python/TS/TSX modules at 500 physical lines. Make is a thin convenience interface. Test completeness is assessed through observable boundary/failure cases; coverage targets are explicitly distinguished from implemented coverage collection. See [the ambient source review](reviews/ambient-coding-standards.md).

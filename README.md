@@ -111,3 +111,5 @@ The [OKF knowledge bundle](knowledge/index.md) preserves sourced project underst
 Agent context: [shared rules](AGENTS.md), [OKF decision](docs/adr/0008-curated-okf.md) and [code navigation/index options](docs/CODE_CONTEXT.md). Claude Code uses CLAUDE.md to import the shared rules.
 
 Implementation guidance: [coding standards](docs/CODING_STANDARDS.md). Python changes require Ruff lint/format, tests and current documentation.
+
+Convenience entry point: `make check` after staging the change (GNU Make required). Direct commands remain documented for other environments.

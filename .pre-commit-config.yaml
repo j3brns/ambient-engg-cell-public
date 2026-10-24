@@ -31,3 +31,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: module-size
+        name: Bound first-party module size
+        entry: python scripts/check_size.py
+        language: system
+        pass_filenames: false
+        always_run: true
