@@ -55,3 +55,5 @@ GitHub selects Node22.14.0 with the pinned setup action; GitLab source verificat
 ## Documentation publication
 
 GitHub and GitLab invoke `make docs-site` to stage selected canonical documents, build Zensical and verify output. Documentation jobs retain `site/` for review. Pages deployment is disabled until `DOCS_PAGES_ENABLED=true` is set after checking site visibility and access controls. On GitHub, configure Pages to use Actions; on GitLab, verify the installed version supports `pages.publish: site`, Pages is enabled, the runner can obtain locked packages, and the intended access policy works. Provider URLs and repository links must match the deployment. No GitLab Pages execution is claimed here. See ADR0016.
+
+Runtime maintenance adds real signal/queue/capacity regressions and retained-data/monitoring synthesis checks through the existing common commands in both adapters. No live AWS credential or alert rehearsal is added to GitLab. The GitHub-only Pages job now skips private repositories; GitLab Pages keeps its native access-policy activation gate and remains unverified on the target instance.

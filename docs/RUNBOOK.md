@@ -227,6 +227,33 @@ Discover actual CloudWatch log groups and resource names from the deployed stack
 
 Before a migration from a running upstream sample, follow [the documented five-minute admission-cache drain](../UPSTREAM.md). No automatic live data migration is implemented. The current design has no general exactly-once effect guarantee, notification rollback or invocation lease; apply the recorded recovery contracts rather than inferring those features from a refactor.
 
+## Storage lifecycle, logs and recovery
+
+| Storage | Expiration/retention | Deletion/recovery boundary |
+| --- | --- | --- |
+| Uploaded signal files | S3 lifecycle30 days; unfinished multipart uploads aborted after1 day | No S3 versioning/backup is added; expiring objects can be permanently lost |
+| Website/upload S3 access logs |90 days; unfinished uploads1 day | Retain bucket on teardown only when retain_data_on_delete is true |
+| CloudFront access logs |7 days; unfinished uploads1 day | Same explicit deletion-policy switch |
+| Live website assets | No age-based expiration; unfinished uploads1 day | Managed by reviewed frontend deployments, not an arbitrary data TTL |
+| Application Lambda and CDK helper logs |14 days | Helper logs are explicitly bounded too; retained production groups still expire log events |
+| API access logs |7 days | Retained on production stack deletion; event retention remains7 days |
+| Conversations and chat metadata | ttl attribute,30 days from writes | TTL is asynchronous; legacy oversized sessions need export/rotation |
+| Invocation/result recovery records | expiration attribute,17 days | Never redrive an old/uncertain invocation after this recovery window without operator reconciliation |
+| Admission/event idempotency records | Existing per-operation expiration windows | Separate from durable invocation/result records; not a global exactly-once guarantee |
+| Agent/job/signal registries | No automatic TTL | Active definitions are not silently expired; explicit owner deletion/archival remains required |
+| All six DynamoDB tables | PITR enabled (AWS default recovery window35 days) | Restore must be rehearsed; TTL does not erase historical backups immediately |
+| Queues/DLQs | Explicit SQS message-retention settings | Inspect actual queue attributes; retention expiry is not successful processing |
+
+For a disposable sandbox leave retain_data_on_delete false and review destructive policies before cleanup. For production set true before deployment, review synthesized retained resources and deletion protection, and define the required backup/archival period with the data owner. Retention, backup, bounded item size and stack deletion are different controls. S3 lifecycle and DynamoDB TTL run asynchronously and are not hard deletion-time guarantees: see [S3 expiry](https://docs.aws.amazon.com/AmazonS3/latest/userguide/lifecycle-expire-general-considerations.html), [DynamoDB TTL](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html) and [PITR](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Point-in-time-recovery.html).
+
+If signal creation returns503, retain its signalId. Inspect enabled, desiredEnabled and provisioningState, the exact bucket notification configuration and Lambda permission. Pending records are inactive; permission/notification errors are no longer swallowed. Repair the cause, then PUT the intended configuration/enabled flag on that same signalId or explicitly delete it. A lost acknowledgement can leave a completed operation, so inspect state before repeating. Concurrent S3 notification edits still need operator reconciliation; no automated outbox/reconciler is claimed.
+
+For a queued execution marked "Execution outcome unknown; operator reconciliation required", inspect the job-result# and job-invocation# records, message/job/session IDs and remote effects. A marker without a result is not permission to replay. Leave it in place while diagnosing; do not blindly delete the marker, redrive the DLQ or create a replacement message. A saved result can resume downstream persistence without another invocation. If a new attempt is authorised after reconciliation, record the previous identity/outcome and the deliberate new message; the17-day marker is not a permanent audit ledger. Standalone chat has a different async contract and is not protected by the queue fence.
+
+Conversation capacity is16 messages of up to16384 UTF-8 bytes each; API409 means export/retain the required history and start a new session. Standalone-chat human writes reserve room for the reply. No generated text is truncated to manufacture success. Legacy records exceeding the bound need explicit migration; long-history pagination is still future work. Execution-log previews stop at100 entries, each at most1024 UTF-8 bytes. The metric/warning reports exhausted preview capacity; structured CloudWatch operation logs are separate from user-facing conversation content.
+
+Alarms cover application errors, throttles, handled error log entries, job queue age above 600 seconds and nonempty DLQs. Confirm SNS email before testing. Correlate operation/job/message IDs with aws_request_id; diagnostic logs do not include complete request/queue bodies or untrusted exception text at the changed sites. Keep logs access-controlled; third-party SDK/agent telemetry still needs a separate privacy review. No successful test here proves alert delivery, production restore or live IAM behaviour.
+
 ## Cleanup
 
 Cleanup is a separate authorised change. Inventory the base/multi-agent stacks, separate AgentCore CLI project/runtime, execution role/policies, generated artefacts and any manually provisioned resources first. Export or retain data/evidence required by the owner before removal.

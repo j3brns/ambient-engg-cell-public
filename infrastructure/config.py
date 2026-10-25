@@ -28,6 +28,7 @@ class AppConfig:
     stack_name: str
     region: Optional[str] = None
     account: Optional[str] = None
+    retain_data_on_delete: bool = False
     enable_waf: bool = False
     cloudfront_cache_disable: bool = False  # Disable CloudFront caching when True
     ip_allow_list: Optional[List[str]] = None
@@ -43,6 +44,8 @@ class AppConfig:
     allowed_agent_regions: Optional[List[str]] = None
 
     def __post_init__(self):
+        if not isinstance(self.retain_data_on_delete, bool):
+            raise ValueError("retain_data_on_delete must be a boolean")
         if self.environment_variables is None:
             self.environment_variables = {}
         if not self.stack_name:

@@ -40,6 +40,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     - DELETE /agents/{agentId} - Delete agent
     - POST /agents/{agentId}/test - Test agent connectivity
     """
+    logger.append_keys(aws_request_id=getattr(context, "aws_request_id", None))
 
     try:
         # Extract request information
@@ -74,9 +75,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     except InvalidRequestBody as exc:
         return create_response(400, {"error": str(exc)})
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Request processing failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return create_response(500, {"error": "Internal server error"})
 
@@ -148,9 +149,9 @@ def list_agents(user_id: str, query_params: Dict[str, str]) -> Dict[str, Any]:
         )
 
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Agent listing failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return create_response(500, {"error": "Failed to list agents"})
 
@@ -224,9 +225,9 @@ def register_agent(user_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
         return create_response(201, agent)
 
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Agent registration failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return create_response(500, {"error": "Failed to register agent"})
 
@@ -248,9 +249,9 @@ def get_agent(user_id: str, agent_id: str) -> Dict[str, Any]:
         return create_response(200, agent)
 
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Agent retrieval failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return create_response(500, {"error": "Failed to get agent"})
 
@@ -304,9 +305,9 @@ def update_agent(user_id: str, agent_id: str, body: Dict[str, Any]) -> Dict[str,
         return create_response(200, updated_agent)
 
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Agent update failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return create_response(500, {"error": "Failed to update agent"})
 
@@ -336,9 +337,9 @@ def delete_agent(user_id: str, agent_id: str) -> Dict[str, Any]:
         return create_response(200, {"message": "Agent deleted successfully"})
 
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Agent deletion failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return create_response(500, {"error": "Failed to delete agent"})
 

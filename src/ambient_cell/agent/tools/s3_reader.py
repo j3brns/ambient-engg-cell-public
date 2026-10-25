@@ -117,9 +117,9 @@ class S3FileReader:
                 "suggestion": "Check that the bucket name is correct and you have access to it",
             }
         except Exception as e:
-            logger.exception(
+            logger.error(
                 "S3 file listing failed",
-                extra={"error": str(e), "bucket": bucket_name, "prefix": prefix},
+                extra={"error_type": type(e).__name__},
             )
             return {
                 "error": f"Failed to list S3 files: {str(e)}",
@@ -162,7 +162,7 @@ class S3FileReader:
                 return denial
 
             # Get the object from S3
-            logger.info("Reading S3 file", extra={"bucket": bucket_name, "key": object_key})
+            logger.info("Reading S3 file", extra={"key_bytes": len(object_key.encode("utf-8"))})
             response = self.s3_client.get_object(Bucket=bucket_name, Key=object_key)
 
             # Read the content
@@ -208,9 +208,9 @@ class S3FileReader:
                 "suggestion": "Check that the file path is correct",
             }
         except Exception as e:
-            logger.exception(
+            logger.error(
                 "S3 file read failed",
-                extra={"error": str(e), "s3_uri": s3_uri},
+                extra={"error_type": type(e).__name__},
             )
             return {"error": f"Failed to read S3 file: {str(e)}", "s3_uri": s3_uri}
 

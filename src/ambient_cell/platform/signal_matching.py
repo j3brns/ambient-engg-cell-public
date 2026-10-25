@@ -20,8 +20,17 @@ def find_matching_signals(table, bucket_name, object_key):
             **({"ExclusiveStartKey": start_key} if start_key else {}),
         )
         for signal in response.get("Items", []):
-            if matches_s3_object(signal, bucket_name, object_key):
-                matches.append(signal)
+            current = table.get_item(Key={"signalId": signal["signalId"]}, ConsistentRead=True).get(
+                "Item"
+            )
+            if (
+                current
+                and isinstance(current.get("enabled"), bool)
+                and current["enabled"]
+                and current.get("provisioningState", "active") == "active"
+                and matches_s3_object(current, bucket_name, object_key)
+            ):
+                matches.append(current)
         start_key = response.get("LastEvaluatedKey")
         if not start_key:
             return matches

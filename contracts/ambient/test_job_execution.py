@@ -179,6 +179,8 @@ def test_known_result_recovery_reuses_checkpoint(platform, monkeypatch):
     messages = item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]})["messages"]
     assert [message["content"] for message in messages] == ["Plan a trip", "persisted answer"]
     checkpoint = p["tables"]["IDEMPOTENCY_TABLE"].scan(ConsistentRead=True)["Items"]
+    assert len(checkpoint) == 2
+    checkpoint = [item for item in checkpoint if item["id"].startswith("job-result#")]
     assert len(checkpoint) == 1 and checkpoint[0]["conversationSaved"] is True
     assert checkpoint[0]["id"].startswith("job-result#")
     assert "expiration" in checkpoint[0]
@@ -262,3 +264,39 @@ def test_cached_api_retry_preserves_completed_job_and_conversation(platform, lat
     forbidden["requestContext"]["authorizer"]["claims"]["sub"] = "other"
     assert p["api"].handle_api_enqueue(forbidden)["statusCode"] == 403
     assert item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"}) == before
+
+
+def test_uncertain_invocation_is_not_repeated_after_queue_retry(platform, monkeypatch):
+    p = platform
+    seed(p)
+    p["replies"].append(OSError("remote outcome is unknown"))
+    batch = {"Records": [{"messageId": "uncertain-turn", "body": json.dumps({"jobId": "job"})}]}
+    assert p["worker"].handle_sqs_batch(batch, None)["batchItemFailures"]
+    assert p["worker"].handle_sqs_batch(batch, None)["batchItemFailures"]
+    assert len(p["calls"]) == 1
+    assert item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"})["status"] == "error"
+
+
+def test_conversation_growth_condition_rejects_overflow_atomically(platform):
+    from botocore.exceptions import ClientError
+
+    from ambient_cell.platform.conversation_limits import bounded_append
+
+    p = platform
+    table = p["tables"]["CONVERSATION_STORE_TABLE"]
+    table.put_item(Item={"sessionId": "capacity", "messages": [{"content": "x"}] * 16})
+    with pytest.raises(ClientError) as error:
+        table.update_item(
+            **bounded_append(
+                {
+                    "Key": {"sessionId": "capacity"},
+                    "UpdateExpression": "SET messages = list_append(messages, :turn)",
+                    "ExpressionAttributeValues": {":turn": [{"content": "seventeenth"}]},
+                }
+            )
+        )
+    assert error.value.response["Error"]["Code"] == "ConditionalCheckFailedException"
+    assert (
+        len(table.get_item(Key={"sessionId": "capacity"}, ConsistentRead=True)["Item"]["messages"])
+        == 16
+    )

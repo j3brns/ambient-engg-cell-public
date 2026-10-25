@@ -95,3 +95,20 @@ def test_conversation_transaction_requires_current_job_owner(store):
     assert check["Key"] == {"jobId": {"S": "j"}}
     assert check["ConditionExpression"] == "executionOwner = :owner"
     assert check["ExpressionAttributeValues"][":owner"] == {"S": "m1"}
+
+
+def test_invocation_admission_conflict_requires_reconciliation(store):
+    from botocore.exceptions import ClientError
+
+    table = store.dynamodb.Table.return_value
+    assert store.begin("message", "identity") is True
+    record = table.put_item.call_args.kwargs
+    assert record["Item"]["id"].startswith("job-invocation#")
+    assert "identity" in record["Item"] and record["Item"]["state"] == "invoking"
+    table.put_item.side_effect = ClientError(
+        {"Error": {"Code": "ConditionalCheckFailedException"}}, "PutItem"
+    )
+    assert store.begin("message", "identity") is False
+    table.put_item.side_effect = OSError("unknown write outcome")
+    with pytest.raises(OSError):
+        store.begin("message", "identity")

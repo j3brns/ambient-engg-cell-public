@@ -321,3 +321,47 @@ def test_scheduler_stale_selection_cannot_enqueue_twice(surfaces):
         p["sqs"].receive_message(QueueUrl=p["queue"], MaxNumberOfMessages=10).get("Messages", [])
     )
     assert len(messages) == 1
+
+
+def test_signal_provisioning_failure_can_be_reconciled_by_id(surfaces, local_only):
+    from ambient_cell.platform.signal_api_service import SignalService
+
+    p = surfaces
+    registered = agent(p)
+    signal_table = p["tables"]["AMBIENT_SIGNALS_TABLE"]
+
+    class Notifications:
+        fail = True
+
+        def create_s3_trigger(self, signal):
+            if self.fail:
+                raise OSError("notification acknowledgement unavailable")
+
+    notifications = Notifications()
+    service = SignalService(
+        boto3.resource("dynamodb", endpoint_url=local_only),
+        signal_table.name,
+        p["tables"]["AGENT_REGISTRY_TABLE"].name,
+        "uploads",
+        notifications,
+    )
+    event = {
+        "body": json.dumps(
+            {
+                "signalName": "reconcile",
+                "signalType": "s3_file_upload",
+                "agentId": registered["agentId"],
+                "configuration": {"bucketName": "uploads"},
+            }
+        ),
+        "requestContext": {"authorizer": {"claims": {"sub": "owner"}}},
+    }
+    result = decode(service.create_signal(event), 503)
+    signal_id = result["signalId"]
+    saved = signal_table.get_item(Key={"signalId": signal_id}, ConsistentRead=True)["Item"]
+    assert saved["enabled"] is False and saved["provisioningState"] == "pending"
+    notifications.fail = False
+    event.update(body=json.dumps({"enabled": True}), pathParameters={"signalId": signal_id})
+    decode(service.update_signal(event))
+    saved = signal_table.get_item(Key={"signalId": signal_id}, ConsistentRead=True)["Item"]
+    assert saved["enabled"] is True and saved["provisioningState"] == "active"

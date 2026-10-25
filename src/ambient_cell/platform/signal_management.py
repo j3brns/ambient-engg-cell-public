@@ -58,6 +58,7 @@ class SignalAPI:
         return None
 
     def handler(self, event: Dict[str, Any], context: Any) -> Dict[str, Any]:
+        logger.append_keys(aws_request_id=getattr(context, "aws_request_id", None))
         cors_headers = {}
         try:
             http_method = event.get("httpMethod", "")
@@ -82,7 +83,9 @@ class SignalAPI:
             response.setdefault("headers", {}).update(cors_headers)
             return response
         except Exception as exc:
-            logger.exception("Unhandled error in signal management", extra={"error": str(exc)})
+            logger.error(
+                "Unhandled error in signal management", extra={"error_type": type(exc).__name__}
+            )
             return {
                 "statusCode": 500,
                 "headers": {"Content-Type": "application/json", **cors_headers},
@@ -91,4 +94,5 @@ class SignalAPI:
 
 
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
+    logger.append_keys(aws_request_id=getattr(context, "aws_request_id", None))
     return SignalAPI(build_signal_service).handler(event, context)

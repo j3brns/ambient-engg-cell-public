@@ -6,9 +6,13 @@ Builder functions receive the owning stack as their construct scope. This keeps
 logical IDs stable while the orchestrator controls dependency ordering.
 """
 
-from aws_cdk import CfnOutput, Duration
+from aws_cdk import CfnOutput, CfnResource, Duration, RemovalPolicy
+from aws_cdk import aws_cloudwatch as cloudwatch
+from aws_cdk import aws_cloudwatch_actions as actions
 from aws_cdk import aws_events as events
 from aws_cdk import aws_events_targets as targets
+from aws_cdk import aws_lambda as lambda_
+from aws_cdk import aws_logs as logs
 from aws_cdk import aws_ssm as ssm
 from cdk_nag import NagSuppressions
 
@@ -25,6 +29,103 @@ def create_scheduler_rule(stack):
     )
 
     rule.add_target(targets.LambdaFunction(stack.scheduler_function))
+
+
+def configure_helper_logs(stack):
+    """Bound log retention for the two low-level CDK helper Lambda providers.
+
+    BucketDeployment uses CustomResourceConfig; application functions already
+    configure log_retention. Low-level auto-delete/log-retention providers need
+    explicit LoggingConfig because they do not honour CustomResourceConfig.
+    """
+    for resource in list(stack.node.find_all()):
+        if (
+            not isinstance(resource, CfnResource)
+            or resource.cfn_resource_type != "AWS::Lambda::Function"
+        ):
+            continue
+        if "CustomCDKBucketDeployment" in resource.node.path:
+            continue
+        if isinstance(resource, lambda_.CfnFunction) and resource.function_name is not None:
+            continue
+        group = logs.LogGroup(
+            stack,
+            "HelperLogs" + resource.node.addr,
+            log_group_name="/ambient/" + stack.stack_name + "/helpers/" + resource.node.addr,
+            retention=logs.RetentionDays.TWO_WEEKS,
+            removal_policy=RemovalPolicy.RETAIN
+            if stack.config.retain_data_on_delete
+            else RemovalPolicy.DESTROY,
+        )
+        resource.add_property_override("LoggingConfig.LogGroup", group.log_group_name)
+
+
+def create_operational_alarms(stack):
+    """Alert on Lambda failures/throttles, queued work age and DLQ messages."""
+    if not stack.config.monitoring.enable_cloudwatch_alerts:
+        return
+    target = actions.SnsAction(stack.alerts_topic)
+    functions = [
+        stack.agent_management_function,
+        stack.task_management_function,
+        stack.task_execution_function,
+        stack.scheduler_function,
+        stack.conversation_management_function,
+        stack.signal_management_function,
+        stack.signal_processor_function,
+        stack.chat_execution_function,
+        stack.chat_management_function,
+    ]
+    for function in functions:
+        # Application-caught errors need a log-derived metric; Lambda Errors alone
+        # misses HTTP 500 responses and partial SQS batch failures.
+        name = function.node.id
+        group = logs.LogGroup.from_log_group_name(
+            stack, name + "ObservedLogs", "/aws/lambda/" + function.function_name
+        )
+        failures = logs.MetricFilter(
+            stack,
+            name + "ErrorMetric",
+            log_group=group,
+            filter_pattern=logs.FilterPattern.string_value("$.level", "=", "ERROR"),
+            metric_namespace="AmbientOperations",
+            metric_name=name + "LoggedErrors",
+            metric_value="1",
+        )
+        failures.node.add_dependency(function)
+        for suffix, metric in (
+            ("Errors", function.metric_errors()),
+            ("Throttles", function.metric_throttles()),
+            ("LoggedErrors", failures.metric()),
+        ):
+            alarm = cloudwatch.Alarm(
+                stack,
+                name + suffix + "Alarm",
+                metric=metric,
+                threshold=1,
+                evaluation_periods=1,
+                treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+            )
+            alarm.add_alarm_action(target)
+    for name, queue in (
+        ("Job", stack.job_execution_queue),
+        ("WorkerDeadLetter", stack.job_execution_dlq),
+        ("AsyncDeadLetter", stack.async_invoke_dlq),
+    ):
+        metric = (
+            queue.metric_approximate_age_of_oldest_message()
+            if name == "Job"
+            else queue.metric_approximate_number_of_messages_visible()
+        )
+        alarm = cloudwatch.Alarm(
+            stack,
+            name + "BacklogAlarm",
+            metric=metric,
+            threshold=600 if name == "Job" else 1,
+            evaluation_periods=1,
+            treat_missing_data=cloudwatch.TreatMissingData.NOT_BREACHING,
+        )
+        alarm.add_alarm_action(target)
 
 
 def create_outputs(stack):

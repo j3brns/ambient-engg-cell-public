@@ -24,3 +24,8 @@ cognito:
 # AgentCore runtime in a different region than this backend stack.
 # allowed_agent_regions:
 #   - us-east-1
+
+# Disposable sandboxes may delete data on teardown. Set true for production:
+# retain buckets/tables and enable DynamoDB deletion protection. TTL/lifecycle
+# expiration still applies independently, including 30-day conversation retention.
+retain_data_on_delete: false

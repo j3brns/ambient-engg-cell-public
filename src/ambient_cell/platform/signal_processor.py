@@ -100,7 +100,7 @@ def process_s3_signal(event: Dict[str, Any]) -> Dict[str, Any]:
                 "Processing S3 signal",
                 extra={
                     "bucket_name": bucket_name,
-                    "object_key": object_key,
+                    "object_key_bytes": len(object_key.encode("utf-8")),
                     "event_name": event_name,
                 },
             )
@@ -117,7 +117,7 @@ def process_s3_signal(event: Dict[str, Any]) -> Dict[str, Any]:
                 extra={
                     "signal_count": len(matching_signals),
                     "bucket": bucket_name,
-                    "key": object_key,
+                    "key_bytes": len(object_key.encode("utf-8")),
                 },
             )
             if matching_signals:
@@ -145,8 +145,11 @@ def process_s3_signal(event: Dict[str, Any]) -> Dict[str, Any]:
                     results.append(result)
 
                 except Exception as e:
-                    logger.error("Error processing signal %s: %s", signal["signalId"], e)
-                    results.append({"signalId": signal["signalId"], "error": str(e)})
+                    logger.error(
+                        "Signal processing failed",
+                        extra={"signal_id": signal["signalId"], "error_type": type(e).__name__},
+                    )
+                    results.append({"signalId": signal["signalId"], "error_type": type(e).__name__})
 
         return {
             "statusCode": 200,
@@ -159,7 +162,7 @@ def process_s3_signal(event: Dict[str, Any]) -> Dict[str, Any]:
         }
 
     except Exception as e:
-        logger.exception("S3 signal processing failed", extra={"error": str(e)})
+        logger.error("S3 signal processing failed", extra={"error_type": type(e).__name__})
         return {
             "statusCode": 500,
             "body": json.dumps({"error": "Internal server error"}),
@@ -343,11 +346,11 @@ Payload: {json.dumps(payload, indent=2)}
                         value=1,
                     )
                 except Exception as enqueue_error:  # noqa: BLE001
-                    logger.exception(
+                    logger.error(
                         "Auto-execute enqueue failed; resetting job to idle",
                         extra={
                             "job_id": job_id,
-                            "error": str(enqueue_error),
+                            "error_type": type(enqueue_error).__name__,
                         },
                     )
                     task_table.update_item(
@@ -370,7 +373,7 @@ Payload: {json.dumps(payload, indent=2)}
         }
 
     except Exception as e:
-        logger.exception("Job creation for signal failed", extra={"error": str(e)})
+        logger.error("Job creation for signal failed", extra={"error_type": type(e).__name__})
         raise
 
 
@@ -433,12 +436,13 @@ def update_signal_stats(signal_id: str) -> None:
         logger.info("Signal stats updated", extra={"signal_id": signal_id})
 
     except Exception as e:
-        logger.exception("Signal stats update failed", extra={"error": str(e)})
+        logger.error("Signal stats update failed", extra={"error_type": type(e).__name__})
 
 
 @metrics.log_metrics(capture_cold_start_metric=True)
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     """Main Lambda handler for signal processing"""
+    logger.append_keys(aws_request_id=getattr(context, "aws_request_id", None))
     try:
         # Log only the event shape at INFO, not the full payload. The
         # full S3 event includes bucket/key names, which are per-user
@@ -468,7 +472,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         }
 
     except Exception as e:
-        logger.exception("Unhandled error in signal processor", extra={"error": str(e)})
+        logger.error("Unhandled error in signal processor", extra={"error_type": type(e).__name__})
         return {
             "statusCode": 500,
             "body": json.dumps({"error": "Internal server error"}),

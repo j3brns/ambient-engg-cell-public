@@ -24,8 +24,10 @@ def create_cloudfront_distribution(stack) -> cloudfront.Distribution:
     cloudfront_access_logs_bucket = s3.Bucket(
         stack,
         f"{stack.config.stack_name}-CloudFrontAccessLogsBucket",
-        removal_policy=RemovalPolicy.DESTROY,
-        auto_delete_objects=True,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
+        auto_delete_objects=not stack.config.retain_data_on_delete,
         enforce_ssl=True,
         block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
         encryption=s3.BucketEncryption.S3_MANAGED,

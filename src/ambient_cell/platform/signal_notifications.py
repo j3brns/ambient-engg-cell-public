@@ -35,11 +35,9 @@ class S3SignalNotifications:
             return
         bucket_name, prefix, suffix = self._signal_filter(signal)
         if not bucket_name:
-            logger.warning("No bucket name configured for signal %s", signal["signalId"])
-            return
+            raise ValueError("S3 signal requires a bucket")
         if not self.processor_function_name:
-            logger.error("SIGNAL_PROCESSOR_FUNCTION_NAME not set")
-            return
+            raise RuntimeError("SIGNAL_PROCESSOR_FUNCTION_NAME not set")
         # Required identity failures must reach the caller before permission work.
         account_id = self.account_id_provider()
         try:
@@ -48,10 +46,10 @@ class S3SignalNotifications:
                 f"arn:aws:lambda:{self.region}:{account_id}:function:{self.processor_function_name}"
             )
             if not self._allow_s3_invoke(signal["signalId"], bucket_name, account_id):
-                return
+                raise RuntimeError("S3 invocation permission was not installed")
             notification_config = self._load_notification_config(bucket_name)
             if notification_config is None:
-                return
+                raise RuntimeError("S3 notification configuration unavailable")
             lambda_configs = notification_config.get("LambdaFunctionConfigurations", [])
             own_id = f"signal-{signal['signalId']}"
             new_config = self._notification_rule(own_id, lambda_arn, prefix, suffix)
@@ -64,6 +62,11 @@ class S3SignalNotifications:
                 new_suffix=suffix,
             )
             if conflicting is not None:
+                existing_prefix, existing_suffix = self._extract_filter(conflicting)
+                if not (prefix.startswith(existing_prefix) and suffix.endswith(existing_suffix)):
+                    raise ValueError(
+                        "Overlapping S3 rule does not cover this signal; reconcile notification filters"
+                    )
                 logger.warning(
                     "S3 filter overlap with an existing live signal; "
                     "relying on that rule + in-code filter instead of "
@@ -92,11 +95,13 @@ class S3SignalNotifications:
             )
         except ClientError as e:
             self._log_creation_error(e, bucket_name, signal)
+            raise
         except Exception as e:
-            logger.exception(
+            logger.error(
                 "S3 trigger creation failed",
-                extra={"error": str(e), "signal_id": signal["signalId"]},
+                extra={"error_type": type(e).__name__, "signal_id": signal["signalId"]},
             )
+            raise
 
     def _signal_filter(self, signal):
         configuration = signal.get("configuration", {})
@@ -118,12 +123,12 @@ class S3SignalNotifications:
         except ClientError as e:
             logger.warning(
                 "Bucket location lookup failed (continuing)",
-                extra={"error": str(e), "bucket_name": bucket_name},
+                extra={"error_type": type(e).__name__, "bucket_name": bucket_name},
             )
             bucket_region = "unknown"
         if bucket_region != "unknown" and bucket_region != self.region:
             logger.info(
-                "Bucket and Lambda are in different regions; S3 will deliver events cross-region",
+                "Bucket and Lambda region mismatch",
                 extra={
                     "bucket_region": bucket_region,
                     "lambda_region": self.region,
@@ -146,7 +151,9 @@ class S3SignalNotifications:
         except self.lambda_client.exceptions.ResourceConflictException:
             logger.info("Lambda permission already exists", extra={"statement_id": statement_id})
         except Exception as e:
-            logger.exception("Lambda permission addition failed", extra={"error": str(e)})
+            logger.error(
+                "Lambda permission addition failed", extra={"error_type": type(e).__name__}
+            )
             return False
         return True
 
@@ -160,7 +167,7 @@ class S3SignalNotifications:
             if e.response["Error"]["Code"] == "NoSuchBucket":
                 logger.error("Bucket does not exist", extra={"bucket_name": bucket_name})
                 return None
-            notification_config = {}
+            raise
         return notification_config
 
     def _notification_rule(self, own_id, lambda_arn, prefix, suffix):
@@ -196,9 +203,9 @@ class S3SignalNotifications:
                 },
             )
         else:
-            logger.exception(
+            logger.error(
                 "S3 trigger creation failed",
-                extra={"error": str(e), "signal_id": signal["signalId"]},
+                extra={"error_type": type(e).__name__, "signal_id": signal["signalId"]},
             )
 
     def _drop_orphan_signal_rules(self, lambda_configs: list) -> list:
@@ -226,7 +233,7 @@ class S3SignalNotifications:
             except ClientError as exc:
                 logger.warning(
                     "Orphan check DynamoDB read failed; keeping rule",
-                    extra={"rule_id": rule_id, "error": str(exc)},
+                    extra={"rule_id": rule_id, "error_type": type(exc).__name__},
                 )
                 kept.append(rule)
                 continue
@@ -315,8 +322,7 @@ class S3SignalNotifications:
                 if e.response["Error"]["Code"] == "NoSuchBucket":
                     logger.warning("Bucket does not exist", extra={"bucket_name": bucket_name})
                     return
-                logger.warning("No notification configuration found for bucket %s", bucket_name)
-                return
+                raise
             lambda_configs = notification_config.get("LambdaFunctionConfigurations", [])
             original_count = len(lambda_configs)
             lambda_configs = [c for c in lambda_configs if c.get("Id") != f"signal-{signal_id}"]
@@ -340,8 +346,13 @@ class S3SignalNotifications:
             except self.lambda_client.exceptions.ResourceNotFoundException:
                 logger.info("Lambda permission not found", extra={"statement_id": statement_id})
             except Exception as e:
-                logger.warning("Lambda permission removal failed", extra={"error": str(e)})
+                logger.error(
+                    "Lambda permission removal failed", extra={"error_type": type(e).__name__}
+                )
+                raise
         except ClientError as e:
-            logger.exception("S3 trigger deletion failed", extra={"error": str(e)})
+            logger.error("S3 trigger deletion failed", extra={"error_type": type(e).__name__})
+            raise
         except Exception as e:
-            logger.exception("S3 trigger deletion failed", extra={"error": str(e)})
+            logger.error("S3 trigger deletion failed", extra={"error_type": type(e).__name__})
+            raise

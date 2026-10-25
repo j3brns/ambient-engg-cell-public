@@ -191,3 +191,21 @@ The owner subsequently retired the calculator instead of adding process isolatio
 The fresh full scan contains71 Python files:11 critical-labelled public-identifier/integrity comparisons,16 warnings and277 informational observations. The evaluator critical site is absent because the executable tool was actually removed, not renamed or suppressed. The remaining critical and warning owners retain the previously reviewed failure boundaries; the cold-import probe's importlib regex false positive remains the same import statement. Current tool/factory/exports contain no expression evaluator or new secret comparison. Existing strict-count and handled-JSON dispositions remain applicable.
 
 Current raw scan/inventory SHA-256: `972725457a034df1ad38556c02c827041914aec52556ca48470f837ad0284c51` / `7cee11269b37de60b701dba5ed43a6d7f5932ae4619ccc52e83af362d5402efb`. Candidate CI must retain its own raw artefacts; these local bindings do not invent remote acceptance. Independent replacement review passed17 focused inspection/configuration tests. Fresh installed suites passed194 platform,13 infrastructure and46 agent tests; the migrated SDK-denied cold-import probe passed separately after exposing its stale calculator import. No general security or visual certification is asserted.
+
+
+## Runtime recovery/logging/retention follow-up —25 October2026
+
+Fresh pinned scan:72 Python files,10 critical-labelled comparisons,14 warnings and289 informational observations. All selected source hashes match this candidate; scanner revision/rules/optional-analyser policy are unchanged. Raw local report SHA-256 `5dd8ffeba66b2620f4c7279056c02fb13d435ee20f6da85f554e5a38e0d34c09`; inventory `d5061530579fbfa7a4c016809f365f53bbd6a52d45e2fd58efac57d5d4a0699a`. Remote Quality must retain its own source-bound artifacts; this local record is not independent security certification.
+
+The scanner's actual comparison detector was replayed against the complete selected inventory and produced10 sites: licence digest equality; the allowed signal bucket; signalType selection in provisioning/listing/notification/processing; three signal ownership comparisons; and job API ownership. These compare public configuration, integrity digests or authenticated principal identifiers, never secret token/signature bytes. The new provisioning comparison is classified because the detector propagates the substring "sig" from signal identifiers. Retain these authorization/state checks. No detector or symbol was renamed to evade a finding.
+
+All14 warning labels were reviewed by owner:
+
+| Group | Count | Boundary/disposition |
+| --- | --- | --- |
+| Exact integer type checks |3 | check_ubs count validation and check_coverage counters intentionally reject booleans, which Python treats as integers. Signal/config boolean validation uses isinstance(bool), which remains strict because bool cannot be subclassed. |
+| Textual json.loads outside local try |2 | check_ubs loads its checked-in config and scanner report inside scan; main catches ValueError and fails the gate. No malformed report is accepted. |
+| AST JSON rule |7 | agent_response, ingress, check_ambient_import, check_knowledge, check_coverage, conversation_management and chat_execution all have enclosing parse/error boundaries. The pattern fails to recognise these catch shapes; malformed request/receipt/coverage and response regressions remain required. |
+| Deprecated API regex |2 | Embedded installed-probe source imports importlib in check_package/check_runtime_entrypoints; the unbounded regex prefix matches "import imp" inside "import importlib". No deprecated imp module is imported. |
+
+Payload and exception-text logging were repaired at their owning sites; the new log-derived alarms catch handled operational errors. Input flags, notification failure, queue replay uncertainty, item growth and retention are verified by behavioural and synthesis checks separately from scanner totals. The extra module is the shared bounded-conversation owner. No suppression or zero-vulnerability assertion is added. Standalone-chat replay, long-session storage migration and live IAM/recovery still require separate work.

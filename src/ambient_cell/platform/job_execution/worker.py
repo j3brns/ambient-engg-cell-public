@@ -52,7 +52,7 @@ class JobWorker:
                     "Malformed SQS message body",
                     extra={
                         "messageId": message_id,
-                        "body": record.get("body"),
+                        "body_bytes": len(str(record.get("body", "")).encode("utf-8")),
                     },
                 )
                 failures.append({"itemIdentifier": message_id})
@@ -61,9 +61,9 @@ class JobWorker:
             try:
                 self._process_job_message(payload, message_id)
             except Exception as exc:  # pylint: disable=broad-except
-                logger.exception(
+                logger.error(
                     "Job worker failed",
-                    extra={"messageId": message_id, "error": str(exc)},
+                    extra={"messageId": message_id, "error_type": type(exc).__name__},
                 )
                 failures.append({"itemIdentifier": message_id})
 
@@ -72,7 +72,7 @@ class JobWorker:
     def _process_job_message(self, payload: Dict[str, Any], message_id: str) -> None:
         job_id = payload.get("jobId")
         if not job_id:
-            logger.error("SQS message missing jobId", extra={"payload": payload})
+            logger.error("SQS message missing jobId", extra={"messageId": message_id})
             return
 
         job = self.effects.jobs.load(job_id)
@@ -109,8 +109,19 @@ class JobWorker:
                 if job.get("executionOwner") != message_id:
                     return {"status": "superseded", "sessionId": session_id}
             else:
+                if not self.effects.checkpoints.begin(message_id, identity):
+                    metrics.add_metric(
+                        name="ReconciliationRequired", unit=MetricUnit.Count, value=1
+                    )
+                    self.effects.jobs.publish(
+                        job_id,
+                        message_id,
+                        "error",
+                        "Execution outcome unknown; operator reconciliation required",
+                    )
+                    raise RuntimeError("Invocation already admitted; reconciliation required")
                 if not self.effects.jobs.claim(job, message_id):
-                    raise RuntimeError("Execution ownership changed; retry with current job")
+                    raise RuntimeError("Execution ownership changed; reconciliation required")
                 result_text, agent_status, requires_human_input, execution_time = self._invoke_task(
                     job, human_response
                 )
@@ -148,9 +159,9 @@ class JobWorker:
             )
 
         except Exception as exc:  # pylint: disable=broad-except
-            logger.exception(
+            logger.error(
                 "Agent execution failed",
-                extra={"jobId": job_id, "error": str(exc)},
+                extra={"jobId": job_id, "error_type": type(exc).__name__},
             )
             # A transport error can follow remote side effects, and a checkpoint
             # write can fail after execution. Neither is an exactly-once guarantee.

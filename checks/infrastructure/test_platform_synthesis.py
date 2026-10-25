@@ -16,18 +16,23 @@ from infrastructure.multi_agent_stack import MultiAgentStack
 from infrastructure.paths import FRONTEND_DIST, PROJECT_ROOT
 
 
-@pytest.fixture(scope="module", params=[True, False], ids=["partition-literal", "partition-token"])
+@pytest.fixture(
+    scope="module",
+    params=[(True, False), (False, False), (True, True)],
+    ids=["partition-literal", "partition-token", "retained-data"],
+)
 def platform(tmp_path_factory, request):
     temporary = tmp_path_factory.mktemp("offline-cdk")
     frontend = temporary / "frontend"
     frontend.mkdir()
     (frontend / "index.html").write_text("offline synthesis fixture")
     context = json.loads((PROJECT_ROOT / "cdk.json").read_text())["context"]
-    context["@aws-cdk/core:enablePartitionLiterals"] = request.param
+    context["@aws-cdk/core:enablePartitionLiterals"] = request.param[0]
     app = cdk.App(outdir=str(temporary / "out"), context=context)
     cdk.Aspects.of(app).add(AwsSolutionsChecks(verbose=True))
     config = AppConfig(
         stack_name="react-starter",
+        retain_data_on_delete=request.param[1],
         region="us-east-1",
         account="111111111111",
         monitoring=MonitoringConfig(alert_email="offline@example.com"),
@@ -198,3 +203,51 @@ def test_lambda_handlers_use_the_installable_platform_package(platform):
             "chat_management",
         ]
     }
+
+
+def test_storage_lifecycle_and_operational_alarms(platform):
+    template, out = platform
+    tables = template.find_resources("AWS::DynamoDB::Table")
+    retained = next(iter(tables.values()))["Properties"]["DeletionProtectionEnabled"]
+    assert all(
+        table["DeletionPolicy"] == ("Retain" if retained else "Delete") for table in tables.values()
+    )
+    assert all(
+        table["Properties"]["PointInTimeRecoverySpecification"]["PointInTimeRecoveryEnabled"]
+        for table in tables.values()
+    )
+    buckets = template.find_resources("AWS::S3::Bucket")
+    assert len(buckets) == 5
+    assert all(
+        bucket["DeletionPolicy"] == ("Retain" if retained else "Delete")
+        for bucket in buckets.values()
+    )
+    rules = [
+        rule
+        for bucket in buckets.values()
+        for rule in bucket["Properties"]["LifecycleConfiguration"]["Rules"]
+    ]
+    assert all(
+        rule["Status"] == "Enabled"
+        and rule["AbortIncompleteMultipartUpload"]["DaysAfterInitiation"] == 1
+        for rule in rules
+    )
+    assert sorted(rule["ExpirationInDays"] for rule in rules if "ExpirationInDays" in rule) == [
+        7,
+        30,
+        90,
+        90,
+    ]
+    assert len(template.find_resources("AWS::CloudWatch::Alarm")) == 30
+    assert len(template.find_resources("AWS::Logs::MetricFilter")) == 9
+    for function in template.find_resources("AWS::Lambda::Function").values():
+        if "FunctionName" not in function["Properties"]:
+            assert function["Properties"]["LoggingConfig"]["LogGroup"]
+    for group in template.find_resources("AWS::Logs::LogGroup").values():
+        assert group["Properties"]["RetentionInDays"] in (7, 14)
+    for alarm in template.find_resources("AWS::CloudWatch::Alarm").values():
+        assert alarm["Properties"]["AlarmActions"]
+        assert alarm["Properties"]["TreatMissingData"] == "notBreaching"
+    base = json.loads((out / "react-starter.template.json").read_text())
+    pool = next(v for v in base["Resources"].values() if v["Type"] == "AWS::Cognito::UserPool")
+    assert pool["DeletionPolicy"] == ("Retain" if retained else "Delete")

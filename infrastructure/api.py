@@ -21,7 +21,9 @@ def create_api_gateway(stack) -> apigateway.RestApi:
         f"{stack.config.stack_name}-MultiAgentApiAccessLogs",
         log_group_name=f"{stack.config.stack_name}-multi-agent-api-access-logs",
         retention=logs.RetentionDays.ONE_WEEK,
-        removal_policy=RemovalPolicy.DESTROY,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
     )
 
     api = apigateway.RestApi(

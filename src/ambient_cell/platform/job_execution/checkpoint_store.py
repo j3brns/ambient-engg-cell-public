@@ -12,6 +12,7 @@ import time
 from typing import Any, Dict
 
 from boto3.dynamodb.types import TypeSerializer
+from botocore.exceptions import ClientError
 
 from ambient_cell.platform.job_execution.clients import (
     CONVERSATION_STORE_TABLE,
@@ -45,6 +46,30 @@ def load(message_id: str) -> Dict[str, Any] | None:
         )
         .get("Item")
     )
+
+
+def begin(message_id: str, identity: str) -> bool:
+    """Durably fence one queue-message invocation before contacting the runtime.
+
+    An existing marker means an uncertain remote outcome, not permission to retry.
+    A transport error writing the marker also prevents invocation. An operator must
+    reconcile the runtime before deliberately admitting a new attempt.
+    """
+    try:
+        _table().put_item(
+            Item={
+                "id": "job-invocation#" + hashlib.sha256(message_id.encode()).hexdigest(),
+                "identity": identity,
+                "state": "invoking",
+                "expiration": int(time.time()) + RETENTION_SECONDS,
+            },
+            ConditionExpression="attribute_not_exists(id)",
+        )
+        return True
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise
 
 
 def save(message_id: str, result: Dict[str, Any]) -> None:

@@ -252,3 +252,39 @@ def test_injected_runtime_receives_continuation_context_and_stable_request(worke
         "job_id": "j",
         "prompt": "CONVERSATION CONTEXT:\nAssistant: Which destination?\n\nHUMAN RESPONSE: Paris\n\nPlease continue based on the human's response above.",
     }
+
+
+def test_uncertain_runtime_result_is_not_invoked_again(worker):
+    w, _ = worker
+    w.effects.checkpoints.begin.side_effect = [True, False]
+    w.effects.runtime.invoke.side_effect = OSError("remote outcome unknown")
+    assert w.handle_sqs_batch(event(), None)["batchItemFailures"]
+    assert w.handle_sqs_batch(event(), None)["batchItemFailures"]
+    w.effects.runtime.invoke.assert_called_once()
+    assert "reconciliation" in w.effects.jobs.publish.call_args.args[3]
+
+
+def test_invocation_admission_failure_never_contacts_runtime(worker):
+    w, _ = worker
+    w.effects.checkpoints.begin.side_effect = OSError("marker write uncertain")
+    assert w.handle_sqs_batch(event(), None)["batchItemFailures"]
+    w.effects.runtime.invoke.assert_not_called()
+
+
+def test_result_checkpoint_failure_blocks_reinvocation(worker):
+    w, _ = worker
+    w.effects.checkpoints.begin.side_effect = [True, False]
+    w.effects.checkpoints.save.side_effect = OSError("result write uncertain")
+    assert w.handle_sqs_batch(event(), None)["batchItemFailures"]
+    assert w.handle_sqs_batch(event(), None)["batchItemFailures"]
+    w.effects.runtime.invoke.assert_called_once()
+
+
+def test_unknown_old_delivery_never_reclaims_a_newer_turn(worker):
+    w, job = worker
+    job["executionOwner"] = "newer-completed-turn"
+    w.effects.checkpoints.begin.return_value = False
+    assert w.handle_sqs_batch(event(), None)["batchItemFailures"]
+    w.effects.jobs.claim.assert_not_called()
+    w.effects.runtime.invoke.assert_not_called()
+    assert job["executionOwner"] == "newer-completed-turn"
