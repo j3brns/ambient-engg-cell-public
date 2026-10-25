@@ -1,8 +1,8 @@
 # Implementation plan and progress
 
-Owner: project maintainer · Updated: 24 October 2026
+Owner: project maintainer · Updated: 25 October 2026
 
-This is the implementation ledger. ADRs own design decisions; the OKF corpus explains sourced context. Status means evidence is available, not merely a file exists. Initial scaffold PR #1 is merged. Foundation hardening is reviewed in PR #3; issue #2 tracks remaining gates.
+This is the implementation ledger. ADRs own design decisions; the OKF corpus explains sourced context. Status means evidence is available, not merely a file exists. Initial scaffold PR #1 is merged. Foundation hardening PR #3 is merged. The latest owner instruction requires a clean branch for ingestion work; issue #2 tracks remaining gates.
 
 | ID | Work | Status | Exit evidence / dependency |
 | --- | --- | --- | --- |
@@ -13,8 +13,8 @@ This is the implementation ledger. ADRs own design decisions; the OKF corpus exp
 | F05 | Ownership and contributor/security guidance | Files implemented; enforcement pending | CODEOWNERS and guides; branch protection/required-check and target GitLab membership verification outstanding |
 | F06 | Pinned UBS execution and reporting | Implemented; scanned with findings | Real non-empty scan, validated inventory/totals, raw reports and independent disposition; no fake clean claim |
 | F07 | Foundation verification and documentation reconciliation | In progress | Full local checks + current remote CI; independent review of claims |
-| A01 | Import pinned baseline with history/provenance | Queued after foundation | Retain registry, sensors/S3, schedules, jobs/chat and handovers; preserve licences; no feature deletion to satisfy gates |
-| A02 | Characterise baseline behaviour and quality | Queued | Run backend/agent/frontend suites, reproduce identified failure cases, verify build/lint and split oversized modules coherently |
+| A01 | Pinned intact import | Queued; G0 pending | AMB-00/01 and G1 in the ingestion plan |
+| A02 | Reproduce, contract-test and extract baseline | Queued | AMB-02–09, G2–G6; Kiro remains separate |
 | A03 | Code index evaluation | Queued after import | Pin Graphify, test representative navigation questions and Kiro access; compare accuracy against direct search |
 | K01 | Hosted Kiro feasibility | Queued | Auth/entitlement, planning stop/continue, required tool startup, isolated concurrency and recovery proven live |
 | K02 | Durable engineering execution | Queued | Claims, budgets, callback/cancellation fencing and integration, with independent tests |
@@ -56,3 +56,7 @@ The lightweight [work-package convention](WORK_PACKAGES.md) separates contributo
 - Added agent-rule acceptance: structural tests in the existing test suite and an independent >=18/20 semantic review with no critical defects. The semantic review is procedural, not automatically enforced by CI.
 
 - 25 October 2026: removed duplicated policy from QUALITY/HANDOVER; three fresh-agent decision trials passed; independent editorial review 19/20 with no critical defect. See [trial evidence](reviews/agent-behaviour.md); runtime execution and remote acceptance are not established.
+
+## Ambient ingestion execution
+
+[The ingestion plan](AMBIENT_INGESTION_PLAN.md) owns package dependencies, evidence contracts, go/no-go gates and recovery. This ledger owns status. All AMB packages are queued; no source import, Floci execution or AWS reproduction is claimed. G5 completes ingestion; G6 separately establishes live AWS reproduction.

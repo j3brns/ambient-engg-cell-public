@@ -50,3 +50,7 @@ See [overview](../project/overview.md), [requirements](../project/requirements.m
 Contributor work uses a lightweight assignment contract and completion receipt with candidate-specific evidence; see [the convention](https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/WORK_PACKAGES.md). Concurrent writers require separate worktrees/clones and indexes. This is scaffold practice; application claims, fencing and durable receipts remain planned under K02.
 
 Contributor policy and scaffold tooling govern development and ongoing maintenance after v1. Application runtime contracts have separate implementation and evidence obligations; neither concern substitutes for the other.
+
+## Ingestion direction — 25 October 2026
+
+Reproduce the pinned ambient baseline, use Floci for AWS integration contracts, and extract testable responsibilities before adding Kiro as a separate feature. The [ingestion plan](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/AMBIENT_INGESTION_PLAN.md) defines AMB packages and G0–G6. All are queued. The latest instruction requires a clean branch for ingestion work, superseding the earlier direct-main route; live AWS reproduction is a separate G6 claim. No container runner or authentic local main checkout has yet been demonstrated.

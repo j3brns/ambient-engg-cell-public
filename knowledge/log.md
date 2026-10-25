@@ -30,3 +30,5 @@
 - 25 October 2026: reduced supporting policy duplication; recorded three fresh-agent decision trials and 19/20 independent editorial review with explicit local/read-only limits.
 
 - 25 October 2026: refreshed RC3.1a source digest after editorial/layout cleanup; Chromium document checks now supersede the earlier browser-installation blocker. Runtime capability remains unverified.
+
+- 25 October 2026: planned pinned ambient reproduction, Floci contracts and incremental extraction with agent receipts and explicit gates; Kiro deferred to a separate feature. Captured environment blockers; the latest owner instruction requires a clean branch, superseding the earlier direct-main route for ingestion work.

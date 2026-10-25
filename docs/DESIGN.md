@@ -289,3 +289,7 @@ The [ADR index](adr/README.md) records selected architecture methods and verific
 ## Git provider bootstrap sequence
 
 Use native Git for clone, fetch, branch, commit and push. The pre-PoC GitHub delivery adapter uses gh; the PoC on-premises GitLab delivery adapter uses glab. Provider-specific commands remain behind explicit operations; constrained publication owns mutation credentials. These application adapters are planned, not implemented by the CI scaffold. See [ADR 0010](adr/0010-git-provider-cli.md).
+
+## Baseline reproduction and extraction
+
+[ADR 0011](adr/0011-reproduce-before-extracting.md) selects pinned baseline reproduction, Floci integration contracts and incremental extraction before Kiro as a separate feature. [The execution plan](AMBIENT_INGESTION_PLAN.md) owns engineering packages and go/no-go gates; these do not implement the application scheduler.

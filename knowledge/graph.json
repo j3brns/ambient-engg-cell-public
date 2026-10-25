@@ -650,7 +650,7 @@
     {
       "id": "context/current",
       "path": "context/current.md",
-      "sha256": "b2a59d76fef666578cbef8cc11b47db38f148d9081ec33826363c956beac9fc3",
+      "sha256": "9839f59ace8403ab8c1dde509d89b6e1dc975564d98ab199fabda901b5964a1e",
       "status": "draft",
       "title": "Working context at initial wiki ingestion",
       "type": "Context"
@@ -828,10 +828,10 @@
     "blueprints/aws-coding-hosting.md": "c450a1cb9135668937d5f32888ba97e9f0421792974a1565301d9f203cb1fdd3",
     "concepts/curation.md": "51af65ca0bd21baf81991265f0a3bf48dcc4ece3caf84fb745b138c28769cc71",
     "concepts/evidence-learning.md": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
-    "context/current.md": "b2a59d76fef666578cbef8cc11b47db38f148d9081ec33826363c956beac9fc3",
+    "context/current.md": "9839f59ace8403ab8c1dde509d89b6e1dc975564d98ab199fabda901b5964a1e",
     "decisions/evolution.md": "4fe0168c9b4752ef086e1369b129cf67464b153720a3e461e6cb1be26bd9c5e8",
     "index.md": "69ba827edb82160cdf032aaed8d0caed5bd7fd6e48518c65e416d20ab174ce55",
-    "log.md": "28419cedc71012e90d5cadc858428ba5b734f0c430b08b65ad8aac5fe0a5600c",
+    "log.md": "c4c6ea766ea5e44bf5fa04f5c66c2eecf126ca6722e07f9a59e06a45717f91a7",
     "project/overview.md": "bc8c62e29f16c670827e2d0e74b444c6b02d26e15a7bd5991c5746bc8e7ebbc7",
     "project/requirements.md": "6100ebe0fddbff3f93cb3987338f2104e084371ac7c4a549b7e3ff3f8b296a1e",
     "sources/ambient-article.md": "6f76fb7487e817ae4b65688529c1a5fec38b18d563df188066d7be70c3262f01",
