@@ -241,3 +241,8 @@ The changed delivery owner retains the same public assembly-digest comparison an
 ## Resumed Linux reporting review —25 October2026
 
 Fresh pinned scan77files:12critical-labelled,36warnings,360info. Raw SHA256 `a06d2f0b5e4ca3229571191cb868de91364793ee47f5d9d9c8083350840fb2e2`; source inventory `a06c2abe3389165180577fed50adf1857b2fd26960ba59c86598afe90958c55f`. Every selected source hash matches the security-corrected reporting candidate. Existing public comparison and warning-site dispositions remain applicable; added schema/CLI boundary code does not add decoder/comparison warning sites. Independent counterexamples, rather than scanner totals, exposed malformed-retained-field and chained-exception disclosure paths; both now have repaired behavior and regressions. No scanner rule/symbol/suppression changed. This is not live acceptance or a vulnerability-free claim; candidate CI must retain its own source-bound artifacts.
+
+
+## B06 welcome logging contract —25 October2026
+
+Fresh source-matched pinned scan77files/12critical-labelled/36warnings/361info. Raw report SHA256 `1f8da960c16ea6fe2c5611d63d08d845589474c7ccc20cfe00ee9f58f22e901d`; inventory `c5c792de52fb533dfb9845ade47e0193c53289cb588f54e30a54fc64b14b2165`. Existing public comparison/decoder/exact-int/open-with/import-prefix dispositions remain; no new warning/comparison site or scanner policy change. Permission-scope review and actual AWS failures remain separate from scanner labels; this is not live acceptance or vulnerability-free certification.

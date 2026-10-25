@@ -81,7 +81,7 @@ The Cognito PassRole regression matches the actual denied generated role ARN whi
 Four synthesis modes verify the BucketDeployment helper layer has the exact application-prefixed name, is within the Lambda name limit and, for the sandbox, matches the actual execution policy PublishLayerVersion resource scope. This guards a real naming mismatch seen in run40228447357; IAM syntax validation alone could not detect it.
 
 
-The API Gateway welcome regression checks the exact denied CreateLogGroup resource/action and dedicated logging-role principal pattern, rejects application/helper, wrong-path and wrong-account principals, and verifies ordinary application log grants do not cover the welcome group. CloudTrail separately proved API Gateway AssumeRole succeeded, followed by CreateLogGroup denied explicitly by the boundary. New IAM syntax validation and live retry remain required; this fixture establishes the scope, not live acceptance.
+The original creation-only welcome regression covered the first observed denial but missed subsequent API Gateway stream discovery. It is superseded by the group/stream contract regressions below; retain the historical B05 trace as evidence for v2, not complete validation acceptance.
 
 Sandbox failure-reporting regressions now exercise retained offline preparation failures,
 failed change-set preparation before reservation capture, terminal create/delete failures,
@@ -97,3 +97,6 @@ CloudFormation behavior, CI artifact retention or approval of another rehearsal.
 
 
 Resumed reporting review additionally covers matching-identity receipts with unexpected top-level/nested provider fields: these reset to incomplete rather than preserving payloads. A valid bounded failed receipt retains its observations. Both CLI entry points catch initial storage failures; delivery finalisation failures after provider failure or success return nonzero safe summaries without chained exception text or false completion. These counterexamples were reproduced independently before repair.
+
+
+Welcome-contract tests check all seven documented API Gateway logging actions including unchanged discovery, distinguish exact-group and contained-stream resources, reject unrelated group paths/principals and exclude delete/retention/subscription grants. CloudTrail proved CreateLogGroup succeeded under v2 then DescribeLogStreams was denied. Only those two actions were observed; further event/stream actions are a deliberate contract-based candidate for human review, not claimed trace evidence. Access Analyzer, a reviewed boundary-only change set and live retry are still required.

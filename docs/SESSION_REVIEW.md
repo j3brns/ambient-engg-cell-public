@@ -96,3 +96,6 @@ For generic API Gateway logging-role errors, inspect both STS and subsequent Log
 
 
 A valid action/revision pair does not validate the rest of a saved receipt. Validate the complete bounded schema, including nested observations, before retaining it; unknown fields reset the report. Receipt storage can also fail while handling another exception: guard initialisation and finalisation at the CLI boundary, preserve the original error classification where available, and never allow Python's implicit exception chaining to disclose provider text. A safe incomplete summary and nonzero status are preferable to false success when the artifact cannot be saved.
+
+
+The second welcome trace demonstrates why fixing a service validation probe one action at a time causes repeat rehearsals. Use the documented managed-service logging contract as the candidate boundary ceiling, scoped separately to the validation group and its streams and to the expected role. Distinguish observed calls from intentionally added contract actions, and disclose shared welcome-event read/write and residual storage implications. Keep deletion/retention authority out of the service role and require human review plus actual live acceptance.
