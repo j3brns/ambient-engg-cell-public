@@ -1,0 +1,165 @@
+"""Generated IAM ceilings preserve resource and delegation trust boundaries."""
+
+import fnmatch
+import json
+
+import pytest
+
+from infrastructure.bootstrap_policies import (
+    application_boundary,
+    build_policies,
+    execution_statements,
+    role_path,
+    split_policies,
+)
+
+ACCOUNT = "111111111111"
+BOUNDARY = f"arn:aws:iam::{ACCOUNT}:policy/ambient-application-boundary"
+
+
+def statements():
+    return execution_statements(ACCOUNT, BOUNDARY)
+
+
+def matching(items, action, effect="Allow"):
+    return [
+        item
+        for item in items
+        if item["Effect"] == effect
+        and any(fnmatch.fnmatchcase(action, pattern) for pattern in item["Action"])
+    ]
+
+
+def test_policy_documents_fit_iam_limits_and_have_no_blanket_grants():
+    result = build_policies(ACCOUNT, BOUNDARY)
+    assert 1 <= len(result["execution_policies"]) <= 10
+    for policy in [*result["execution_policies"], result["application_boundary"]]:
+        assert len(json.dumps(policy, separators=(",", ":"))) <= 6144
+        assert policy["Version"] == "2012-10-17"
+        assert all(
+            not any("*" in action for action in item["Action"])
+            for item in policy["Statement"]
+            if item["Effect"] == "Allow"
+        )
+        assert "AdministratorAccess" not in json.dumps(policy)
+
+
+def test_create_or_replace_boundary_requires_exact_policy():
+    for action in ("iam:CreateRole", "iam:PutRolePermissionsBoundary"):
+        grants = matching(statements(), action)
+        assert len(grants) == 1
+        assert grants[0]["Condition"] == {"StringEquals": {"iam:PermissionsBoundary": BOUNDARY}}
+        assert grants[0]["Resource"] == [
+            f"arn:aws:iam::{ACCOUNT}:role{role_path(BOUNDARY)}amb-sandbox-*"
+        ]
+    assert matching(statements(), "iam:DeleteRolePermissionsBoundary", "Deny")
+    assert not matching(statements(), "iam:DeleteRolePermissionsBoundary")
+
+
+def test_iam_mutations_cannot_reach_bootstrap_human_or_boundary_policy():
+    deny = next(item for item in statements() if item["Sid"] == "NoIamOutsideApplicationRoles")
+    assert deny["Effect"] == "Deny"
+    assert deny["NotResource"] == [f"arn:aws:iam::{ACCOUNT}:role{role_path(BOUNDARY)}amb-sandbox-*"]
+    assert matching(statements(), "iam:SetDefaultPolicyVersion", "Deny")
+    assert matching(statements(), "sts:AssumeRole", "Deny")
+    assert not matching(statements(), "iam:CreatePolicyVersion")
+
+
+def test_passrole_is_bounded_and_excludes_cloudformation():
+    grants = matching(statements(), "iam:PassRole")
+    assert len(grants) == 1
+    assert grants[0]["Resource"] == [
+        f"arn:aws:iam::{ACCOUNT}:role{role_path(BOUNDARY)}amb-sandbox-*"
+    ]
+    services = grants[0]["Condition"]["StringEquals"]["iam:PassedToService"]
+    assert set(services) == {
+        "lambda.amazonaws.com",
+        "apigateway.amazonaws.com",
+        "cognito-identity.amazonaws.com",
+    }
+
+
+def test_boundary_has_no_iam_sts_or_model_allow():
+    items = application_boundary(ACCOUNT, BOUNDARY)["Statement"]
+    for action in (
+        "iam:PutRolePolicy",
+        "sts:AssumeRole",
+        "bedrock:InvokeModel",
+        "bedrock:Converse",
+        "bedrock-agentcore:InvokeAgentRuntime",
+    ):
+        assert not matching(items, action)
+        assert matching(items, action, "Deny")
+    assert matching(items, "s3:DeleteObject")
+    assert matching(items, "lambda:InvokeFunction")
+    assert matching(items, "logs:PutLogEvents")
+    assert matching(items, "cloudfront:CreateInvalidation")
+
+
+def test_kms_access_requires_service_and_restricted_context():
+    items = application_boundary(ACCOUNT, BOUNDARY)["Statement"]
+    grants = matching(items, "kms:Decrypt")
+    assert len(grants) == 2
+    assert all("kms:ViaService" in item["Condition"]["StringEquals"] for item in grants)
+    assert any(
+        item["Condition"].get("StringLike", {}).get("kms:EncryptionContext:aws:s3:arn")
+        for item in grants
+    )
+    assert any(
+        item["Condition"].get("ForAnyValue:StringEquals", {}).get("kms:ResourceAliases")
+        == "alias/aws/dynamodb"
+        for item in grants
+    )
+
+
+def test_mapping_creation_requires_sandbox_lambda_condition():
+    grant = matching(statements(), "lambda:CreateEventSourceMapping")[0]
+    assert grant["Resource"] == "*"
+    assert (
+        grant["Condition"]["ArnLike"]["lambda:FunctionArn"]
+        == f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:amb-sandbox-*"
+    )
+
+
+@pytest.mark.parametrize(
+    "account,boundary",
+    [
+        ("123", BOUNDARY),
+        (ACCOUNT, "*"),
+        (ACCOUNT, "arn:aws:iam::222222222222:policy/other"),
+    ],
+)
+def test_target_or_boundary_mismatch_rejected(account, boundary):
+    with pytest.raises(ValueError):
+        build_policies(account, boundary)
+
+
+def test_oversized_single_statement_is_not_silently_emitted():
+    with pytest.raises(ValueError):
+        split_policies([{"Effect": "Allow", "Action": ["s3:GetObject"], "Resource": "x" * 7000}])
+
+
+def test_role_mutation_requires_existing_boundary_and_fresh_path():
+    for action in (
+        "iam:PutRolePolicy",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:DeleteRole",
+        "iam:AttachRolePolicy",
+    ):
+        grants = matching(statements(), action)
+        assert grants
+        assert all(
+            item["Condition"]["StringEquals"]["iam:PermissionsBoundary"] == BOUNDARY
+            for item in grants
+        )
+        assert all(
+            "/ambient-sandbox/" in resource for item in grants for resource in item["Resource"]
+        )
+    assert role_path(BOUNDARY) != role_path(BOUNDARY + "-other")
+
+
+def test_new_bucket_creation_does_not_depend_on_existing_owner_context():
+    grant = matching(statements(), "s3:CreateBucket")
+    assert len(grant) == 1
+    assert grant[0]["Resource"] == ["arn:aws:s3:::amb-sandbox-*"]
+    assert grant[0]["Condition"] == {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}

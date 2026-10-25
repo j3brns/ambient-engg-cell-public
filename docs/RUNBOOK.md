@@ -63,44 +63,7 @@ The baseline task-execution role includes Bedrock model/agent invocation grants,
 
 Keep the existing OIDC trust unchanged: audience `sts.amazonaws.com`, exact subject `repo:j3brns@145933556/ambient-engg-cell-public@1432605582:environment:ambient-sandbox`, with no wildcard subjects. The GitHub environment must allow main only, and the workflow must retain its main-only condition. Set short credential sessions (900 seconds for this rehearsal); leave the role maximum at 3600 seconds. No static AWS keys are required.
 
-Proposed inline policy for `ambient-github-deploy`, named `AmbientSandboxCdkAccess` below. **Review only; do not attach yet.** It assumes the standard modern bootstrap qualifier `hnb659fds`. Inventory the account's existing bootstrap first; confirm the role ARNs, policies and trust before attachment. If another bootstrap owns those names, stop rather than changing it. No image-publishing or lookup role is granted because this platform uses file assets and no account lookups are required by the inspected source.
-
-```json
-{
-  "Version": "2012-10-17",
-  "Statement": [
-    {
-      "Sid": "AssumeSandboxCdkRoles",
-      "Effect": "Allow",
-      "Action": "sts:AssumeRole",
-      "Resource": [
-        "arn:aws:iam::619827396949:role/cdk-hnb659fds-deploy-role-619827396949-us-east-1",
-        "arn:aws:iam::619827396949:role/cdk-hnb659fds-file-publishing-role-619827396949-us-east-1"
-      ]
-    },
-    {
-      "Sid": "ReadRehearsalStackStatus",
-      "Effect": "Allow",
-      "Action": [
-        "cloudformation:DescribeStacks",
-        "cloudformation:DescribeStackEvents",
-        "cloudformation:ListStackResources"
-      ],
-      "Resource": [
-        "arn:aws:cloudformation:us-east-1:619827396949:stack/amb-sandbox/*",
-        "arn:aws:cloudformation:us-east-1:619827396949:stack/amb-sandbox-MultiAgent/*",
-        "arn:aws:cloudformation:us-east-1:619827396949:stack/CDKToolkit/*"
-      ]
-    },
-    {
-      "Sid": "ReadBootstrapVersion",
-      "Effect": "Allow",
-      "Action": "ssm:GetParameter",
-      "Resource": "arn:aws:ssm:us-east-1:619827396949:parameter/cdk-bootstrap/hnb659fds/version"
-    }
-  ]
-}
-```
+The bootstrap review packet emits deployment-caller-policy.json as the single policy owner for the initial deployment identity. It permits only the two exact standard deploy/file-publishing role assumptions, named-stack status reads and the bootstrap version parameter. Review it alongside the delegated policies before attachment; no role change is performed by preparation.
 
 This policy delegates substantial authority through the CDK deploy role; its short resource list does not make effective permissions read-only or least privilege. The bootstrap deployment role can pass its CloudFormation execution role. The latter determines which resources can be created, changed or destroyed. The default bootstrap attaches AdministratorAccess to it: **do not use an unreviewed default bootstrap**. A deny on the initial GitHub role does not automatically follow a subsequent assumed-role session.
 
@@ -113,7 +76,7 @@ This policy delegates substantial authority through the CDK deploy role; its sho
 | CloudFormation execution role | Provision/delete the resources in the reviewed templates | Final custom execution policy and a boundary for application roles must be reviewed before bootstrap; no AdministratorAccess shortcut |
 | Application service roles | Only synthesized Lambda/API/logging/data permissions | Inspect every inline/managed policy and PassRole path; no changes to the OIDC, human or bootstrap identities |
 
-The execution-policy review must cover S3, Lambda (including CDK custom resources), DynamoDB, SQS, EventBridge, SNS, API Gateway, CloudFront, Cognito user/identity pools, CloudWatch Logs, SSM parameters and Bedrock guardrail creation/deletion. IAM role/policy lifecycle and PassRole are needed for application service roles. Scope resource ARNs where supported; document the global/list/create actions that require `Resource: "*"`. CloudFront and IAM are global, so a blanket us-east-1 condition is not sufficient. Prevent application roles from acquiring broader IAM administration or model/runtime invocation authority through their inline policies; review the synthesized permissions and boundary together. The custom execution policy/boundary is deliberately not supplied as an untested attach-ready wildcard policy. Its final action/resource list and policy validation are a blocking preparation step, not a reason to try AdministratorAccess after AccessDenied.
+The execution-policy review must cover S3, Lambda (including CDK custom resources), DynamoDB, SQS, EventBridge, SNS, API Gateway, CloudFront, Cognito user/identity pools, CloudWatch Logs, SSM parameters and Bedrock guardrail creation/deletion. IAM role/policy lifecycle and PassRole are needed for application service roles. Scope resource ARNs where supported; document the global/list/create actions that require `Resource: "*"`. CloudFront and IAM are global, so a blanket us-east-1 condition is not sufficient. Prevent application roles from acquiring broader IAM administration or model/runtime invocation authority through their inline policies; review the synthesized permissions and boundary together. Scoped execution-policy and boundary candidates are generated in the bootstrap review packet. Their AWS validation and human review remain commissioning gates; AccessDenied is not a reason to substitute AdministratorAccess.
 
 AWS references: [bootstrap roles and naming](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-env.html), [CDK security and delegated execution permissions](https://docs.aws.amazon.com/cdk/v2/guide/best-practices-security.html), [execution-policy selection](https://docs.aws.amazon.com/cdk/v2/guide/ref-cli-cmd-bootstrap.html), and [permissions boundaries](https://docs.aws.amazon.com/cdk/v2/guide/customize-permissions-boundaries.html).
 
@@ -314,26 +277,32 @@ Both CDK_DEPLOY_ROLE_ARN and CDK_EXECUTION_ROLE_ARN are now required during depl
 
 The default CloudFront certificate does not enforce the removed TLS1.2 setting. A strict viewer TLS requirement needs a custom domain and ACM certificate; no such resource was commissioned by this maintenance. WAF and geographic restrictions remain explicit sandbox choices, and bundle-size optimisation remains separate from dependency remediation.
 
-### Bootstrap review preparation (no AWS changes)
+### Bootstrap and boundary commissioning
 
-AWS sample-ambient-agent remains at our imported commit and its generic bootstrap commands do not supply the custom policy we need. The account has no CDKToolkit in the selected region, per the operator's DescribeStacks result. The current local application templates also lack a mandatory PermissionsBoundary; their inline model denies are not a substitute for restricting IAM delegation.
+The implementation now supplies the scoped execution policies and immutable application boundary; AWS acceptance is still unverified. The account has no CDKToolkit in the selected region, per the operator's DescribeStacks result. No workflow runs bootstrap.
 
-Generate the pinned standard template and download the public resource schemas into ignored dist inputs, then run the offline review generator:
+1. Set APPLICATION_PERMISSIONS_BOUNDARY_ARN in the ambient-sandbox environment to the exact same-account policy ARN you intend the reviewed bootstrap template to create. The policy need not exist for offline preparation. Keep its name/path stable; it determines an isolated application role namespace. Preserve AWS_ACCOUNT_ID, AWS_REGION, AWS_ROLE_ARN and SANDBOX_TEST_EMAIL. GitLab uses the same variable names. No target IDs or role names are embedded in workflow source.
+2. After the implementation is merged and its required checks pass, run AWS sandbox operation prepare on main. Preparation has no AWS credentials/OIDC token. It builds both the sealed application assembly and sandbox-bootstrap-review artifact. It obtains only the public AWS regional provider schemas and pinned CDK bootstrap --show-template output.
+3. Download sandbox-bootstrap-review into a fresh local directory. It contains a readable review template, compact bootstrap-template.json, application-boundary.json, three size-bounded execution-policy documents, deployment-caller-policy.json, hashes/source inventory and validate-bootstrap.ps1. The exact public CLI template/schema inputs are retained under inputs/ for reproduction. The exact number of execution policies can vary with configured ARN lengths; each remains within IAM's managed-policy limit.
+4. From that directory run the following under the human SSO profile. This performs reads and validations only; it never creates a stack, attaches policy or sets approval variables:
 
 ```powershell
-New-Item -ItemType Directory -Force dist/bootstrap-inputs | Out-Null
-npx --yes aws-cdk@2.1146.1 bootstrap --show-template | Set-Content -Encoding utf8 dist/bootstrap-inputs/standard.yml
-Invoke-WebRequest -UseBasicParsing https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip -OutFile dist/bootstrap-inputs/schemas.zip
-$account = aws sts get-caller-identity --profile ambient-sandbox --query Account --output text
-# Supply the existing deployment caller ARN from your protected environment configuration.
-$caller = Read-Host 'Existing deployment caller role ARN'
-uv run --locked --extra infrastructure python -m infrastructure.bootstrap_review --assembly dist/sandbox-assembly --standard-template dist/bootstrap-inputs/standard.yml --schemas dist/bootstrap-inputs/schemas.zip --account $account --caller-arn $caller
+aws sso login --profile ambient-sandbox
+.\validate-bootstrap.ps1 -Profile ambient-sandbox
 ```
 
-These commands prepare a review packet; they do not run bootstrap. The pinned input check normalises UTF8 BOM and Windows CRLF transport differences only; changed YAML content still fails the fingerprint. The CLI output contains the standard bootstrap resources, including ECR assets, which remain part of cost/cleanup review even when publishing is disabled.
+The script checks the expected account, packet hashes and the dedicated application IAM path. It refuses any existing role in that path before first commissioning. It validates every exported IAM policy with Access Analyzer and the actual compact CloudFormation template; incomplete results and errors fail. Security warnings need explicit review/correction. The local aws-validation-result.json records findings and capabilities, with approved=false. No successful syntax check proves live provider permissions or constitutes authorisation to bootstrap.
 
-execution-permissions.review.json binds template/schema hashes and lists actual resource types with permissions from published AWS create/read/update/delete/list handlers. AWS::CDK::Metadata and the two custom resource types require separate review. Custom handlers need service-token invocation and their own bounded execution permissions. The352-action inventory seen on this local assembly is deliberately not converted into an attachable wildcard-resource policy: remove dependencies for unused properties, scope resources and review global exceptions first.
+The application path is /ambient-sandbox/<boundary-ARN-hash>/, and every app/helper/Cognito/API role is declared with that path and exact boundary at creation. IAM mutation is limited to that path plus the application name prefix; authority-changing calls also require the matching existing boundary. PassRole supports destination-service/path restrictions, not a boundary condition: the mandatory empty-path commissioning check excludes pre-existing unbounded roles. Trusted human administrators remain outside this delegated-role threat model.
 
-Application/helper/Cognito/API roles require an immutable boundary before the execution policy can enforce boundary-required CreateRole. Boundary design and attachment need a new application assembly and digest. IAM policy validation, CloudFormation template validation, role trust/effective permissions and explicit bootstrap approval remain outstanding; keep SANDBOX_IAM_REVIEWED unset/false. Direct stack deletion denial does not make deployment updates nondestructive.
+The boundary denies IAM, STS chaining and Bedrock/AgentCore authority while allowing scoped data, logs and CDK helper work. The CloudFormation execution policies permit finite provisioning actions, require the boundary on role creation/replacement, deny its removal/modification, constrain managed-policy attachment and PassRole, and exclude human/bootstrap/OIDC identities. Generated-ID creation, certain discovery APIs and Cognito SetIdentityPoolRoles require explicitly documented broader resource exceptions; the packet lists them. This design targets a dedicated personal sandbox, not an unreviewed shared production account.
 
-Primary references: [AWS resource provider schemas](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/resource-type-schemas.html), [bootstrap customisation](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-customizing.html), and [permissions boundaries](https://docs.aws.amazon.com/cdk/v2/guide/customize-permissions-boundaries.html). A boundary attached only to the bootstrap execution role does not automatically attach to the roles it creates.
+The template creates these policies, uses AWS-managed S3 encryption by default rather than a new customer KMS key, and removes administrator fallback/cross-account pipeline grants. Direct DeleteStack is denied on the delegated deploy role; update change sets can still remove resources. Standard empty ECR and bootstrap asset resources retain their normal ownership/cost/cleanup review. Do not delete CDKToolkit while application stacks depend on it.
+
+Once the validation result, policy exceptions, trust and exact template have been reviewed, explicit bootstrap authorisation is the next gate. Only then commission the reviewed template under the human identity, verify actual created roles/policies, attach the reviewed caller policy and configure CDK_DEPLOY_ROLE_ARN/CDK_EXECUTION_ROLE_ARN. Keep SANDBOX_IAM_REVIEWED unset/false until those facts are checked; keep the assembly approval digest unset until the exact boundary-bearing assembly is accepted. No bootstrap or live deployment has been performed by this implementation.
+
+For an offline local packet, use python -m infrastructure.bootstrap_review with --assembly, --standard-template, --schemas, --account, --caller-arn and --boundary-arn. Start with a fresh output directory; the input check permits only BOM/CRLF transport normalisation against the pinned CLI fingerprint. The full AWS provider handler inventory remains review evidence across optional properties, not a blanket Resource:* policy.
+
+API access and execution logs both expire after7 days, application/helper logs after14 days. The CDK API Gateway logging role retains its standard retain-on-delete policy because it backs an account-level setting; include that bounded role in residual inventory rather than claiming every application IAM role is deleted. The first rehearsal explicitly sets enable_api_tracing=false to avoid implicit X-Ray service-linked-role commissioning; normal application configuration retains its previous tracing default. Strict CloudFront viewer TLS still requires a custom domain/certificate. WAF/geographic choices, long-term recovery and bundle performance remain separately tracked.
+
+Primary references: [AWS provider schemas](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/resource-type-schemas.html), [bootstrap customisation](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-customizing.html), [permissions boundaries](https://docs.aws.amazon.com/cdk/v2/guide/customize-permissions-boundaries.html) and [machine-readable service authorisation](https://docs.aws.amazon.com/service-authorization/latest/reference/service-reference.html).

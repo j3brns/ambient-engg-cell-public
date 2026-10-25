@@ -33,3 +33,7 @@ retain_data_on_delete: false
 # Infrastructure-only rehearsal: explicit deny on application/helper roles.
 # Leave false for normal agent execution; the sandbox preparation sets true.
 disable_agent_execution: false
+
+# Optional exact same-account boundary for all generated roles. Mandatory when
+# disable_agent_execution is true; sandbox preparation injects the reviewed ARN.
+# application_permissions_boundary_arn: arn:aws:iam::<account>:policy/<approved-policy>

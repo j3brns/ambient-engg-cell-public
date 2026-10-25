@@ -242,16 +242,21 @@ aws-sandbox-smoke:
 sandbox-prepare:
   extends: .sandbox-delivery
   stage: verify
+  environment:
+    name: ambient-sandbox
+    action: prepare
   rules:
   - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $AWS_SANDBOX_ACTION =~ /^(prepare|deploy)$/
     when: manual
     allow_failure: false
   - when: never
   script:
-  - uv run --no-sync python scripts/sandbox_delivery.py prepare --revision "$CI_COMMIT_SHA"
+  - export BOOTSTRAP_DEPLOY_CALLER_ARN="$AWS_ROLE_ARN"
+  - uv run --no-sync python -m scripts.sandbox_delivery prepare --revision "$CI_COMMIT_SHA"
   artifacts:
     paths:
     - dist/sandbox-assembly/
+    - dist/bootstrap-review/
     expire_in: 7 days
 sandbox-deploy:
   extends: .sandbox-delivery
@@ -270,13 +275,13 @@ sandbox-deploy:
   - test "$SANDBOX_IAM_REVIEWED" = true
   - test -n "$AWS_ROLE_ARN"
   - test "$AWS_REGION" = us-east-1
-  - uv run --no-sync python scripts/sandbox_delivery.py verify --revision "$CI_COMMIT_SHA"
+  - uv run --no-sync python -m scripts.sandbox_delivery verify --revision "$CI_COMMIT_SHA"
   - umask 077
   - export AWS_WEB_IDENTITY_TOKEN_FILE="$(mktemp)"
   - trap 'rm -f "$AWS_WEB_IDENTITY_TOKEN_FILE"' EXIT
   - printf '%s' "$AWS_OIDC_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
   - unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
-  - uv run --no-sync python scripts/sandbox_delivery.py deploy --revision "$CI_COMMIT_SHA" --confirmation "${SANDBOX_DESTROY_CONFIRMATION:-}"
+  - uv run --no-sync python -m scripts.sandbox_delivery deploy --revision "$CI_COMMIT_SHA" --confirmation "${SANDBOX_DESTROY_CONFIRMATION:-}"
   artifacts:
     when: always
     paths:
@@ -309,7 +314,7 @@ sandbox-destroy:
   - trap 'rm -f "$AWS_WEB_IDENTITY_TOKEN_FILE"' EXIT
   - printf '%s' "$AWS_OIDC_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
   - unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
-  - uv run --no-sync python scripts/sandbox_delivery.py destroy --revision "$CI_COMMIT_SHA" --confirmation "${SANDBOX_DESTROY_CONFIRMATION:-}"
+  - uv run --no-sync python -m scripts.sandbox_delivery destroy --revision "$CI_COMMIT_SHA" --confirmation "${SANDBOX_DESTROY_CONFIRMATION:-}"
   artifacts:
     when: always
     paths:

@@ -57,10 +57,22 @@ def create_api_gateway(stack) -> apigateway.RestApi:
                 user=True,
             ),
             metrics_enabled=True,
-            tracing_enabled=True,
+            tracing_enabled=stack.config.enable_api_tracing,
         ),
         cloud_watch_role=True,
     )
+
+    # Bound execution logs as well as access logs before enabling stage logging.
+    execution_logs = logs.LogGroup(
+        stack,
+        f"{stack.config.stack_name}-MultiAgentExecutionLogs",
+        log_group_name=f"API-Gateway-Execution-Logs_{api.rest_api_id}/prod",
+        retention=logs.RetentionDays.ONE_WEEK,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
+    )
+    api.deployment_stage.node.add_dependency(execution_logs)
 
     # Add request validator
     _request_validator = api.add_request_validator(
