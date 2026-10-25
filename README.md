@@ -101,6 +101,7 @@ This map identifies content responsibility; CODEOWNERS identifies reviewers. Upd
 | Coding conventions | [CODING_STANDARDS.md](docs/CODING_STANDARDS.md) |
 | Agent assignment and evidence templates | [WORK_PACKAGES.md](docs/WORK_PACKAGES.md) |
 | Work, progress and blockers | [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) |
+| Ambient ingestion packages and go/no-go gates | [AMBIENT_INGESTION_PLAN.md](docs/AMBIENT_INGESTION_PLAN.md) |
 | Session learning and improvement backlog | [SESSION_REVIEW.md](docs/SESSION_REVIEW.md) |
 | Current resumption state | [SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md) |
 | Sourced context and derived graph | [knowledge/index.md](knowledge/index.md) |

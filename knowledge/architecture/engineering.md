@@ -34,6 +34,6 @@ See [baseline](baseline.md), [identity](identity.md), [requirements](../project/
 [^session]: session
 [^kiro]: kiro
 
-Decision references: [orchestration ADR](https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/adr/0002-durable-progression.md), [isolation ADR](https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/adr/0003-concurrent-isolation.md).
+Decision references: [orchestration ADR](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0002-durable-progression.md), [isolation ADR](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0003-concurrent-isolation.md).
 
 See the [AWS reference blueprint](../blueprints/aws-coding-hosting.md) for supplied capabilities, adaptations and evidence limits.

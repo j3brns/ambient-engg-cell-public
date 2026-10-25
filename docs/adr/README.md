@@ -20,3 +20,5 @@ These records explain the selected methods, alternatives and consequences. Accep
 | [0009](0009-coding-quality.md) | Complexity, module size and one quality path | Implemented scaffold gate; upstream import pending |
 
 | [0010](0010-git-provider-cli.md) | gh bootstrap, glab GitLab PoC, native Git transport | Accepted direction; adapters pending |
+
+| [0011](0011-reproduce-before-extracting.md) | Pinned reproduction, Floci contracts, incremental extraction before Kiro | Accepted direction; execution pending |

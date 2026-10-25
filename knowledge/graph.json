@@ -268,7 +268,7 @@
     {
       "from": "context/current",
       "kind": "source",
-      "to": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/adr/0010-git-provider-cli.md"
+      "to": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0010-git-provider-cli.md"
     },
     {
       "from": "context/current",
@@ -523,7 +523,7 @@
     {
       "from": "sources/rc31a",
       "kind": "source",
-      "to": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/ambient-engineering-blueprint-rc-3-1a.html"
+      "to": "https://github.com/j3brns/ambient-engg-cell-public/blob/b6fca1637381a47b218c83f7e4c50b7dad848bcf/docs/ambient-engineering-blueprint-rc-3-1a.html"
     },
     {
       "from": "sources/session-2026-10-24",
@@ -586,7 +586,7 @@
     {
       "id": "architecture/engineering",
       "path": "architecture/engineering.md",
-      "sha256": "4c28d8d31e56e44d7d755da4a27b58a2f3cb77faef43e0d73c78829178117205",
+      "sha256": "4d651caf257f2b280a1a34a1d766381cc275a2bd8aa216a1fdf3e94975b8f2ba",
       "status": "draft",
       "title": "Kiro engineering route",
       "type": "Architecture"
@@ -634,7 +634,7 @@
     {
       "id": "concepts/curation",
       "path": "concepts/curation.md",
-      "sha256": "51af65ca0bd21baf81991265f0a3bf48dcc4ece3caf84fb745b138c28769cc71",
+      "sha256": "3b4602805bd22022f15290df6ddc8498d7e6a34f9f1804ae0a18954d93b3fcd3",
       "status": "draft",
       "title": "Curated content and working context",
       "type": "Playbook"
@@ -650,7 +650,7 @@
     {
       "id": "context/current",
       "path": "context/current.md",
-      "sha256": "b2a59d76fef666578cbef8cc11b47db38f148d9081ec33826363c956beac9fc3",
+      "sha256": "aa62281c100ff26264269341dec2af8c63ba3251849263e8ab6f4054a4552c09",
       "status": "draft",
       "title": "Working context at initial wiki ingestion",
       "type": "Context"
@@ -658,7 +658,7 @@
     {
       "id": "decisions/evolution",
       "path": "decisions/evolution.md",
-      "sha256": "4fe0168c9b4752ef086e1369b129cf67464b153720a3e461e6cb1be26bd9c5e8",
+      "sha256": "253acab30e9eee55fe1ffd90f40599d34016f9e3bcf5257001ffea02b9a57a4b",
       "status": "draft",
       "title": "Scope evolution and superseded statements",
       "type": "Decision history"
@@ -692,11 +692,11 @@
       "type": "External source"
     },
     {
-      "id": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/adr/0010-git-provider-cli.md",
+      "id": "https://github.com/j3brns/ambient-engg-cell-public/blob/b6fca1637381a47b218c83f7e4c50b7dad848bcf/docs/ambient-engineering-blueprint-rc-3-1a.html",
       "type": "External source"
     },
     {
-      "id": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/ambient-engineering-blueprint-rc-3-1a.html",
+      "id": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0010-git-provider-cli.md",
       "type": "External source"
     },
     {
@@ -714,7 +714,7 @@
     {
       "id": "project/requirements",
       "path": "project/requirements.md",
-      "sha256": "6100ebe0fddbff3f93cb3987338f2104e084371ac7c4a549b7e3ff3f8b296a1e",
+      "sha256": "365f65135c99c10ab8367105afb614a3cdc928231a25d442859b4d666e0a1803",
       "status": "draft",
       "title": "Requirements and authority",
       "type": "Requirements"
@@ -770,7 +770,7 @@
     {
       "id": "sources/rc31a",
       "path": "sources/rc31a.md",
-      "sha256": "263e841914dab1cc0984ff09e69a5aacdcb0715a71dc5ec06c66a164d4e9bdb1",
+      "sha256": "aa28de5b7bb0937d4014ee2ad4d4f599f5cc8fbbc6efd2c2a53b9ea8a45f0d6a",
       "status": "draft",
       "title": "Ambient Engineering Blueprint RC3.1a working revision",
       "type": "Source"
@@ -820,27 +820,27 @@
   "pages": {
     "architecture/baseline.md": "ed9d7e4e3249b3fe3d8bc9af4205fd5dea1aee2a831d07d1d66f72a08930c5b5",
     "architecture/contracts.md": "91f8b6c2023bae128ec12d8277ebfe70a244c42272243c7c909856927ac09726",
-    "architecture/engineering.md": "4c28d8d31e56e44d7d755da4a27b58a2f3cb77faef43e0d73c78829178117205",
+    "architecture/engineering.md": "4d651caf257f2b280a1a34a1d766381cc275a2bd8aa216a1fdf3e94975b8f2ba",
     "architecture/identity.md": "b8ddc009da01d18f15b5534d371c4506e06b286fc9a32148dc3052ca0ebf488e",
     "architecture/lifecycle.md": "f1c75406a23c4ff4235b3eb88a636c743016e0bcd54b8c7ef1f40e4d21dacc4f",
     "blueprints/aws-ambient.md": "0c26b337f601b7c9c5825bd4d7701163b1aa2f9118692d057bf7ce80afb88136",
     "blueprints/aws-assisted-sdlc.md": "4eb774f73b216c2a019b0808873658aba41d061788b4697d30c5f7f9316c2ca7",
     "blueprints/aws-coding-hosting.md": "c450a1cb9135668937d5f32888ba97e9f0421792974a1565301d9f203cb1fdd3",
-    "concepts/curation.md": "51af65ca0bd21baf81991265f0a3bf48dcc4ece3caf84fb745b138c28769cc71",
+    "concepts/curation.md": "3b4602805bd22022f15290df6ddc8498d7e6a34f9f1804ae0a18954d93b3fcd3",
     "concepts/evidence-learning.md": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
-    "context/current.md": "b2a59d76fef666578cbef8cc11b47db38f148d9081ec33826363c956beac9fc3",
-    "decisions/evolution.md": "4fe0168c9b4752ef086e1369b129cf67464b153720a3e461e6cb1be26bd9c5e8",
+    "context/current.md": "aa62281c100ff26264269341dec2af8c63ba3251849263e8ab6f4054a4552c09",
+    "decisions/evolution.md": "253acab30e9eee55fe1ffd90f40599d34016f9e3bcf5257001ffea02b9a57a4b",
     "index.md": "69ba827edb82160cdf032aaed8d0caed5bd7fd6e48518c65e416d20ab174ce55",
-    "log.md": "28419cedc71012e90d5cadc858428ba5b734f0c430b08b65ad8aac5fe0a5600c",
+    "log.md": "ea53fc48d253db9dc4a81c0cd72cddb0890f9e0cdf085442da9adba703a20a25",
     "project/overview.md": "bc8c62e29f16c670827e2d0e74b444c6b02d26e15a7bd5991c5746bc8e7ebbc7",
-    "project/requirements.md": "6100ebe0fddbff3f93cb3987338f2104e084371ac7c4a549b7e3ff3f8b296a1e",
+    "project/requirements.md": "365f65135c99c10ab8367105afb614a3cdc928231a25d442859b4d666e0a1803",
     "sources/ambient-article.md": "6f76fb7487e817ae4b65688529c1a5fec38b18d563df188066d7be70c3262f01",
     "sources/earlier-context.md": "9527e6382e7037f834c7bf57db63d12bc86d705d0e1131d9d89d6747d22ca353",
     "sources/hosting-article.md": "5a033eecf781a3d280aefea3c1de3d00e02920b6538d9eb69063c0704b1d663b",
     "sources/llm-wiki.md": "4e484b10cd666ac4914ab99e8524dbacefc094c9de0756589613653d41bb3103",
     "sources/okf.md": "7a49b98529555744a1f613e8481e093b41aa64d6d5bd48e698616fc9f00ec6eb",
     "sources/rc31.md": "1e52e1d44cd821430cf0b97f1f715604e2f5ecd9b9d14a73f688bb34d528792d",
-    "sources/rc31a.md": "263e841914dab1cc0984ff09e69a5aacdcb0715a71dc5ec06c66a164d4e9bdb1",
+    "sources/rc31a.md": "aa28de5b7bb0937d4014ee2ad4d4f599f5cc8fbbc6efd2c2a53b9ea8a45f0d6a",
     "sources/session-2026-10-24.md": "9b5cd87c001bd7987a81f1a1daf2fea2a0c758e32d4717e79d951adeb2fc8957",
     "sources/symphonic.md": "80b53268cf4e14671b018c11661e0905624fbe9574d5e47c7be16b136f1dd6f2"
   },

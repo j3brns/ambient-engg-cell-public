@@ -31,7 +31,7 @@ The current session contains successive clarifications, not a single static spec
 | GitLab must be the work tracker | Corrected | GitLab provides Git/delivery; queue source is interchangeable |
 | Crew is needed for terminal collaboration | Corrected | Native shell attachment is a lower-priority route; Crew may be added later |
 
-[ADR 0007](https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/adr/0007-baseline-ambient.md) records restoration of baseline scope and supersedes the selective scope of ADR 0001. ADRs remain the canonical decision records in the project documentation, with supersession made explicit there. This page is a sourced account of evolution, not authority to silently rewrite accepted decisions.
+[ADR 0007](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0007-baseline-ambient.md) records restoration of baseline scope and supersedes the selective scope of ADR 0001. ADRs remain the canonical decision records in the project documentation, with supersession made explicit there. This page is a sourced account of evolution, not authority to silently rewrite accepted decisions.
 
 See [baseline](../architecture/baseline.md), [requirements](../project/requirements.md) and [current context](../context/current.md).
 

@@ -36,4 +36,4 @@ See [history](../decisions/evolution.md), [earlier context](../sources/earlier-c
 [^okf]: okf
 [^wiki]: wiki
 
-Decision authority: [ADR 0008](https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/adr/0008-curated-okf.md). Code indexing is separate from this curated corpus; inferred code edges never authorise a design change.
+Decision authority: [ADR 0008](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0008-curated-okf.md). Code indexing is separate from this curated corpus; inferred code edges never authorise a design change.

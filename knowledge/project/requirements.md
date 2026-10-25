@@ -29,4 +29,4 @@ See [engineering](../architecture/engineering.md), [identity](../architecture/id
 
 [^session]: session
 
-Canonical [ADR index](https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/adr/README.md).
+Canonical [ADR index](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/README.md).
