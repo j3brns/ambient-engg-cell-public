@@ -76,3 +76,6 @@ Bootstrap policy regression checks both singular and batch SSM reads against the
 
 
 The Cognito PassRole regression matches the actual denied generated role ARN while rejecting other Lambda/helper, multi-agent, bootstrap, wrong-path and wrong-account role ARNs. It separately preserves the existing service-conditioned PassRole statement. A simulation with a manually supplied condition key does not reproduce a service request; CloudTrail here recorded no actual condition context. Live retry is required to establish whether the exception resolves the failure.
+
+
+Four synthesis modes verify the BucketDeployment helper layer has the exact application-prefixed name, is within the Lambda name limit and, for the sandbox, matches the actual execution policy PublishLayerVersion resource scope. This guards a real naming mismatch seen in run40228447357; IAM syntax validation alone could not detect it.
