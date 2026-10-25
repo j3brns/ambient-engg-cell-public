@@ -196,11 +196,15 @@ def test_cognito_passrole_exception_cannot_reach_other_application_or_bootstrap_
         assert not fnmatch.fnmatchcase(role, cognito["Resource"])
 
 
-def test_api_gateway_welcome_creation_is_exact_and_logging_principal_only():
+def test_api_gateway_welcome_contract_is_exact_and_logging_principal_only():
     items = application_boundary(ACCOUNT, BOUNDARY)["Statement"]
     grant = next(item for item in items if item["Sid"] == "ApiGatewayWelcomeValidation")
     resource = f"arn:aws:logs:us-east-1:{ACCOUNT}:log-group:/aws/apigateway/welcome"
-    assert grant["Action"] == ["logs:CreateLogGroup"]
+    assert set(grant["Action"]) == {
+        "logs:CreateLogGroup",
+        "logs:DescribeLogStreams",
+        "logs:FilterLogEvents",
+    }
     assert grant["Resource"] == resource
     pattern = grant["Condition"]["ArnLike"]["aws:PrincipalArn"]
     role = f"arn:aws:iam::{ACCOUNT}:role{role_path(BOUNDARY)}"
@@ -218,5 +222,35 @@ def test_api_gateway_welcome_creation_is_exact_and_logging_principal_only():
     assert not fnmatch.fnmatchcase(resource + "/other", grant["Resource"])
     normal = next(item for item in items if item["Sid"] == "logsRuntime")
     assert not any(fnmatch.fnmatchcase(resource, arn) for arn in normal["Resource"])
-    assert not matching([grant], "logs:PutLogEvents")
-    assert not matching([grant], "logs:DeleteLogGroup")
+    stream = next(item for item in items if item["Sid"] == "ApiGatewayWelcomeStreams")
+    assert stream["Condition"] == grant["Condition"]
+    assert stream["Resource"] == resource + ":log-stream:*"
+    assert set(stream["Action"]) == {
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:GetLogEvents",
+    }
+    assert fnmatch.fnmatchcase(resource + ":log-stream:welcome", stream["Resource"])
+    for unrelated in (resource + "-other:log-stream:welcome", resource + "/other:log-stream:x"):
+        assert not fnmatch.fnmatchcase(unrelated, stream["Resource"])
+    for action in ("logs:DeleteLogGroup", "logs:PutRetentionPolicy", "logs:PutSubscriptionFilter"):
+        assert not matching([grant, stream], action)
+
+
+def test_welcome_grants_cover_documented_api_logging_contract_without_wildcard_groups():
+    items = application_boundary(ACCOUNT, BOUNDARY)["Statement"]
+    group = next(item for item in items if item["Sid"] == "ApiGatewayWelcomeValidation")
+    stream = next(item for item in items if item["Sid"] == "ApiGatewayWelcomeStreams")
+    discovery = next(item for item in items if item["Sid"] == "LogDiscovery")
+    assert set(group["Action"] + stream["Action"] + discovery["Action"]) == {
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:DescribeLogGroups",
+        "logs:DescribeLogStreams",
+        "logs:PutLogEvents",
+        "logs:GetLogEvents",
+        "logs:FilterLogEvents",
+    }
+    assert group["Resource"].endswith("log-group:/aws/apigateway/welcome")
+    assert "*" not in group["Resource"]
+    assert stream["Resource"].endswith("log-group:/aws/apigateway/welcome:log-stream:*")
