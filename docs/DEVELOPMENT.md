@@ -1,6 +1,6 @@
 # Development
 
-The maintained ambient application is an installed Python package, with root frontend and infrastructure delivery surfaces. [UPSTREAM.md](../UPSTREAM.md) records original source provenance; [the ledger](IMPLEMENTATION_PLAN.md) records acceptance. Kiro and live AWS reproduction remain separate work.
+The maintained Ambient application is an installed Python package, with root frontend and infrastructure delivery surfaces. [UPSTREAM.md](../UPSTREAM.md) records original source provenance; [the ledger](IMPLEMENTATION_PLAN.md) records acceptance. Kiro and live AWS reproduction remain separate work.
 
 ## Locked setup
 
@@ -42,3 +42,7 @@ CLAUDE.md imports AGENTS.md. Use the [knowledge index](../knowledge/index.md), s
 Run `make docs-site` with pinned uv to stage canonical publication sources, build the locked Zensical site and check generated output. `site/` and `publication-docs/` are generated and ignored. Preview with `uv run --locked --extra docs zensical serve` after staging. The authored landing page and assets live in `documentation/`; existing application and contributor documents remain canonical in their owning paths. The staging script selects published pages explicitly.
 
 Both CI providers run the same build; documentation changes must preserve both adapters. GitHub Pages and GitLab Pages deployment remain conditional on `DOCS_PAGES_ENABLED=true` and verified hosting visibility. Symphonic's existing cinematic scene clips and posters provide the carousel; see asset provenance. Test pause, manual scene selection, reduced motion, failed-video fallback and desktop/mobile widths whenever changing the hero.
+
+## Operational ownership
+
+Use [the runbook](RUNBOOK.md) for configuration, authorised deployment, registration, troubleshooting and cleanup. This guide owns development and local verification. Blank guardrail identifiers in agent/config.example.yaml are placeholders: model invocation fails closed until both configured values are supplied, except for the explicit local-development opt-out. A passing healthcheck does not prove guardrail or model readiness.

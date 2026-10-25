@@ -21,14 +21,15 @@ These records explain the selected methods, alternatives and consequences. Accep
 
 | [0010](0010-git-provider-cli.md) | gh bootstrap, glab GitLab PoC, native Git transport | Accepted direction; adapters pending |
 
-| [0011](0011-reproduce-before-extracting.md) | Pinned reproduction, Floci contracts, incremental extraction before Kiro | Executing; mocked acceptance pending |
+| [0011](0011-reproduce-before-extracting.md) | Pinned reproduction, Floci contracts, incremental extraction before Kiro | G5 baseline merged; later candidate acceptance separately recorded |
 
 | [0012](0012-authenticated-import-runner.md) | Trusted runner imports upstream history and preserves a local bundle | Executed; original source verified |
 
-| [0013](0013-mocked-reproduction.md) | Unit mocks, offline synthesis and pinned Floci; no live AWS tests | Accepted; combined acceptance pending |
+| [0013](0013-mocked-reproduction.md) | Unit mocks, offline synthesis and pinned Floci; no live AWS tests | Accepted; mocked baseline merged, no live verification |
 
-| [0014](0014-job-result-recovery.md) | Bounded result checkpoints and conditional turn ownership | Implemented; mocked acceptance under review |
+| [0014](0014-job-result-recovery.md) | Bounded result checkpoints and conditional turn ownership | Implemented; merged mocked baseline evidence retained |
 
 | [0015](0015-maintained-application.md) | Installed maintained package, pure domain and injected effects | Accepted; phase R verification |
 
 - [0016: Portable documentation publication](0016-documentation-publication.md)
+- [0017: Calculator input and numeric-result bounds](0017-calculator-input-and-result-bounds.md)

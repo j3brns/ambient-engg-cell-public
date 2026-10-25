@@ -1,6 +1,6 @@
 # Ambient ingestion and refactoring plan
 
-Status: G5 accepted in merged PR #5; phase R architectural refactor active. Owner: integration coordinator. Updated: 25 October 2026.
+Status: G5 accepted in merged PR #5; phase R implementation merged in PR #6; strict rule-audit remediation active. Whole-repository sign-off remains withheld pending current closure evidence. Owner: integration coordinator. Updated: 25 October 2026.
 
 ## Outcome and scope
 
@@ -126,3 +126,7 @@ Refactor the accepted baseline into the [maintained layout](DESIGN.md#maintained
 Go/no-go is explicit: R0 authorises structural work only after its source and boundary review. R1/R2 may integrate only when their contract and negative checks pass. R3/R4 authorise closure review only after the combined candidate passes all required packaging, dependency, source-scanning and baseline checks. R5 accepts phase R only with fresh independent reproduction and exact-candidate CI; missing, skipped, stale or failing required checks leave phase R incomplete. A known scanner finding requires inspectable disposition, not a suppressed or fabricated clean result. New candidate changes invalidate affected evidence and require fresh combined acceptance.
 
 Use the existing work-package receipts and evidence retention rules; no new runtime scheduler is introduced. Record environment, commands, candidate SHA and limitations. Preserve historical G5 evidence separately. G6 and Kiro remain outside phase R.
+
+## Current resumption point — 25 October 2026
+
+The source ingestion and maintained refactor are merged. Use the single [implementation ledger](IMPLEMENTATION_PLAN.md) for present work state, audit remediation, verification and remaining gates. This document retains package contracts and go/no-go definitions; it does not repeat a second mutable progress list. Current local maintenance includes concrete calculator/receipt fixes, one operational runbook and consolidated knowledge. Kiro, live AWS and target GitLab validation remain separately gated.

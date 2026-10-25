@@ -10,10 +10,9 @@ aws:
     # Bedrock Guardrail applied to every model invocation. Get these
     # values from the `AgentGuardrailId` / `AgentGuardrailVersion`
     # CloudFormation outputs of the multi-agent stack (or your own
-    # guardrail if you're not using the CDK-managed one). If either is
-    # left blank, the agent runs WITHOUT a prompt-attack filter, which
-    # matters because uploaded-file content and signal metadata are
-    # untrusted, model-facing input.
+    # guardrail if you're not using the CDK-managed one). Both values
+    # are required for model invocation; missing values fail closed.
+    # Only explicit local-development opt-out permits an unguarded run.
     guardrail_id: ""
     guardrail_version: ""
 

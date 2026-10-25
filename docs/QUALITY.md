@@ -32,3 +32,11 @@ No live AWS calls or Kiro execution are authorised in this phase. The SDK import
 ## Published documentation checks
 
 `make docs-site` validates the generated publication inventory and essential page/assets after a locked clean Zensical build. Publication uses an explicit canonical-document selection, excluding handovers and raw sessions. Browser review separately checks readable layout, local navigation, the cinematic carousel, pause, reduced-motion static rendering and media failure fallback. Static output checks cannot prove visual quality, accessibility completeness or a provider deployment; retain those limitations with the candidate evidence.
+
+## UBS-driven input and diagnostic remediation
+
+The import verifier rejects missing, malformed or incorrectly shaped receipts, invalid full commit identifiers and unavailable commits with contextual nonzero diagnostics before import inventory. A missing receipt may be bootstrapped only through explicit `--write`; licence verification precedes success output and receipt creation. Real CLI/temporary-filesystem regressions exercise these failure paths and the original historical import check remains required.
+
+Calculator acceptance includes explicit input/AST budgets, finite and bounded numeric results, and bounded response formatting under ADR0017. Tests must demonstrate rejected oversized inputs before evaluator invocation, preserve documented maths and small compound results, reject nonfinite complex components and bound error diagnostics, and reproduce formatting/amplification failures with cheap inputs. This does not establish a general CPU/memory sandbox. Any changed Python input requires a fresh UBS inventory and finding-delta review; old dispositions alone cannot accept new bytes.
+
+The operations runbook is published from its canonical docs/RUNBOOK.md owner. Site staging derives the logo from docs/img/logo.svg; no second authored logo copy is maintained. Site inventory and local-link checks must pass after either mapping changes.

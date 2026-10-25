@@ -211,6 +211,71 @@
       "to": "https://github.com/aws-samples/sample-amazon-bedrock-agentcore-coding-agents"
     },
     {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "link",
+      "to": "architecture/engineering"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "link",
+      "to": "blueprints/aws-coding-hosting"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "https://aws.amazon.com/blogs/aws/announcing-aws-lambda-web-functions-for-fast-consistent-web-app-performance-anywhere/"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "https://aws.amazon.com/blogs/compute/running-self-hosted-ai-agent-sandboxes-with-aws-lambda-microvms/"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-best-practices.html"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances.html"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "https://docs.aws.amazon.com/lambda/latest/dg/microvms-launching.html"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "https://docs.aws.amazon.com/lambda/latest/dg/microvms-networking.html"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "https://docs.aws.amazon.com/lambda/latest/dg/tenant-isolation-invoke.html"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "https://docs.aws.amazon.com/lambda/latest/dg/tenant-isolation.html"
+    },
+    {
+      "from": "blueprints/aws-lambda-execution-options",
+      "kind": "source",
+      "to": "urn:ambient-cell:private-source:Pasted-markdown-2026-10-25"
+    },
+    {
       "from": "concepts/curation",
       "kind": "link",
       "to": "context/current"
@@ -258,6 +323,11 @@
     {
       "from": "context/current",
       "kind": "link",
+      "to": "blueprints/aws-lambda-execution-options"
+    },
+    {
+      "from": "context/current",
+      "kind": "link",
       "to": "concepts/curation"
     },
     {
@@ -269,6 +339,11 @@
       "from": "context/current",
       "kind": "source",
       "to": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0010-git-provider-cli.md"
+    },
+    {
+      "from": "context/current",
+      "kind": "source",
+      "to": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0017-calculator-input-and-result-bounds.md"
     },
     {
       "from": "context/current",
@@ -632,6 +707,14 @@
       "type": "Reference Blueprint"
     },
     {
+      "id": "blueprints/aws-lambda-execution-options",
+      "path": "blueprints/aws-lambda-execution-options.md",
+      "sha256": "2dd41cbfd95766ccb58605b7bb84c1a1bb8ccaade385149bc989b3cabeb4b011",
+      "status": "draft",
+      "title": "Lambda execution options and the ambient cell",
+      "type": "Reference Blueprint"
+    },
+    {
       "id": "concepts/curation",
       "path": "concepts/curation.md",
       "sha256": "3b4602805bd22022f15290df6ddc8498d7e6a34f9f1804ae0a18954d93b3fcd3",
@@ -650,9 +733,9 @@
     {
       "id": "context/current",
       "path": "context/current.md",
-      "sha256": "a43b88905098359d239fc949218c0f0442f0e8157c224fbce0bed2dd7fbfe630",
+      "sha256": "c0b0fb7a35a2b6dbf1a68b916ff46dfdd68b22472cede45855eb8fc0bfc79727",
       "status": "draft",
-      "title": "Working context during maintained architecture refactor",
+      "title": "Working context after maintained architecture merge",
       "type": "Context"
     },
     {
@@ -664,11 +747,51 @@
       "type": "Decision history"
     },
     {
+      "id": "https://aws.amazon.com/blogs/aws/announcing-aws-lambda-web-functions-for-fast-consistent-web-app-performance-anywhere/",
+      "type": "External source"
+    },
+    {
+      "id": "https://aws.amazon.com/blogs/compute/running-self-hosted-ai-agent-sandboxes-with-aws-lambda-microvms/",
+      "type": "External source"
+    },
+    {
       "id": "https://aws.amazon.com/blogs/machine-learning/building-ambient-agents-with-amazon-bedrock-agentcore-from-event-driven-signals-to-human-in-the-loop-workflows/",
       "type": "External source"
     },
     {
       "id": "https://aws.amazon.com/blogs/machine-learning/its-safe-to-close-your-laptop-now-hosting-coding-agents-on-amazon-bedrock-agentcore/",
+      "type": "External source"
+    },
+    {
+      "id": "https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html",
+      "type": "External source"
+    },
+    {
+      "id": "https://docs.aws.amazon.com/lambda/latest/dg/gettingstarted-limits.html",
+      "type": "External source"
+    },
+    {
+      "id": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances-best-practices.html",
+      "type": "External source"
+    },
+    {
+      "id": "https://docs.aws.amazon.com/lambda/latest/dg/lambda-managed-instances.html",
+      "type": "External source"
+    },
+    {
+      "id": "https://docs.aws.amazon.com/lambda/latest/dg/microvms-launching.html",
+      "type": "External source"
+    },
+    {
+      "id": "https://docs.aws.amazon.com/lambda/latest/dg/microvms-networking.html",
+      "type": "External source"
+    },
+    {
+      "id": "https://docs.aws.amazon.com/lambda/latest/dg/tenant-isolation-invoke.html",
+      "type": "External source"
+    },
+    {
+      "id": "https://docs.aws.amazon.com/lambda/latest/dg/tenant-isolation.html",
       "type": "External source"
     },
     {
@@ -697,6 +820,10 @@
     },
     {
       "id": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0010-git-provider-cli.md",
+      "type": "External source"
+    },
+    {
+      "id": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0017-calculator-input-and-result-bounds.md",
       "type": "External source"
     },
     {
@@ -814,6 +941,10 @@
     {
       "id": "urn:ambient-cell:private-source:03-Agentcore-hosting-Coding-agents.txt",
       "type": "External source"
+    },
+    {
+      "id": "urn:ambient-cell:private-source:Pasted-markdown-2026-10-25",
+      "type": "External source"
     }
   ],
   "okf_version": "0.2",
@@ -826,12 +957,13 @@
     "blueprints/aws-ambient.md": "0c26b337f601b7c9c5825bd4d7701163b1aa2f9118692d057bf7ce80afb88136",
     "blueprints/aws-assisted-sdlc.md": "4eb774f73b216c2a019b0808873658aba41d061788b4697d30c5f7f9316c2ca7",
     "blueprints/aws-coding-hosting.md": "c450a1cb9135668937d5f32888ba97e9f0421792974a1565301d9f203cb1fdd3",
+    "blueprints/aws-lambda-execution-options.md": "2dd41cbfd95766ccb58605b7bb84c1a1bb8ccaade385149bc989b3cabeb4b011",
     "concepts/curation.md": "3b4602805bd22022f15290df6ddc8498d7e6a34f9f1804ae0a18954d93b3fcd3",
     "concepts/evidence-learning.md": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
-    "context/current.md": "a43b88905098359d239fc949218c0f0442f0e8157c224fbce0bed2dd7fbfe630",
+    "context/current.md": "c0b0fb7a35a2b6dbf1a68b916ff46dfdd68b22472cede45855eb8fc0bfc79727",
     "decisions/evolution.md": "253acab30e9eee55fe1ffd90f40599d34016f9e3bcf5257001ffea02b9a57a4b",
-    "index.md": "461bb12d04e9fbebe59b80689cf188c12d4272ae3126f3519d78bba9f042a456",
-    "log.md": "4482918b28dbad58c5091db702adc9c6a4ef0b0a8cb82858519013f13a67f06f",
+    "index.md": "106e1ed5ba05b3f26819b309328c634b45b53f5599ee8ad6d897abb340834e55",
+    "log.md": "899c57cc57f72c475d77edf0755d522e5824eb1890d13eec75fbd631f23b9c68",
     "project/overview.md": "bc8c62e29f16c670827e2d0e74b444c6b02d26e15a7bd5991c5746bc8e7ebbc7",
     "project/requirements.md": "365f65135c99c10ab8367105afb614a3cdc928231a25d442859b4d666e0a1803",
     "sources/ambient-article.md": "cc255485c696915c180a50a1d19cf32978ee3c9943f7e665e2e48cdd9509e034",

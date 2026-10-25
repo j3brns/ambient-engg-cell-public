@@ -1,6 +1,6 @@
 # Rule compliance audit — 25 October 2026
 
-## Decision: full sign-off withheld
+## Original decision: full sign-off withheld
 
 Audited main commit `70a21a1` (merge of PR #7), in a separate worktree on `audit/refactor-rule-signoff`. This review applies to the inspected repository and observed checks, not every historical agent action or deployed behaviour. No runtime code was changed for this audit.
 
@@ -32,3 +32,11 @@ Frontend browser contracts, Floci and container smoke were not freshly rerun in 
 Retained local logs: `/tmp/ambient-rule-audit-check-full.log` and `/tmp/ambient-rule-audit-runtime.log`; current scanner outputs are under ignored `dist/quality/`. These are local working evidence, not durable remote artefacts. The checked-in audit receipt records their digests.
 
 **Signed assessment:** maintained-package structure and the observed automated gates pass; whole-repository rule compliance is **not approved** until the three findings above close against a fixed candidate. This is an agent audit, not an independent security certification or human merge approval.
+
+
+## Remediation follow-up
+
+The original decision above is preserved for audited main `70a21a1`. Remediation proceeds through the current implementation ledger and existing reviews, with historical receipts unchanged. Current acceptance must be assessed on the combined remediation candidate; it is not inferred from PR merge or from the original checks.
+
+
+Current follow-up: status/context reconciliation and UBS source/finding reconciliation are complete at local review level; concrete calculator and receipt defects have regression-tested fixes. [The maintained review](maintained-refactor.md#current-maintenance-integration--25-october-2026) records integrated results. Visual acceptance of the changed expansion remains open; exact-head CI and human acceptance remain separate. The original audit receipt and decision above are not rewritten as a clean or deployment certification.

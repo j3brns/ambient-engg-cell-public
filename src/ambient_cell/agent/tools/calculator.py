@@ -4,10 +4,91 @@
 Calculator tool - A simple example tool for mathematical operations
 """
 
+import ast
 import math
+from itertools import chain
 from typing import Union
 
-from simpleeval import EvalWithCompoundTypes, safe_power
+from simpleeval import EvalWithCompoundTypes, FunctionNotDefined, NameNotDefined, safe_power
+
+MAX_EXPRESSION_LENGTH = 4096
+MAX_EXPRESSION_NODES = 512
+MAX_EXPRESSION_DEPTH = 64
+MAX_INTEGER_BITS = 4096
+MAX_RESULT_VALUES = 1024
+MAX_RESULT_CHARACTERS = 4096
+
+
+def _parse_expression(expression: str) -> ast.expr:
+    """Bound source and tree complexity before running the arithmetic interpreter."""
+    if len(expression) > MAX_EXPRESSION_LENGTH:
+        raise ValueError(f"Expression exceeds {MAX_EXPRESSION_LENGTH} characters")
+    tree = ast.parse(expression.strip(), mode="eval")
+    pending = [(tree, 1)]
+    count = 0
+    while pending:
+        node, depth = pending.pop()
+        count += 1
+        if count > MAX_EXPRESSION_NODES:
+            raise ValueError(f"Expression exceeds {MAX_EXPRESSION_NODES} nodes")
+        if depth > MAX_EXPRESSION_DEPTH:
+            raise ValueError(f"Expression exceeds {MAX_EXPRESSION_DEPTH} levels")
+        pending.extend((child, depth + 1) for child in ast.iter_child_nodes(node))
+    return tree.body
+
+
+def _check_numeric_result(result: object) -> None:
+    if isinstance(result, float) and not math.isfinite(result):
+        raise ValueError("Result must be a finite number")
+    if isinstance(result, complex) and not (
+        math.isfinite(result.real) and math.isfinite(result.imag)
+    ):
+        raise ValueError("Result must be a finite number")
+    if isinstance(result, int) and result.bit_length() > MAX_INTEGER_BITS:
+        raise ValueError(f"Integer result exceeds {MAX_INTEGER_BITS} bits")
+
+
+def _check_result_format_budget(result: object) -> None:
+    """Visit repeated values each time they would appear in the formatted result."""
+    pending = [iter((result,))]
+    visited = 0
+    scalar_characters = 0
+    while pending:
+        try:
+            value = next(pending[-1])
+        except StopIteration:
+            pending.pop()
+            continue
+        visited += 1
+        if visited > MAX_RESULT_VALUES:
+            raise ValueError(f"Result exceeds {MAX_RESULT_VALUES} values")
+        _check_numeric_result(value)
+        if isinstance(value, (dict, list, tuple, set)):
+            if len(value) > MAX_RESULT_VALUES:
+                raise ValueError(f"Result exceeds {MAX_RESULT_VALUES} values")
+            children = (
+                chain.from_iterable(value.items()) if isinstance(value, dict) else iter(value)
+            )
+            pending.append(children)
+        else:
+            if isinstance(value, (str, bytes)) and len(value) > MAX_RESULT_CHARACTERS:
+                raise ValueError(f"Result exceeds {MAX_RESULT_CHARACTERS} characters")
+            scalar_characters += len(repr(value))
+            if scalar_characters > MAX_RESULT_CHARACTERS:
+                raise ValueError(f"Result exceeds {MAX_RESULT_CHARACTERS} characters")
+
+
+def _error_response(detail: object) -> str:
+    """Keep failure diagnostics printable and inside the same tool response budget."""
+    try:
+        message = str(detail)
+    except (ValueError, OverflowError):
+        message = "Result cannot be represented within calculator limits"
+    message = " ".join("".join(c if c.isprintable() else " " for c in message).split())
+    budget = MAX_RESULT_CHARACTERS - len("Error: ")
+    if len(message) > budget:
+        message = message[: budget - 3] + "..."
+    return f"Error: {message}"
 
 
 def calculate(expression: str) -> Union[float, str]:
@@ -31,6 +112,7 @@ def calculate(expression: str) -> Union[float, str]:
         4.0
     """
     try:
+        parsed = _parse_expression(expression)
         expression = expression.strip()
 
         s = EvalWithCompoundTypes(
@@ -56,7 +138,9 @@ def calculate(expression: str) -> Union[float, str]:
             },
         )
 
-        result = s.eval(expression)
+        result = s.eval(expression, previously_parsed=parsed)
+
+        _check_numeric_result(result)
 
         if isinstance(result, (int, float)):
             if abs(result) < 1e-10:
@@ -68,11 +152,11 @@ def calculate(expression: str) -> Union[float, str]:
     except ZeroDivisionError:
         return "Error: Division by zero"
     except SyntaxError:
-        return f"Error: Invalid mathematical expression: '{expression}'"
-    except NameError as e:
-        return f"Error: Unknown function or variable: {str(e)}"
+        return _error_response("Invalid mathematical expression")
+    except (NameError, NameNotDefined, FunctionNotDefined):
+        return _error_response("Unknown function or variable")
     except Exception as e:
-        return f"Error: {str(e)}"
+        return _error_response(e)
 
 
 def create_calculator_tool_func():
@@ -109,8 +193,15 @@ def create_calculator_tool_func():
         result = calculate(expression)
 
         if isinstance(result, str) and result.startswith("Error"):
-            return result
+            return _error_response(result.removeprefix("Error:").strip())
 
-        return f"Result: {result}"
+        try:
+            _check_result_format_budget(result)
+            formatted = f"Result: {result}"
+            if len(formatted) > MAX_RESULT_CHARACTERS:
+                raise ValueError(f"Result exceeds {MAX_RESULT_CHARACTERS} characters")
+            return formatted
+        except (ValueError, OverflowError) as exc:
+            return _error_response(exc)
 
     return calculator_wrapper

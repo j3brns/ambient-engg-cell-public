@@ -13,3 +13,15 @@ Limits: local document checks only. No live services invoked, no deployed archit
 ## Opening diagram wrap · 25 October 2026
 
 The opening narrative now wraps around the existing logical-flow SVG on desktop. Below 1100px the text and diagram stack, with the diagram following the introduction. Print uses a full-width diagram. This is a layout-only correction: all reader-facing text tokens and SVG markup were compared with the main baseline and retained unchanged. Documentation and knowledge validation passed. No application code or runtime contract changed; browser rendering of this candidate remains to be verified.
+
+## VIS01 — opening-diagram readability follow-up
+
+25 October 2026. Base: `2a5b9c6` (contains merged-main70a21a1). Candidate HTML SHA-256: `e1e70d0525dbeea6d60bdf4daa69b9927cd8f1e78cce0394f3434c19731de25a`.
+
+Read-only cloud-browser inspection of the published wrap at a 1363×936 CSS viewport showed the intended adjacent prose and diagram without page-level horizontal overflow. The actual diagram measured648px wide against a1120-unit viewBox. Its smallest12-unit labels therefore rendered at approximately6.94px; this is an overview, not a readable detailed view. The complete opening text remains present. These observations apply to the published base, not the changed candidate below.
+
+The candidate adds an accessible **Expand diagram / Restore text wrap** button, preserving the wrapped overview and every original SVG element. Expanding uses the available content width. The detailed SVG has a1000px minimum width inside a keyboard-focusable, labelled scrolling region, so compact screens can scroll the diagram without widening the page. Print rules remove the control and the minimum width. Original narrative and SVG markup are retained; no application execution behaviour changes.
+
+Verification performed: unchanged SVG markup comparison, JavaScript syntax check, documentation guard and staged knowledge validation. This is structural verification only. No rendered-candidate, compact-width interaction or print acceptance is claimed.
+
+Browser limitation: the connected extension was unavailable in the originating context. The supported cloud fallback could inspect the live published page, but could not connect to the isolated localhost preview. Browser zoom key commands did not change the observed CSS viewport. A proposed exact-source data-document preview was explicitly rejected by the browser URL security policy, which allows only HTTP/HTTPS and prohibits indirect workarounds; no bypass was attempted. A normal authorised HTTP preview of this candidate is required before closing VIS01. Do not substitute the earlier published-page screenshot for changed-candidate evidence.

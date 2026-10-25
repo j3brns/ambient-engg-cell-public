@@ -313,3 +313,7 @@ Use native Git for clone, fetch, branch, commit and push. The pre-PoC GitHub del
 ## Baseline reproduction and extraction
 
 [ADR 0011](adr/0011-reproduce-before-extracting.md) selects pinned baseline reproduction, Floci integration contracts and incremental extraction before Kiro as a separate feature. [The execution plan](AMBIENT_INGESTION_PLAN.md) owns engineering packages and go/no-go gates; these do not implement the application scheduler.
+
+## Baseline calculator input and result policy
+
+The retained baseline agent calculator applies explicit expression and numeric-result budgets, independently of any later Kiro integration. [ADR0017](adr/0017-calculator-input-and-result-bounds.md) owns the limits, compatibility consequences and verification boundary. Invalid or excessive expressions and unrepresentable/nonfinite results return tool errors. Both real and imaginary components must be finite, including within compound results. All successful and error tool responses are capped at4096 characters; diagnostics are sanitised and avoid echoing invalid expressions. These application checks do not establish a general process-resource sandbox.
