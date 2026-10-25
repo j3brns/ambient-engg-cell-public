@@ -22,6 +22,126 @@ These local inputs are ignored by Git. Keep credentials out of committed files. 
 
 ## Deploy infrastructure and frontend
 
+### Personal sandbox rehearsal — review draft
+
+Prepared 25 October 2026 for account `619827396949`, region `us-east-1`, profile `ambient-sandbox`, repository `j3brns/ambient-engg-cell-public` and GitHub environment `ambient-sandbox`. This is a review proposal, not permission to provision or change IAM. The owner reports a successful GitHub STS identity probe. That proves federation to `ambient-github-deploy`, not deployment rights. Recheck the merged Node.js 24 action through a fresh manual run.
+
+**First run:** deploy the frontend and platform infrastructure, exercise authentication and harmless authenticated API operations, then destroy both application stacks the same day. Reserve US$5 from the US$25 monthly budget. Aim for a two-hour test window, allowing additional time for CloudFront creation/deletion and recovery. The US$1–2 infrastructure-only figure is an unmeasured planning estimate, before tax and without relying on credits; US$5 is a working allowance, not an enforced cap. Check all account regions and retained resources afterwards. GitHub Actions minutes for this private repository are billed separately from AWS and are outside this allowance.
+
+Do not deploy/register an AgentCore runtime, invoke a model or guardrail, enable schedules/signals, upload user documents, enable WAF, add a custom domain, or create paid capacity commitments in this rehearsal. The CDK still creates a Bedrock guardrail and the one-minute scheduler rule; creating the configuration is different from invoking it. The scheduler will run while the stack exists, so verify the job registry is empty. Cognito uses the Plus tier, not a cost-free assumption. Existing security controls, including required TOTP, remain enabled.
+
+Proposed local configuration (replace the email placeholder before synthesis; never commit the populated input):
+
+```yaml
+stack_name: amb-sandbox
+cloudfront_cache_disable: true
+enable_waf: false
+monitoring:
+  alert_email: YOUR_VERIFIED_EMAIL
+  enable_cloudwatch_alerts: true
+cognito:
+  users:
+    - YOUR_VERIFIED_EMAIL
+```
+
+#### Proposed deployment role
+
+Identity inventory verified against the maintained CDK and fresh offline synthesis on 25 October 2026: all13 infrastructure tests passed in4.24s. The infrastructure and infrastructure-test blob hashes matched the reviewed main revision. The one-user fixture synthesizes9 base resources and196 platform resources: zero IAM users, one Cognito user, one Cognito authenticated IAM role, and13 platform IAM roles (nine application Lambda roles, three Lambda helper roles for S3 cleanup/log retention/site deployment, and one API Gateway logging role). Counts describe that fixture, not a deployed sandbox. Its frontend is a minimal local fixture; deployment still requires the real locked frontend build.
+
+| Access need | Created by | Operator action |
+| --- | --- | --- |
+| Your AWS console/CLI administration | Existing Identity Center ambient-admin assignment, outside application CDK | Reuse it; create no IAM user or access key |
+| Application login | CDK Cognito user pool and one user per infrastructure/config.yml cognito.users email | Supply your real controlled email, complete invitation/password change and required TOTP after deployment; self-registration is disabled |
+| Browser AWS identity | CDK Cognito identity pool and its authenticated IAM role | Created/attached automatically; unauthenticated identities disabled. The role trust is limited to this identity pool and authenticated sessions; no data-access grants are attached to this role by the inspected code |
+| Backend and helper execution | CDK Lambda roles and API Gateway CloudWatch role | Created automatically by CloudFormation; do not manually pre-create them |
+| GitHub deployment | Existing OIDC provider/ambient-github-deploy plus separately bootstrapped CDK roles | Review the proposal below; application CDK does not create them |
+| Hosted agent execution | Separate reviewed AgentCore deployment, outside platform CDK | Defer until a later authorised agent test; no runtime role is needed for the first infrastructure-only rehearsal |
+
+Application API methods use Cognito authorisation; the CDK does not provision application admin/viewer/operator groups or a role hierarchy. An application user is not an IAM administrator. Do not represent authentication, the authenticated IAM role, or a successful synthesis as proof of tenant isolation or business-level RBAC. Confirm the SNS subscription separately if you want alert emails; receiving a Cognito invitation does not confirm SNS.
+
+The baseline task-execution role includes Bedrock model/agent invocation grants, and task/chat execution roles can invoke account/region-scoped AgentCore runtimes. An empty registry is a test setup, not an IAM prohibition. The no-model/no-runtime rehearsal therefore needs a reviewed application-role permissions boundary or equivalent enforcement before deployment. The execution-policy review below must retain this blocking condition; a boundary attached only to the CloudFormation execution role does not automatically bound the service roles it creates.
+
+Keep the existing OIDC trust unchanged: audience `sts.amazonaws.com`, exact subject `repo:j3brns@145933556/ambient-engg-cell-public@1432605582:environment:ambient-sandbox`, with no wildcard subjects. The GitHub environment must allow main only, and the workflow must retain its main-only condition. Set short credential sessions (900 seconds for this rehearsal); leave the role maximum at 3600 seconds. No static AWS keys are required.
+
+Proposed inline policy for `ambient-github-deploy`, named `AmbientSandboxCdkAccess` below. **Review only; do not attach yet.** It assumes the standard modern bootstrap qualifier `hnb659fds`. Inventory the account's existing bootstrap first; confirm the role ARNs, policies and trust before attachment. If another bootstrap owns those names, stop rather than changing it. No image-publishing or lookup role is granted because this platform uses file assets and no account lookups are required by the inspected source.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AssumeSandboxCdkRoles",
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": [
+        "arn:aws:iam::619827396949:role/cdk-hnb659fds-deploy-role-619827396949-us-east-1",
+        "arn:aws:iam::619827396949:role/cdk-hnb659fds-file-publishing-role-619827396949-us-east-1"
+      ]
+    },
+    {
+      "Sid": "ReadRehearsalStackStatus",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:DescribeStacks",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:ListStackResources"
+      ],
+      "Resource": [
+        "arn:aws:cloudformation:us-east-1:619827396949:stack/amb-sandbox/*",
+        "arn:aws:cloudformation:us-east-1:619827396949:stack/amb-sandbox-MultiAgent/*",
+        "arn:aws:cloudformation:us-east-1:619827396949:stack/CDKToolkit/*"
+      ]
+    },
+    {
+      "Sid": "ReadBootstrapVersion",
+      "Effect": "Allow",
+      "Action": "ssm:GetParameter",
+      "Resource": "arn:aws:ssm:us-east-1:619827396949:parameter/cdk-bootstrap/hnb659fds/version"
+    }
+  ]
+}
+```
+
+This policy delegates substantial authority through the CDK deploy role; its short resource list does not make effective permissions read-only or least privilege. The bootstrap deployment role can pass its CloudFormation execution role. The latter determines which resources can be created, changed or destroyed. The default bootstrap attaches AdministratorAccess to it: **do not use an unreviewed default bootstrap**. A deny on the initial GitHub role does not automatically follow a subsequent assumed-role session.
+
+| Identity | Intended authority | Review gate |
+| --- | --- | --- |
+| Human `ambient-admin` | One-time policy/bootstrap setup, read-only verification and supervised cleanup through temporary SSO credentials | Confirm account/region; review every proposed IAM/bootstrap change; retain recovery access |
+| `ambient-github-deploy` | Exact OIDC environment; assume the two named bootstrap roles; read listed stack status/version | Review JSON above and environment protection; no IAM administration or runtime deployment grants directly attached |
+| CDK file-publishing role | Publish content-addressed file assets to this bootstrap bucket | Inspect generated bootstrap policy, encryption and trust; no cross-account trust |
+| CDK deployment role | Submit reviewed CloudFormation changes and pass only its execution role | Review generated policy and restrict target application stacks where supported; use file assets, not image publishing |
+| CloudFormation execution role | Provision/delete the resources in the reviewed templates | Final custom execution policy and a boundary for application roles must be reviewed before bootstrap; no AdministratorAccess shortcut |
+| Application service roles | Only synthesized Lambda/API/logging/data permissions | Inspect every inline/managed policy and PassRole path; no changes to the OIDC, human or bootstrap identities |
+
+The execution-policy review must cover S3, Lambda (including CDK custom resources), DynamoDB, SQS, EventBridge, SNS, API Gateway, CloudFront, Cognito user/identity pools, CloudWatch Logs, SSM parameters and Bedrock guardrail creation/deletion. IAM role/policy lifecycle and PassRole are needed for application service roles. Scope resource ARNs where supported; document the global/list/create actions that require `Resource: "*"`. CloudFront and IAM are global, so a blanket us-east-1 condition is not sufficient. Prevent application roles from acquiring broader IAM administration or model/runtime invocation authority through their inline policies; review the synthesized permissions and boundary together. The custom execution policy/boundary is deliberately not supplied as an untested attach-ready wildcard policy. Its final action/resource list and policy validation are a blocking preparation step, not a reason to try AdministratorAccess after AccessDenied.
+
+AWS references: [bootstrap roles and naming](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-env.html), [CDK security and delegated execution permissions](https://docs.aws.amazon.com/cdk/v2/guide/best-practices-security.html), [execution-policy selection](https://docs.aws.amazon.com/cdk/v2/guide/ref-cli-cmd-bootstrap.html), and [permissions boundaries](https://docs.aws.amazon.com/cdk/v2/guide/customize-permissions-boundaries.html).
+
+#### Test sequence and evidence
+
+Record the exact merged source commit, workflow run, operator, UTC start/stop times and stack/resource identifiers in the rehearsal result on the delivery PR. Keep tokens, passwords, MFA seeds and documents out of logs. Template/asset digests bind the reviewed deployment to its source; a generic green CI badge is insufficient.
+
+| Step | Test/action | Pass condition and evidence |
+| --- | --- | --- |
+| 1. Preflight | Confirm STS account/role and region, budget alerts, fresh Node.js 24 identity probe; inventory existing CDKToolkit and application resources | Expected account and main revision; no resource-name collision or unrelated bootstrap adoption |
+| 2. Offline build | Locked frontend build and installed infrastructure checks; pin and record a compatible CDK CLI version rather than npx latest | Existing quality/runtime/frontend gates pass; CLI identity/version recorded |
+| 3. Synthesis and policy review | Use local config above; synthesize both stacks without live lookups; list resources, IAM grants, deletion policies and assets | No unexpected billable capacity, public data bucket, broad trust, model invocation grant change or unrelated resource. Review custom-resource roles and destructive deletion policies |
+| 4. Bootstrap preparation | Review the exact generated bootstrap template, custom execution policy/boundary, trust and cost footprint | Operator approves the concrete IAM changes; GitHub cannot bootstrap or edit its own trust. No bootstrap occurs under this draft |
+| 5. Change review | Produce and review diff/change set for amb-sandbox and amb-sandbox-MultiAgent; preserve templates and asset hashes | Only expected new resources. No replacement/deletion of an existing application. Normal stabilisation/rollback remains enabled |
+| 6. Deploy | Explicitly authorised manual main workflow, pinned revision; base stack before dependent platform stack | Both stacks reach CREATE_COMPLETE/UPDATE_COMPLETE; capture outputs/events. Failure triggers investigation and cleanup, not broader grants |
+| 7. Frontend/authentication | Open output URL; sign in with one test user, enrol required TOTP, sign out and retry a protected request | Correct frontend revision and HTTPS; successful authenticated session; unauthenticated API returns 401/403 and no data |
+| 8. Harmless API checks | Read empty Agents/Jobs/Chats lists; refresh UI and inspect API/config routing and Lambda errors | Expected empty responses, no model/runtime invocation, no jobs/signals/schedules created; preserve redacted status/errors |
+| 9. Destroy | Capture inventory, then delete amb-sandbox-MultiAgent before amb-sandbox under explicit cleanup approval | Both application stacks deleted; investigate DELETE_FAILED with exact resource IDs. Do not blindly empty unrelated buckets or retry uncertain effects |
+| 10. Residual/cost check | Inspect logs, S3 versions/assets/access logs, ECR, SNS, rules, queues, Cognito, guardrails and any failed/retained resources; review billing after 24–48 hours | No unexplained active resource or timer; inventory retained bootstrap/IAM resources and expected ongoing storage; actual spend reported after billing catches up |
+
+Steps 1–5 are preparation gates; no deployment starts until their unresolved items have concrete evidence and the owner approves provisioning. Deploy and destroy are separate manual actions. A timed reminder is not an automatic teardown guarantee. If cleanup fails, continue resource-specific diagnosis with the owner rather than claiming success because the workflow ended.
+
+The bootstrap and OIDC resources can remain for later tests, but must be explicitly listed as retained: CDK bootstrap S3 assets/ECR storage may continue to cost money. Do not delete CDKToolkit if another stack depends on it. For a final full teardown, inventory its consumers, empty/version-clean only its identified disposable storage and remove it under separate approval; keep the human SSO access needed for recovery. The identity provider and IAM role alone have no resource-usage cost.
+
+Stop before deployment for a wrong account/region, unexpected template resources, unresolved IAM escalation, missing cost inputs or failed required checks. Stop test traffic at the two-hour review point, unexpected jobs, model/runtime activity, rapid log growth or visible spend approaching the US$5 allowance. Billing is delayed and these are operating limits, not a hard financial cap. The operator decides safe cleanup if a resource is still provisioning.
+
+Acceptance is successful deployment, observed auth/API checks, completed deletion and documented residuals/costs. It does not establish AgentCore hosting, tool execution, model quality, tenant isolation, Kiro, durable job delivery or production readiness. Those need separate scenarios and budgets.
+
 This section prepares live-changing commands; it is not evidence they have been executed successfully.
 
 Build the locked frontend and install the infrastructure extra from the repository root:
