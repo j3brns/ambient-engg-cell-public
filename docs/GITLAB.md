@@ -28,6 +28,8 @@ Merged-result and merge-train pipelines explicitly fail until their synthetic-co
 
 ## Verification boundary
 
+The personal AWS sandbox identity probe is a GitHub-only manual commissioning step, not a common quality gate. It uses GitHub OIDC and the ambient-sandbox environment; no equivalent GitLab trust or live identity test is configured. Common mocked checks remain credential-free. GitHub Pages tar packaging uses a directly pinned artifact uploader to satisfy full-SHA enforcement; GitLab retains its native site artifact and Pages publication path.
+
 Local unit tests exercise the underlying quality tools. YAML parsing is not GitLab schema validation and no GitLab CI run is claimed. The target instance, runner permissions, network, approved registries and protected settings require the activation rehearsal above.
 
 References: [GitLab MR pipelines](https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/), [workflow rules](https://docs.gitlab.com/ci/yaml/workflow/), [coding standards](CODING_STANDARDS.md).
