@@ -98,7 +98,11 @@ def test_identity_is_only_resolved_for_eligible_permission_work(case):
         item["configuration"] = {}
     else:
         service.processor_function_name = None
-    service.create_s3_trigger(item)
+    if case == "not-s3":
+        service.create_s3_trigger(item)
+    else:
+        with pytest.raises((ValueError, RuntimeError)):
+            service.create_s3_trigger(item)
     provider.assert_not_called()
     client.add_permission.assert_not_called()
 
@@ -183,6 +187,6 @@ def test_account_identity_failure_reaches_existing_http_error_boundary():
         },
         None,
     )
-    assert response["statusCode"] == 500
+    assert response["statusCode"] == 503
     provider.assert_called_once_with()
     client.add_permission.assert_not_called()

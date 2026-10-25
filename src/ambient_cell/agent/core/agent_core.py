@@ -416,9 +416,9 @@ class Agent:
             }
 
         except Exception as exc:  # pylint: disable=broad-except
-            logger.exception(
+            logger.error(
                 "Agent execution failed",
-                extra={"error": str(exc)},
+                extra={"error_type": type(exc).__name__},
             )
             execution_state.execution_metrics.record_error(str(exc))
             return {

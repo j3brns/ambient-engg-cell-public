@@ -59,3 +59,15 @@ Assigned SR01, UBS01 and VIS01 to isolated agent worktrees with root integration
 The owner rejected proliferating review/receipt files. Pending assignment notes and calculator outcomes are consolidated into existing plan, quality and UBS records. The imported README’s useful operational material has one RUNBOOK owner; new Lambda source identity, checks and synthesis share one OKF page. DIR01 checked all tracked top-level directories: maintained runtime, deployment assets, infrastructure, frontend, test layers, documentation/presentation and knowledge have distinct current owners. The duplicate authored site logo is retired in favour of generating the site asset from docs/img/logo.svg. No other agent worktree or ignored build output is deleted.
 
 Owner correction: retire the calculator example rather than extend its evaluator isolation. Replaced it with deterministic bounded text metadata, removed dead code/dependency/tests and migrated current callers. No additional ADR or review file is created; existing ownership/design/quality records carry the change.
+
+
+## Runtime quality review —25 October 2026
+
+Hundreds of file/reference/complexity checks did not expose strict-boolean consent, signal provisioning, swallowed listing outages or aggregate item growth. Targeted counterexamples reproduced those defects. Ownership: ingress validates control types; signal/notification owners expose reconcilable failure; queue checkpoint owner fences uncertain retry; shared append guard bounds every conversation writer; CDK owns real alarms and retention/deletion policy. Evidence counts remain inventories, not production sign-off. Do not log external exception text or request bodies to compensate for missing correlation. The existing rules already require meaningful failure-boundary tests; this lesson needs owning implementation/tests and runbook changes, not another global rule file.
+
+
+## Signal/Unicode regression follow-up
+
+PR13's green tests missed configuration-only updates, deletion between notification work and activation, and valid non-ASCII boundary inputs. Targeted emulator probes reproduced all three. Fix the existing signal/append owners and add observable final-state regressions. Database activation/staging must require the existing owner, with a provisioning revision fence on activation. Content bytes and metadata bytes are separate budgets. No new global rule or report file is needed; these cases belong in the owning quality contract.
+
+Deployment review: keep provider adapters thin and reuse one smoke implementation. Distinguish runner source identity from deployed provenance and AWS workload identity from Cognito application identity. Missing sessions must remain visible incomplete acceptance. Separate role names require genuinely separate permissions and assume-role paths.

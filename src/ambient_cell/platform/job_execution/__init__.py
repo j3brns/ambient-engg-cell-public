@@ -40,6 +40,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     Routes SQS batch events to the worker path and API Gateway events
     to the enqueue path. Anything else is a misconfiguration.
     """
+    logger.append_keys(aws_request_id=getattr(context, "aws_request_id", None))
     if _is_sqs_event(event):
         from ambient_cell.platform.job_execution.wiring import build_worker
 

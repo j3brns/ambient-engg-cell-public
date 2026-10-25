@@ -35,6 +35,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     2. Invokes the job execution function for each due job
     3. Updates the next run time for recurring jobs
     """
+    logger.append_keys(aws_request_id=getattr(context, "aws_request_id", None))
 
     try:
         logger.info("Scheduler execution started")
@@ -56,9 +57,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             except Exception as e:
                 logger.error(
                     "Error processing job",
-                    extra={"job_id": job["jobId"], "error": str(e)},
+                    extra={"job_id": job["jobId"], "error_type": type(e).__name__},
                 )
-                results.append({"jobId": job["jobId"], "status": "error", "error": str(e)})
+                results.append(
+                    {"jobId": job["jobId"], "status": "error", "error_type": type(e).__name__}
+                )
 
         logger.info("Scheduler completed", extra={"processed_count": len(results)})
 
@@ -68,8 +71,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         }
 
     except Exception as e:
-        logger.exception("Scheduler execution failed", extra={"error": str(e)})
-        return {"statusCode": 500, "body": json.dumps({"error": str(e)})}
+        logger.error("Scheduler execution failed", extra={"error_type": type(e).__name__})
+        return {"statusCode": 500, "body": json.dumps({"error_type": type(e).__name__})}
 
 
 def find_due_tasks(current_time: str) -> List[Dict[str, Any]]:
@@ -167,7 +170,7 @@ def calculate_next_run(schedule: Dict[str, Any]) -> str:
     try:
         return dispatched_run(schedule, datetime.utcnow())
     except Exception as e:
-        logger.exception("Next run calculation failed", extra={"error": str(e)})
+        logger.error("Next run calculation failed", extra={"error_type": type(e).__name__})
         return None
 
 
@@ -184,7 +187,7 @@ def update_task_status(job_id: str, status: str):
             },
         )
     except Exception as e:
-        logger.exception("Job status update failed", extra={"error": str(e)})
+        logger.error("Job status update failed", extra={"error_type": type(e).__name__})
 
 
 def update_next_run(job_id: str, next_run: str):

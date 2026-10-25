@@ -20,7 +20,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
 
     Frontend compilation and asset deployment belong to the build/CDK paths.
     """
-    logger.info("Frontend config handler invoked", extra={"event": event})
+    logger.append_keys(aws_request_id=getattr(context, "aws_request_id", None))
+    logger.info("Frontend config handler invoked", extra={"event_fields": sorted(event)})
 
     request_type = event["RequestType"]
     properties = event["ResourceProperties"]
@@ -84,9 +85,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         send_response(event, context, "SUCCESS", response_data, physical_resource_id)
 
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Frontend config handler failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         send_response(event, context, "FAILED", {"Message": str(e)}, physical_resource_id)
 
@@ -107,7 +108,10 @@ def send_response(event, context, response_status, response_data, physical_resou
         "Data": response_data,
     }
 
-    logger.info("Sending CloudFormation response", extra={"response_body": response_body})
+    logger.info(
+        "Sending CloudFormation response",
+        extra={"status": response_status, "logical_resource_id": event.get("LogicalResourceId")},
+    )
 
     timeout = urllib3.Timeout(connect=3, read=7, total=10)
     with urllib3.PoolManager(timeout=timeout, retries=False) as http:

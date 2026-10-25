@@ -18,17 +18,17 @@ The existing GitHub workflow remains available while this repository is develope
 4. Configure branch protection and required successful pipelines. Prevent routine agents from merging or bypassing protected settings. Review edition/version-specific approval capabilities before claiming enforcement.
 5. Revalidate the pinned image digest and record the runner/toolchain evidence before production acceptance. No internal registry or hostname is invented here.
 
-No AWS credentials, deployment roles, external includes, scheduled deployment or merge automation are supplied. Dependencies are installed into an ephemeral CI job, not the application runtime. An isolated untrusted-change runner must not carry production secrets.
+No static AWS credentials, deploy/destroy roles, external includes, scheduled deployment or merge automation are supplied. Optional smoke OIDC commissioning is described below. Dependencies are installed into an ephemeral CI job, not the application runtime. An isolated untrusted-change runner must not carry production secrets.
 
 ## Pipeline selection and revision semantics
 
-Detached MR jobs use CI_MERGE_REQUEST_DIFF_BASE_SHA and CI_COMMIT_SHA. Default-branch push jobs use CI_COMMIT_BEFORE_SHA and CI_COMMIT_SHA. The documentation checker validates each commit in the range. Rules avoid a second feature-branch push pipeline; tags, manual/API schedules and unrelated events do not start this scaffold.
+Detached MR jobs use CI_MERGE_REQUEST_DIFF_BASE_SHA and CI_COMMIT_SHA. Default-branch push jobs use CI_COMMIT_BEFORE_SHA and CI_COMMIT_SHA. The documentation checker validates each commit in the range. Rules avoid a second feature-branch push pipeline; an explicitly selected default-branch web smoke pipeline is also supported; tags, API schedules and unrelated events do not start this scaffold.
 
 Merged-result and merge-train pipelines explicitly fail until their synthetic-commit/source-range handling is validated. Ordinary MR success tests the source branch; it does not prove compatibility with a later target branch. Protected exact-revision acceptance and the application integration stage remain separate requirements.
 
 ## Verification boundary
 
-The personal AWS sandbox identity probe is a GitHub-only manual commissioning step, not a common quality gate. It uses GitHub OIDC and the ambient-sandbox environment; no equivalent GitLab trust or live identity test is configured. Common mocked checks remain credential-free. GitHub Pages tar packaging uses a directly pinned artifact uploader to satisfy full-SHA enforcement; GitLab retains its native site artifact and Pages publication path.
+The personal AWS sandbox identity-only probe remains a GitHub commissioning step. Optional smoke jobs in both providers call STS and share the HTTP harness, but GitLab OIDC trust has not been commissioned or tested. Common mocked checks remain credential-free. GitHub Pages tar packaging uses a directly pinned artifact uploader to satisfy full-SHA enforcement; GitLab retains its native site artifact and Pages publication path.
 
 Local unit tests exercise the underlying quality tools. YAML parsing is not GitLab schema validation and no GitLab CI run is claimed. The target instance, runner permissions, network, approved registries and protected settings require the activation rehearsal above.
 
@@ -55,3 +55,15 @@ GitHub selects Node22.14.0 with the pinned setup action; GitLab source verificat
 ## Documentation publication
 
 GitHub and GitLab invoke `make docs-site` to stage selected canonical documents, build Zensical and verify output. Documentation jobs retain `site/` for review. Pages deployment is disabled until `DOCS_PAGES_ENABLED=true` is set after checking site visibility and access controls. On GitHub, configure Pages to use Actions; on GitLab, verify the installed version supports `pages.publish: site`, Pages is enabled, the runner can obtain locked packages, and the intended access policy works. Provider URLs and repository links must match the deployment. No GitLab Pages execution is claimed here. See ADR0016.
+
+Runtime maintenance adds real signal/queue/capacity regressions and retained-data/monitoring synthesis checks through the existing common commands in both adapters. No live AWS execution or alert rehearsal is claimed for GitLab. The GitHub-only Pages job now skips private repositories; GitLab Pages keeps its native access-policy activation gate and remains unverified on the target instance.
+
+## AWS smoke and delivery roles
+
+The optional aws-sandbox-smoke job invokes the same scripts/check_deployment.py as GitHub. Start a web pipeline on the protected default branch with AWS_SANDBOX_SMOKE=true, then manually start the job. It uses a GitLab-issued ID token with sts.amazonaws.com audience and a dedicated ambient-gitlab-smoke role via AWS_SMOKE_ROLE_ARN. Set AWS_REGION=us-east-1. Configure protected environment ambient-sandbox-smoke and any supported deployment approvals (the job uses action:start to create a deployment record), protected variables and target-specific OIDC issuer/project/ref conditions before activation. GitHub trust cannot be reused for GitLab. Self-managed issuer discovery/JWKS reachability and installed GitLab support must be verified by the account owner; no GitLab trust has been created here.
+
+Deploy, smoke and destroy require distinct roles for each provider. Smoke receives only cloudformation:DescribeStacks on arn:aws:cloudformation:us-east-1:619827396949:stack/amb-sandbox-MultiAgent/*; STS caller identity needs no additional allow. Do not grant deployment, deletion, IAM mutation or model access. Deploy and destroy remain unimplemented live workflows: review their CDK assume-role paths, CloudFormation execution authority and application permissions before enabling them. Separate role names alone do not enforce separation. Protect manual delivery environments; target edition approval support must be checked.
+
+The web smoke pipeline runs only the smoke job; existing source checks remain on MR/push pipelines, avoiding invalid all-zero web revision ranges and unintended Pages publication. No Cognito token is stored in CI. Authenticated checks are skipped and the harness exits nonzero until run locally with a temporary session. Reports contain outcomes, not response bodies or credentials. This is prepared parity, not GitLab execution evidence; CI Lint, runner and live OIDC remain open.
+
+GitHub smoke selects a separate ambient-sandbox-smoke environment. Scope its role trust to that environment subject; the existing deploy role must continue to trust only ambient-sandbox. For GitLab, restrict role trust using supported environment claims or a reviewed custom subject that distinguishes smoke from deploy/destroy; a shared default project/ref subject alone does not separate authority. Do not activate delivery until the installed instance and AWS trust enforce that distinction.

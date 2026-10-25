@@ -11,12 +11,14 @@ from aws_cdk import (
 from aws_cdk import (
     aws_iam as iam,
 )
+from aws_cdk import aws_logs as logs
 from aws_cdk import (
     aws_sns as sns,
 )
 from aws_cdk import (
     aws_sns_subscriptions as sns_subscriptions,
 )
+from aws_cdk.custom_resources import CustomResourceConfig
 from cdk_nag import NagSuppressions
 from constructs import Construct
 
@@ -30,6 +32,11 @@ class InfrastructureStack(Stack):
         self.description = "React-Starter-Pack (uksb-s13m8r6xhz)"
         super().__init__(scope, construct_id, description=self.description, **kwargs)
 
+        custom_logs = CustomResourceConfig.of(self)
+        custom_logs.add_log_retention_lifetime(logs.RetentionDays.TWO_WEEKS)
+        custom_logs.add_removal_policy(
+            RemovalPolicy.RETAIN if app_config.retain_data_on_delete else RemovalPolicy.DESTROY
+        )
         self.config = app_config
         self.alerts_topic = self._create_alerts_topic()
         self.user_pool, self.user_pool_client, self.identity_pool = self._create_cognito_auth()
@@ -42,7 +49,10 @@ class InfrastructureStack(Stack):
             self,
             f"{self.config.stack_name}-UserPool",
             user_pool_name=f"{self.config.stack_name}-user-pool",
-            removal_policy=RemovalPolicy.DESTROY,
+            removal_policy=RemovalPolicy.RETAIN
+            if self.config.retain_data_on_delete
+            else RemovalPolicy.DESTROY,
+            deletion_protection=self.config.retain_data_on_delete,
             self_sign_up_enabled=False,
             # Phone auto-verify removed: sign-in only ever uses email
             # (`sign_in_aliases` below), so verifying phone numbers was
@@ -188,7 +198,7 @@ class InfrastructureStack(Stack):
 
         # Add users to the pool
         for email in self.config.cognito.users:
-            cognito.CfnUserPoolUser(
+            user = cognito.CfnUserPoolUser(
                 self,
                 f"CognitoUser-{email.replace('@', '-').replace('.', '-')}",
                 user_pool_id=user_pool.user_pool_id,
@@ -201,6 +211,9 @@ class InfrastructureStack(Stack):
                         name="email_verified", value="true"
                     ),
                 ],
+            )
+            user.apply_removal_policy(
+                RemovalPolicy.RETAIN if self.config.retain_data_on_delete else RemovalPolicy.DESTROY
             )
 
     def _add_nag_suppressions(self):

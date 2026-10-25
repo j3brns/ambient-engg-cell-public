@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional
 from aws_lambda_powertools import Logger
 from botocore.exceptions import ClientError
 
+from ambient_cell.platform.conversation_limits import bounded_append
 from ambient_cell.platform.job_execution.checkpoint_store import commit_conversation
 from ambient_cell.platform.job_execution.clients import conversation_table
 
@@ -37,9 +38,9 @@ def load_conversation_context(session_id: str, agent_id: str) -> str:
             lines.append(f"{prefix}: {message.get('content', '')}")
         return "\n".join(lines)
     except Exception as exc:  # pylint: disable=broad-except
-        logger.exception(
+        logger.error(
             "Conversation context loading failed",
-            extra={"error": str(exc)},
+            extra={"error_type": type(exc).__name__},
         )
         raise
 
@@ -104,6 +105,7 @@ def _append_messages_atomic(
             ":ttl": ttl,
         },
     )
+    request = bounded_append(request)
     if turn_id:
         commit_conversation(turn_id, request, job_id=job_id)
     else:
@@ -122,7 +124,7 @@ def _last_human_message_content(session_id: str) -> Optional[str]:
     except Exception as exc:  # pylint: disable=broad-except
         logger.warning(
             "Last human message read failed",
-            extra={"sessionId": session_id, "error": str(exc)},
+            extra={"sessionId": session_id, "error_type": type(exc).__name__},
         )
         raise
     return None
@@ -150,9 +152,9 @@ def append_human_turn(
             user_id=user_id,
         )
     except Exception as exc:  # pylint: disable=broad-except
-        logger.exception(
+        logger.error(
             "Human turn pre-persist failed",
-            extra={"sessionId": session_id, "error": str(exc)},
+            extra={"sessionId": session_id, "error_type": type(exc).__name__},
         )
         raise
 
@@ -181,8 +183,8 @@ def save_conversation_turn(
             session_id, agent_id, new_messages, user_id=user_id, turn_id=turn_id, job_id=job_id
         )
     except Exception as exc:  # pylint: disable=broad-except
-        logger.exception(
+        logger.error(
             "Conversation save failed",
-            extra={"error": str(exc)},
+            extra={"error_type": type(exc).__name__},
         )
         raise

@@ -21,19 +21,19 @@ jobs:
           name: documentation-${{ github.sha }}
           path: site/
       - name: Package Pages artifact
-        if: github.ref == 'refs/heads/main' && vars.DOCS_PAGES_ENABLED == 'true'
+        if: github.ref == 'refs/heads/main' && !github.event.repository.private && vars.DOCS_PAGES_ENABLED == 'true'
         run: >-
           tar --dereference --hard-dereference --directory site
           -cf "$RUNNER_TEMP/artifact.tar" --exclude=.git --exclude=.github .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: github.ref == 'refs/heads/main' && vars.DOCS_PAGES_ENABLED == 'true'
+        if: github.ref == 'refs/heads/main' && !github.event.repository.private && vars.DOCS_PAGES_ENABLED == 'true'
         with:
           name: github-pages
           path: ${{ runner.temp }}/artifact.tar
           retention-days: 1
           if-no-files-found: error
   deploy:
-    if: github.ref == 'refs/heads/main' && vars.DOCS_PAGES_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && !github.event.repository.private && vars.DOCS_PAGES_ENABLED == 'true'
     needs: build
     runs-on: ubuntu-24.04
     permissions:

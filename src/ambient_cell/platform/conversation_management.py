@@ -9,6 +9,7 @@ import boto3
 from aws_lambda_powertools import Logger
 from botocore.exceptions import ClientError
 
+from ambient_cell.platform.conversation_limits import ConversationLimitError, append_messages
 from ambient_cell.platform.ingress import InvalidRequestBody, decode_json_object
 
 # Configure logging
@@ -36,6 +37,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     - GET /conversations/{sessionId}/context - Get formatted context for agent
     - POST /conversations/{sessionId}/messages - Add message to conversation
     """
+    logger.append_keys(aws_request_id=getattr(context, "aws_request_id", None))
 
     try:
         http_method = event["httpMethod"]
@@ -61,12 +63,14 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         else:
             return create_response(405, {"error": "Method not allowed"})
 
+    except ConversationLimitError as exc:
+        return create_response(409, {"error": str(exc)})
     except InvalidRequestBody as exc:
         return create_response(400, {"error": str(exc)})
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Conversation management failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return create_response(500, {"error": "Conversation management failed"})
 
@@ -124,9 +128,9 @@ def get_conversation_history(
         )
 
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Conversation history retrieval failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return create_response(500, {"error": "Failed to get conversation history"})
 
@@ -193,9 +197,9 @@ def get_conversation_context(
         )
 
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Conversation context retrieval failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return create_response(500, {"error": "Failed to get conversation context"})
 
@@ -285,21 +289,24 @@ def add_conversation_message(session_id: str, user_id: str, body: Dict[str, Any]
             "timestamp": now,
         }
 
-        result = conversation_table.update_item(
-            Key={"sessionId": session_id},
-            UpdateExpression=(
-                "SET messages = list_append(if_not_exists(messages, :empty), :turn), "
-                "updatedAt = :now, "
-                "#ttl = :ttl"
+        result = append_messages(
+            conversation_table,
+            dict(
+                Key={"sessionId": session_id},
+                UpdateExpression=(
+                    "SET messages = list_append(if_not_exists(messages, :empty), :turn), "
+                    "updatedAt = :now, "
+                    "#ttl = :ttl"
+                ),
+                ExpressionAttributeNames={"#ttl": "ttl"},
+                ExpressionAttributeValues={
+                    ":empty": [],
+                    ":turn": [new_message],
+                    ":now": now,
+                    ":ttl": ttl,
+                },
+                ReturnValues="UPDATED_NEW",
             ),
-            ExpressionAttributeNames={"#ttl": "ttl"},
-            ExpressionAttributeValues={
-                ":empty": [],
-                ":turn": [new_message],
-                ":now": now,
-                ":ttl": ttl,
-            },
-            ReturnValues="UPDATED_NEW",
         )
 
         message_count = len(result.get("Attributes", {}).get("messages", []))
@@ -313,10 +320,12 @@ def add_conversation_message(session_id: str, user_id: str, body: Dict[str, Any]
             },
         )
 
+    except ConversationLimitError as exc:
+        return create_response(409, {"error": str(exc)})
     except Exception as e:
-        logger.exception(
+        logger.error(
             "Conversation message addition failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return create_response(500, {"error": "Failed to add message"})
 
@@ -342,9 +351,9 @@ def verify_user_access_to_session(user_id: str, session_id: str) -> bool:
             return True
         return False
     except Exception as e:
-        logger.exception(
+        logger.error(
             "User access verification failed",
-            extra={"error": str(e)},
+            extra={"error_type": type(e).__name__},
         )
         return False  # Deny access on error (fail-closed)
 

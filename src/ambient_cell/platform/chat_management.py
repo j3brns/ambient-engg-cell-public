@@ -35,6 +35,7 @@ from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
 from ambient_cell.platform.authz import is_owner
+from ambient_cell.platform.conversation_limits import ConversationLimitError, append_messages
 from ambient_cell.platform.ingress import InvalidRequestBody, decode_json_object
 
 logger = Logger(service="chat-management", level="INFO")
@@ -58,6 +59,7 @@ agent_table = dynamodb.Table(AGENT_REGISTRY_TABLE)
 
 
 def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
+    logger.append_keys(aws_request_id=getattr(_context, "aws_request_id", None))
     try:
         http_method: str = event["httpMethod"]
         resource: str = event["resource"]
@@ -79,10 +81,12 @@ def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
             return _send_message(user_id, thread_id, body)
 
         return _response(404, {"error": "Route not found"})
+    except ConversationLimitError as exc:
+        return _response(409, {"error": str(exc)})
     except InvalidRequestBody as exc:
         return _response(400, {"error": str(exc)})
     except Exception as exc:  # pylint: disable=broad-except
-        logger.exception("Chat management failed", extra={"error": str(exc)})
+        logger.error("Chat management failed", extra={"error_type": type(exc).__name__})
         return _response(500, {"error": "Chat management failed"})
 
 
@@ -309,20 +313,24 @@ def _append_conversation_turn(
     _ensure_conversation_exists(session_id, agent_id, user_id)
     now = datetime.utcnow().isoformat()
     ttl = int((datetime.utcnow() + timedelta(days=30)).timestamp())
-    conversation_table.update_item(
-        Key={"sessionId": session_id},
-        UpdateExpression=(
-            "SET messages = list_append(if_not_exists(messages, :empty), :turn), "
-            "updatedAt = :now, "
-            "#ttl = :ttl"
+    append_messages(
+        conversation_table,
+        dict(
+            Key={"sessionId": session_id},
+            UpdateExpression=(
+                "SET messages = list_append(if_not_exists(messages, :empty), :turn), "
+                "updatedAt = :now, "
+                "#ttl = :ttl"
+            ),
+            ExpressionAttributeNames={"#ttl": "ttl"},
+            ExpressionAttributeValues={
+                ":empty": [],
+                ":turn": [{"type": msg_type, "content": content, "timestamp": now}],
+                ":now": now,
+                ":ttl": ttl,
+            },
         ),
-        ExpressionAttributeNames={"#ttl": "ttl"},
-        ExpressionAttributeValues={
-            ":empty": [],
-            ":turn": [{"type": msg_type, "content": content, "timestamp": now}],
-            ":now": now,
-            ":ttl": ttl,
-        },
+        reserve=1 if msg_type == "human" else 0,
     )
 
 

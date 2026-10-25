@@ -1,10 +1,12 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 
-from aws_cdk import Duration, Stack
+from aws_cdk import Duration, RemovalPolicy, Stack
 from aws_cdk import aws_bedrock as bedrock
 from aws_cdk import aws_lambda as _lambda
+from aws_cdk import aws_logs as logs
 from aws_cdk import aws_sqs as sqs
+from aws_cdk.custom_resources import CustomResourceConfig
 from constructs import Construct
 
 from . import api, frontend, job_functions, operations, signal_chat_functions, storage
@@ -36,6 +38,11 @@ class MultiAgentStack(Stack):
         self.description = "Multi-Agent Platform Infrastructure (uksb-s13m8r6xhz)"
         super().__init__(scope, construct_id, description=self.description, **kwargs)
 
+        custom_logs = CustomResourceConfig.of(self)
+        custom_logs.add_log_retention_lifetime(logs.RetentionDays.TWO_WEEKS)
+        custom_logs.add_removal_policy(
+            RemovalPolicy.RETAIN if app_config.retain_data_on_delete else RemovalPolicy.DESTROY
+        )
         self.config = app_config
         self.user_pool = user_pool
         self.user_pool_client = user_pool_client
@@ -177,6 +184,8 @@ class MultiAgentStack(Stack):
         operations.create_scheduler_rule(self)
 
         # Create outputs
+        operations.configure_helper_logs(self)
+        operations.create_operational_alarms(self)
         operations.create_outputs(self)
 
         # Add cdk-nag suppressions

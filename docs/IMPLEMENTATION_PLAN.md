@@ -45,6 +45,8 @@ The active branch is the audit/remediation candidate based on merged main70a21a1
 
 ## Verification record
 
+Runtime safety follow-up: strict signal controls, visible inactive provisioning/reconciliation, storage-outage propagation and consistent signal admission; pre-invocation queue marker; bounded conversation/log writes; request-correlated privacy-conscious diagnostics; SNS-backed alarms; explicit retained-data mode and bounded helper logs. Source/contract/synthesis changes require fresh combined CI; this is a new maintenance candidate, not a rewritten historical refactor sign-off. Live AWS monitoring/recovery, standalone-chat execution fencing, paginated message storage and concurrent notification reconciliation remain open production gates.
+
 Personal sandbox rehearsal review: the existing runbook now owns the proposed infrastructure-only deploy/test/destroy sequence and the exact GitHub-to-CDK role policy for account619827396949/us-east-1. US$5 is a planning allowance within the owner's US$25 monthly budget, not a cap or a measured bill. No AWS role has been changed and no resources provisioned by this preparation. The execution policy/application-role boundary, pinned CDK CLI, synthesized IAM/deletion inventory and explicit live authorisation remain blocking gates. Model/runtime tests are excluded from this first rehearsal.
 
 Personal AWS commissioning: the owner reports sandbox access, us-east-1, a $25 monthly budget alert, the GitHub OIDC provider, an environment-restricted role and environment variables configured. PR #10 adds only a manual STS identity probe; federation has not yet run. Its initial Quality failure required owning development documentation; Documentation failed because the Pages composite used an internal unpinned action. The candidate documents the probe and packages the same Pages tar through the pinned uploader, retaining SHA enforcement. Deployment permissions, CDK bootstrap, provisioning and cost acceptance remain separate gates.
@@ -75,4 +77,22 @@ First scope: render one job clarification form from a validated declarative payl
 
 Go/no-go: schema/unknown-component rejection; tenant/user/job/revision checks at submission; stale and duplicate actions handled deterministically; refresh/reconnect restores recorded state; conventional form fallback remains usable; keyboard/accessibility and normal HTTP browser review pass. Use scripted agent payloads and mocked APIs. Skills may later select the handover procedure; this spike does not add a skill loader, change orchestration or grant mutation permissions.
 
-Primary references checked25October2026: https://a2ui.org/reference/renderers/ and https://a2ui.org/concepts/actions/. Current docs list a maintained React renderer; client validation is not server-side data or authority validation. This entry queues an evaluation, not an adopted runtime dependency.
+Primary references checked25 October 2026: https://a2ui.org/reference/renderers/ and https://a2ui.org/concepts/actions/. Current docs list a maintained React renderer; client validation is not server-side data or authority validation. This entry queues an evaluation, not an adopted runtime dependency.
+
+
+### Runtime safety candidate evidence —25 October2026
+
+Fresh installed suites:244 platform,22 infrastructure and46 agent tests passed; the68 tooling tests and full quality/package gate passed. Core domain/job-worker branch coverage is91.86%, above the85% floor. The new46-module wheel installs outside the checkout and the SDK-denied cold-entrypoint probe passes. All17 native Floci contracts passed, including conditional invocation fencing, bounded append overflow and signal repair by existing ID. Five emulator-only remaining-time warnings come from the mock Lambda context; the agent suite retains a third-party Pydantic deprecation warning.
+
+Fresh72-file UBS source inventory matches the candidate:10 critical-labelled public comparisons,14 dispositioned warnings and289 informational observations. The existing UBS review records source-bound hashes and detector-site inspection; no zero-security finding claim. Documentation-site generation/inventory/link checks pass. GitHub CI, human review and live acceptance remain separate; no resources have been deployed by this work.
+
+Final retention review also covers each CloudFormation-created Cognito user, not just the user pool. The retained/sandbox synthesis modes and all22 infrastructure tests pass after this correction; the refreshed72-file scan retains the same disposition counts.
+
+
+PR13 follow-up addresses the three reproduced review failures: state-preserving configuration edits, owner/revision-conditioned activation that cannot resurrect a deleted row, and separate UTF-8 content/metadata accounting. Regression acceptance uses real emulator final state for both creation/update races and accented/emoji/control-character boundary checks. Fresh candidate CI is required before merge; the earlier green result does not accept this changed candidate.
+
+Three-fix candidate:247 platform and21 Floci tests pass, including configuration-only activation, concurrent deletion in creation/update, stale provisioning revision, valid Unicode/control content and independent metadata limits. The22 infrastructure,46 agent and68 tooling tests, installed-package/cold-import, coverage, quality and docs-site checks also pass. Fresh scan counts remain72files/10critical-labelled/14warnings/289info; current remote CI is required before merge.
+
+Deployment smoke follow-up: shared read-only HTTP harness and optional GitHub/GitLab manual jobs prepared locally. Separate smoke role required; deploy/destroy authority remains a review gate. Target GitLab CI Lint/OIDC, live smoke, authenticated session and deployed revision binding remain open. No AWS resources or IAM permissions changed.
+
+Local smoke candidate verification: 78 tooling tests passed (10 deployment smoke tests), full Ruff lint, module size, architecture, knowledge freshness and YAML parsing passed. Two independent read-only agents reviewed security/acceptance and provider parity; reported blockers were corrected and re-reviewed. Actual missing-profile SDK initialisation reproduced a failed JSON report without AWS calls. Provider schema validation and remote CI are not yet evidence for this candidate.

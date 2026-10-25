@@ -54,3 +54,18 @@ Both CI providers run the same build; documentation changes must preserve both a
 Use [the runbook](RUNBOOK.md) for configuration, authorised deployment, registration, troubleshooting and cleanup. This guide owns development and local verification. Blank guardrail identifiers in agent/config.example.yaml are placeholders: model invocation fails closed until both configured values are supplied, except for the explicit local-development opt-out. A passing healthcheck does not prove guardrail or model readiness.
 
 The maintained example uses `text_inspection`/`inspect_text`. Local agent configurations using the retired `calculator` type must be updated explicitly. Dependency locking and installed source-artifact checks must show that SimpleEval is no longer a runtime dependency.
+
+
+## Runtime retention and observability configuration
+
+infrastructure/config.yml now accepts retain_data_on_delete (a boolean, default false for the disposable baseline). Set it true before a production deployment: application buckets/tables and the Cognito user pool retain data on stack deletion, DynamoDB/user-pool deletion protection is enabled, and explicitly managed access/helper logs are retained. Review existing physical resources and cdk diff before changing the setting; it does not retrofit backups for S3 or cancel TTL/lifecycle expiration. Production deletion and resource replacement remain operator-reviewed operations.
+
+Application Lambda logs and CDK helper Lambda logs retain14 days; API access logs retain7 days. The pinned CDK CustomResourceConfig retention feature is supplemented with explicit LoggingConfig for low-level auto-delete/log-retention helpers that otherwise use indefinite defaults. That CDK configuration API is experimental in the pinned library; synthesized properties are tested rather than assumed. No extra SDK/dependency or logging service is introduced.
+
+monitoring.enable_cloudwatch_alerts now controls30 CloudWatch alarms and9 log-derived metrics routed to the existing SNS topic. Confirm the subscription and test notification delivery after a separately authorised deployment. These resources incur CloudWatch charges; the previous infrastructure-only cost estimate was unmeasured and must be reviewed with this changed template. Setting the flag false omits the alarm resources, not the service logs. GitHub/GitLab still use the same underlying offline runtime/contract/synthesis commands; no live monitoring gate or deployment workflow is added.
+
+GitHub documentation builds and private workflow artifacts remain enabled; Pages packaging/deployment additionally requires a public repository. This honours the owner's disabled Pages setting for the private repository, even if an old DOCS_PAGES_ENABLED variable remains true. No hosting visibility setting is changed by CI.
+
+Retained-data mode applies the CloudFormation retention policy to each provisioned Cognito user as well as its pool. Pool deletion protection alone does not protect separately declared user resources during stack teardown. Disposable mode explicitly permits deletion of both; review this in the synthesized base template.
+
+The deployment smoke script uses the locked platform extra (boto3), independently of runtime installation. Both provider adapters invoke scripts/check_deployment.py and retain its redacted JSON report. Dedicated smoke role variables are required; delivery permissions and credentials are never inferred from the deployment role. See RUNBOOK.md and GITLAB.md for execution and commissioning.

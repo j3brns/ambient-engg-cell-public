@@ -166,5 +166,5 @@ def handle_api_enqueue(event: Dict[str, Any]) -> Dict[str, Any]:
     except InvalidRequestBody as exc:
         return api_response(400, {"error": str(exc)})
     except Exception as exc:  # pylint: disable=broad-except
-        logger.exception("API enqueue failed", extra={"error": str(exc)})
+        logger.error("API enqueue failed", extra={"error_type": type(exc).__name__})
         return api_response(500, {"error": "API execution failed"})

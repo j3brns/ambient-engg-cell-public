@@ -28,6 +28,8 @@ import boto3
 from aws_lambda_powertools import Logger
 from botocore.exceptions import ClientError
 
+from ambient_cell.platform.conversation_limits import ConversationLimitError, append_messages
+
 logger = Logger(service="chat-execution", level="INFO")
 
 dynamodb = boto3.resource("dynamodb")
@@ -43,6 +45,7 @@ agent_table = dynamodb.Table(AGENT_REGISTRY_TABLE)
 
 def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
     """Entrypoint for async chat-execution invocations."""
+    logger.append_keys(aws_request_id=getattr(_context, "aws_request_id", None))
     thread_id = event.get("threadId")
     session_id = event.get("sessionId")
     agent_id = event.get("agentId")
@@ -51,7 +54,7 @@ def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
     is_human_response = bool(event.get("isHumanResponse"))
 
     if not (thread_id and session_id and agent_id):
-        logger.error("Missing required event fields", extra={"event": event})
+        logger.error("Missing required event fields", extra={"event_fields": sorted(event)})
         return {"statusCode": 400, "body": "Missing required fields"}
 
     try:
@@ -125,9 +128,9 @@ def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
 
         return {"statusCode": 200, "body": "OK"}
     except Exception as exc:  # pylint: disable=broad-except
-        logger.exception(
+        logger.error(
             "Chat execution failed",
-            extra={"threadId": thread_id, "error": str(exc)},
+            extra={"threadId": thread_id, "error_type": type(exc).__name__},
         )
         _complete_thread_with_error(
             thread_id,
@@ -274,20 +277,23 @@ def _append_conversation_turn(
 
     now = datetime.utcnow().isoformat()
     ttl = int((datetime.utcnow() + timedelta(days=30)).timestamp())
-    conversation_table.update_item(
-        Key={"sessionId": session_id},
-        UpdateExpression=(
-            "SET messages = list_append(if_not_exists(messages, :empty), :turn), "
-            "updatedAt = :now, "
-            "#ttl = :ttl"
+    append_messages(
+        conversation_table,
+        dict(
+            Key={"sessionId": session_id},
+            UpdateExpression=(
+                "SET messages = list_append(if_not_exists(messages, :empty), :turn), "
+                "updatedAt = :now, "
+                "#ttl = :ttl"
+            ),
+            ExpressionAttributeNames={"#ttl": "ttl"},
+            ExpressionAttributeValues={
+                ":empty": [],
+                ":turn": [{"type": msg_type, "content": content, "timestamp": now}],
+                ":now": now,
+                ":ttl": ttl,
+            },
         ),
-        ExpressionAttributeNames={"#ttl": "ttl"},
-        ExpressionAttributeValues={
-            ":empty": [],
-            ":turn": [{"type": msg_type, "content": content, "timestamp": now}],
-            ":now": now,
-            ":ttl": ttl,
-        },
     )
 
 
@@ -315,6 +321,10 @@ def _complete_thread_with_error(
 ) -> None:
     try:
         _append_conversation_turn(session_id, agent_id, "ai", f"Error: {message}", user_id=user_id)
+    except ConversationLimitError:
+        logger.warning(
+            "Conversation full; error retained in thread status", extra={"threadId": thread_id}
+        )
     finally:
         _update_thread_status(thread_id, "idle", preview=f"Error: {message}")
 

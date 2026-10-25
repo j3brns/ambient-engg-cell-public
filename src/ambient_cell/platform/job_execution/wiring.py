@@ -49,6 +49,9 @@ class DynamoConversations:
 
 
 class DynamoCheckpoints:
+    def begin(self, message_id, identity):
+        return checkpoint_store.begin(message_id, identity)
+
     def load(self, message_id):
         return checkpoint_store.load(message_id)
 

@@ -32,7 +32,7 @@ The product is the baseline ambient application plus Kiro engineering. Preserve 
 
 ## Active milestone
 
-Foundation PRs #1 and #3 are merged. PR #5 merged the complete pinned ambient source and accepted local ingestion baseline. PR #6 merged the maintained package refactor at `6428483b759ee1e9b3cd0e5134bc0e6d7e30f6ea`; PR #7 merged the opening-diagram wrap at `70a21a19e7cb65624b776743aa9e5981bfe019d0`. Current work closes the strict rule audit, whose full sign-off remains withheld pending closure evidence. See the authoritative [implementation ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for results and blockers; this page is a handover, not a second task list. No AWS deployment is claimed, and merge status alone does not establish acceptance.
+Foundation PRs #1 and #3 are merged. PR #5 merged the complete pinned ambient source and accepted local ingestion baseline. PR #6 merged the maintained package refactor at `6428483b759ee1e9b3cd0e5134bc0e6d7e30f6ea`; PR #7 merged the opening-diagram wrap at `70a21a19e7cb65624b776743aa9e5981bfe019d0`. The agreed source/package refactor is merged; current maintenance addresses targeted runtime defects, logging and storage policies. Refactor acceptance is distinct from production readiness. See the authoritative [implementation ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for results and blockers; this page is a handover, not a second task list. No AWS deployment is claimed, and merge status alone does not establish acceptance.
 
 PoC access: AWS profile/helper then MVP corporate IdP. Notifications: SES then Teams. Repository operations use native Git; gh bootstraps pre-PoC GitHub delivery and glab serves the GitLab PoC behind explicit adapters. Both application adapters remain planned.[^provider]
 
@@ -40,7 +40,7 @@ PoC access: AWS profile/helper then MVP corporate IdP. Notifications: SES then T
 
 Structural knowledge checks establish schema, links and graph freshness, not truth or human approval. Pages remain draft. Code navigation uses direct search initially; Graphify and UBS have distinct purposes (navigation versus heuristic scanning).
 
-Still unresolved: protected review/check enforcement, original-code licence, verified private security channel, installed GitLab access/runner mappings, live Kiro entitlement and AgentCore/network behaviour, numerical budgets and final Done convention. Continue local work; escalate the concrete missing capability at its gate.
+Still unresolved: protected review/check enforcement, original-code licence, verified private security channel, installed GitLab access/runner mappings, live Kiro entitlement and AgentCore/network behaviour, final Done convention and production recovery acceptance. Continue local work; escalate the concrete missing capability at its gate.
 
 See [overview](../project/overview.md), [requirements](../project/requirements.md), [evolution](../decisions/evolution.md) and [curation](../concepts/curation.md).
 
@@ -76,3 +76,10 @@ Phase R is implemented and merged through [PR #6](https://github.com/j3brns/ambi
 The owner retired the calculator and its evaluation dependency. The maintained example is bounded text metadata (`text_inspection`/`inspect_text`), with configuration, factory and import callers migrated. Earlier calculator hardening results remain historical; new installed tests and a fresh scan govern replacement acceptance. The decision is recorded in the maintained-application ADR. The receipt verifier’s contextual input validation remains implemented.[^calculator-policy]
 
 [^calculator-policy]: Maintained application ownership and explicit example-tool replacement.
+
+
+## Runtime safety maintenance
+
+The owner requested remediation after targeted review reproduced coerced automatic-execution flags, partial notification provisioning and hidden storage failures. The maintained design/runbook now specify strict signal input, inactive pending provisioning, a per-message pre-invocation marker, bounded conversations/log previews and explicit retention/deletion/monitoring configuration. Follow the [ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for candidate evidence. No live application deployment or production sign-off is implied; standalone-chat fencing, paginated storage and live recovery remain separate gaps.[^session]
+
+Deployment smoke preparation now includes a shared read-only harness with GitHub/GitLab entry points; live execution and provider trust are unverified. See docs/IMPLEMENTATION_PLAN.md for status.

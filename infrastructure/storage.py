@@ -17,8 +17,10 @@ def create_website_bucket(stack) -> s3.Bucket:
     access_logs_bucket = s3.Bucket(
         stack,
         f"{stack.config.stack_name}-WebsiteAccessLogsBucket",
-        removal_policy=RemovalPolicy.DESTROY,
-        auto_delete_objects=True,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
+        auto_delete_objects=not stack.config.retain_data_on_delete,
         enforce_ssl=True,
         block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
         encryption=s3.BucketEncryption.S3_MANAGED,
@@ -35,12 +37,17 @@ def create_website_bucket(stack) -> s3.Bucket:
     return s3.Bucket(
         stack,
         f"{stack.config.stack_name}-WebsiteBucket",
-        removal_policy=RemovalPolicy.DESTROY,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
         block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
-        auto_delete_objects=True,
+        auto_delete_objects=not stack.config.retain_data_on_delete,
         enforce_ssl=True,
         encryption=s3.BucketEncryption.S3_MANAGED,
         server_access_logs_bucket=access_logs_bucket,
+        lifecycle_rules=[
+            s3.LifecycleRule(abort_incomplete_multipart_upload_after=Duration.days(1))
+        ],
     )
 
 
@@ -63,8 +70,10 @@ def create_signal_uploads_bucket(stack) -> s3.Bucket:
     access_logs_bucket = s3.Bucket(
         stack,
         f"{stack.config.stack_name}-UploadsLogsDestinationBucket",
-        removal_policy=RemovalPolicy.DESTROY,
-        auto_delete_objects=True,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
+        auto_delete_objects=not stack.config.retain_data_on_delete,
         enforce_ssl=True,
         block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
         encryption=s3.BucketEncryption.S3_MANAGED,
@@ -81,9 +90,11 @@ def create_signal_uploads_bucket(stack) -> s3.Bucket:
     return s3.Bucket(
         stack,
         f"{stack.config.stack_name}-SignalUploadsBucket",
-        removal_policy=RemovalPolicy.DESTROY,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
         block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
-        auto_delete_objects=True,
+        auto_delete_objects=not stack.config.retain_data_on_delete,
         enforce_ssl=True,
         encryption=s3.BucketEncryption.S3_MANAGED,
         server_access_logs_bucket=access_logs_bucket,
@@ -154,7 +165,10 @@ def create_agent_registry_table(stack) -> dynamodb.Table:
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
         point_in_time_recovery=True,
-        removal_policy=RemovalPolicy.DESTROY,
+        deletion_protection=stack.config.retain_data_on_delete,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
     )
 
     # GSI for user-based queries
@@ -177,7 +191,10 @@ def create_task_registry_table(stack) -> dynamodb.Table:
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
         point_in_time_recovery=True,
-        removal_policy=RemovalPolicy.DESTROY,
+        deletion_protection=stack.config.retain_data_on_delete,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
     )
 
     # GSI for user-based queries
@@ -214,8 +231,11 @@ def create_conversation_store_table(stack) -> dynamodb.Table:
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
         point_in_time_recovery=True,
+        deletion_protection=stack.config.retain_data_on_delete,
         time_to_live_attribute="ttl",
-        removal_policy=RemovalPolicy.DESTROY,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
     )
 
     # GSI for agent-based conversation queries
@@ -238,7 +258,10 @@ def create_ambient_signals_table(stack) -> dynamodb.Table:
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
         point_in_time_recovery=True,
-        removal_policy=RemovalPolicy.DESTROY,
+        deletion_protection=stack.config.retain_data_on_delete,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
     )
 
     # GSI for user-based signal queries (used by the UI list page).
@@ -278,8 +301,11 @@ def create_idempotency_table(stack) -> dynamodb.Table:
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
         point_in_time_recovery=True,
+        deletion_protection=stack.config.retain_data_on_delete,
         time_to_live_attribute="expiration",
-        removal_policy=RemovalPolicy.DESTROY,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
     )
 
 
@@ -298,8 +324,11 @@ def create_chat_threads_table(stack) -> dynamodb.Table:
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
         point_in_time_recovery=True,
+        deletion_protection=stack.config.retain_data_on_delete,
         time_to_live_attribute="ttl",
-        removal_policy=RemovalPolicy.DESTROY,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
     )
 
     # GSI lets the chat UI list a user's threads sorted by recency.

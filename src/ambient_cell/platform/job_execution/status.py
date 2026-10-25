@@ -35,23 +35,20 @@ def update_task_status(job_id: str, status: str, error_message: Optional[str] = 
             ExpressionAttributeValues=values,
         )
     except Exception as exc:  # pylint: disable=broad-except
-        logger.exception(
+        logger.error(
             "Job status update failed",
-            extra={"error": str(exc)},
+            extra={"error_type": type(exc).__name__},
         )
         raise
 
 
 def append_execution_log(job_id: str, level: str, message: str) -> None:
-    """Append a log entry atomically; truncate per-line at 1 KB.
+    """Bound preview entries to1024 UTF-8 bytes and100 entries per job.
 
-    Single lines over 1 KB are trimmed with an ellipsis so an agent
-    dumping a huge tool result cannot poison the 400 KB item limit.
-    When DynamoDB still rejects the write for item size, we emit an
-    ExecutionLogTruncated metric and log a warning rather than
-    silently swallowing the failure.
+    A count-condition conflict emits a capacity metric/warning. Other validation
+    or storage failures propagate; logs cannot grow the item without limit.
     """
-    safe_message = message if len(message) <= 1024 else message[:1021] + "..."
+    safe_message = message.encode("utf-8")[:1024].decode("utf-8", errors="ignore")
     entry = {
         "level": level,
         "message": safe_message,
@@ -63,12 +60,13 @@ def append_execution_log(job_id: str, level: str, message: str) -> None:
             UpdateExpression=(
                 "SET executionLogs = list_append(if_not_exists(executionLogs, :empty), :entry)"
             ),
-            ExpressionAttributeValues={":empty": [], ":entry": [entry]},
+            ConditionExpression="attribute_not_exists(executionLogs) OR size(executionLogs) < :max_logs",
+            ExpressionAttributeValues={":empty": [], ":entry": [entry], ":max_logs": 100},
         )
     except ClientError as exc:
-        if exc.response["Error"]["Code"] == "ValidationException":
+        if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
             logger.warning(
-                "Execution log write rejected (item too large)",
+                "Execution log capacity reached; consult CloudWatch",
                 extra={"jobId": job_id},
             )
             metrics.add_metric(
@@ -77,9 +75,9 @@ def append_execution_log(job_id: str, level: str, message: str) -> None:
                 value=1,
             )
         else:
-            logger.exception(
+            logger.error(
                 "Execution log storage failed",
-                extra={"error": str(exc)},
+                extra={"error_type": type(exc).__name__},
             )
             raise
 

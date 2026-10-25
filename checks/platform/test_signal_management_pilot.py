@@ -152,7 +152,7 @@ def test_error_responses_preserve_existing_contract(api):
     event["requestContext"] = {}
     assert module.handler(event, None)["statusCode"] == 500
     table.query.side_effect = ClientError({"Error": {"Code": "Unavailable"}}, "Query")
-    assert json.loads(module.handler(request("GET"), None)["body"])["signals"] == []
+    assert module.handler(request("GET"), None)["statusCode"] == 500
 
 
 def notification_service():

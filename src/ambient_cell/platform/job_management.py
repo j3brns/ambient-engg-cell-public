@@ -39,6 +39,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     - PUT /jobs/{jobId} - Update job (for human responses)
     - DELETE /jobs/{jobId} - Delete job
     """
+    logger.append_keys(aws_request_id=getattr(context, "aws_request_id", None))
 
     try:
         # Extract request information
@@ -73,7 +74,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     except InvalidRequestBody as exc:
         return create_response(400, {"error": str(exc)})
     except Exception as e:
-        logger.exception("Request processing failed", extra={"error": str(e)})
+        logger.error("Request processing failed", extra={"error_type": type(e).__name__})
         return create_response(500, {"error": "Internal server error"})
 
 
@@ -156,7 +157,7 @@ def list_tasks(user_id: str, query_params: Dict[str, str]) -> Dict[str, Any]:
         )
 
     except Exception as e:
-        logger.exception("Job listing failed", extra={"error": str(e)})
+        logger.error("Job listing failed", extra={"error_type": type(e).__name__})
         return create_response(500, {"error": "Failed to list jobs"})
 
 
@@ -235,7 +236,7 @@ def create_task(user_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
         return create_response(201, job)
 
     except Exception as e:
-        logger.exception("Job creation failed", extra={"error": str(e)})
+        logger.error("Job creation failed", extra={"error_type": type(e).__name__})
         return create_response(500, {"error": "Failed to create job"})
 
 
@@ -256,7 +257,7 @@ def get_task(user_id: str, job_id: str) -> Dict[str, Any]:
         return create_response(200, job)
 
     except Exception as e:
-        logger.exception("Job retrieval failed", extra={"error": str(e)})
+        logger.error("Job retrieval failed", extra={"error_type": type(e).__name__})
         return create_response(500, {"error": "Failed to get job"})
 
 
@@ -309,7 +310,7 @@ def update_task(user_id: str, job_id: str, body: Dict[str, Any]) -> Dict[str, An
         return create_response(200, updated_task)
 
     except Exception as e:
-        logger.exception("Job update failed", extra={"error": str(e)})
+        logger.error("Job update failed", extra={"error_type": type(e).__name__})
         return create_response(500, {"error": "Failed to update job"})
 
 
@@ -335,7 +336,7 @@ def delete_task(user_id: str, job_id: str) -> Dict[str, Any]:
         return create_response(200, {"message": "Job deleted successfully"})
 
     except Exception as e:
-        logger.exception("Job deletion failed", extra={"error": str(e)})
+        logger.error("Job deletion failed", extra={"error_type": type(e).__name__})
         return create_response(500, {"error": "Failed to delete job"})
 
 
@@ -344,7 +345,7 @@ def calculate_next_run(schedule: Dict[str, Any]) -> str:
     try:
         return initial_run(schedule, datetime.utcnow())
     except Exception as e:
-        logger.exception("Next run calculation failed", extra={"error": str(e)})
+        logger.error("Next run calculation failed", extra={"error_type": type(e).__name__})
         return None
 
 

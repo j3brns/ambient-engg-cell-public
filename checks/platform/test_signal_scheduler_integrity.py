@@ -81,12 +81,14 @@ def test_s3_decodes_key_and_reads_all_signal_pages(monkeypatch):
     table = Mock()
     matching = {
         "signalId": "s",
+        "enabled": True,
         "configuration": {"bucketName": "b", "prefix": "a b/", "suffix": "+.txt"},
     }
     table.query.side_effect = [
         {"Items": [], "LastEvaluatedKey": {"signalId": "before"}},
         {"Items": [matching]},
     ]
+    table.get_item.return_value = {"Item": matching}
     monkeypatch.setattr(signal.dynamodb, "Table", Mock(return_value=table))
     create = Mock(return_value={"jobId": "j"})
     stats = Mock()
