@@ -18,3 +18,7 @@ Before final handover parse pending learning in SESSION_REVIEW.md. Preserve anot
 [PR #6](https://github.com/j3brns/ambient-engg-cell-public/pull/6) contains phase R. Source candidate 29cd91b/tree d888f39d passed Quality40154223627 and mocked runtime/image40154223597, including a real image /ping with networking disabled. Independent fresh reproduction passed all local gates and left source clean. Use [the review](reviews/maintained-refactor.md) and [receipt](evidence/maintained-refactor.json); verify the current PR head before claiming final acceptance. Documentation close-out changes no implementation inputs. The branch remains unmerged for human review.
 
 Next knowledge curation must process KQ01 in knowledge/context/current.md: the user’s Lambda MicroVM sandbox article is queued, not yet ingested. Compare it with the existing AgentCore hosting synthesis before changing decisions.
+
+## Documentation publication update
+
+The graphical Zensical site uses canonical publication staging, original Symphonic video scenes and separate application/contributor navigation. Run make docs-site; see reviews/documentation-site.md and ADR0016. Local playback, scene switching, pause, reduced-motion and four-width checks passed. Pages deployment remains conditional on configured access policy and DOCS_PAGES_ENABLED. RC3.1a now includes the blended harness rationale and six qualified Kiro modes; its seven-chapter layout and prior interactions passed. Graphify remains A03, and Lambda MicroVM curation KQ01 remains queued. No live Kiro/GitLab/AWS proof is added.

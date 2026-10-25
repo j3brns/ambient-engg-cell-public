@@ -11,6 +11,7 @@ dependencies = []
 license-files = ["LICENSES/*"]
 
 [project.optional-dependencies]
+docs = ["zensical==0.0.51"]
 dev = ["pre-commit==4.2.0", "ruff==0.16.6", "ast-grep-cli==0.40.1", "pytest==8.4.2", "pytest-cov==7.0.0"]
 platform = ["boto3==1.43.118", "aws-lambda-powertools==3.37.0"]
 infrastructure = ["aws-cdk-lib==2.274.0", "cdk-nag==2.38.2", "constructs>=10,<11", "PyYAML==6.0.2"]

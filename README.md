@@ -125,3 +125,7 @@ GitLab users: [repository scaffold and activation guide](docs/GITLAB.md). Config
 Delivery bootstrap: native Git plus gh on GitHub before the PoC; native Git plus glab for the GitLab PoC. See [the adapter decision](docs/adr/0010-git-provider-cli.md).
 
 Progress and evidence: [implementation ledger](docs/IMPLEMENTATION_PLAN.md). Contributors start at [CONTRIBUTING.md](CONTRIBUTING.md); sensitive reporting limits are in [SECURITY.md](SECURITY.md).
+
+## Documentation site
+
+Build the graphical documentation locally with `make docs-site`; then preview with `uv run --locked --extra docs zensical serve`. The site follows Symphonic's visual treatment with cinematic scenes, static editorial text and explanatory diagrams. Application guides and contributor policy have separate navigation. The interactive RC3.1a blueprint remains available as a standalone HTML page. Publishing configuration exists for GitHub and GitLab; a live site is not implied by a successful local build.

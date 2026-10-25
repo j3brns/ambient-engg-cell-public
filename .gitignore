@@ -22,3 +22,7 @@ node_modules/
 /cdk.out/
 /AmbientAgent/
 /htmlcov/
+
+# Generated documentation publication and static output
+publication-docs/
+site/

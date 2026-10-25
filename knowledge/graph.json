@@ -770,7 +770,7 @@
     {
       "id": "sources/rc31a",
       "path": "sources/rc31a.md",
-      "sha256": "aa28de5b7bb0937d4014ee2ad4d4f599f5cc8fbbc6efd2c2a53b9ea8a45f0d6a",
+      "sha256": "ccecb62eec8fd0f6178cd36f4cf87a3ae40df90ecd99121fabd988b7648cf4b4",
       "status": "draft",
       "title": "Ambient Engineering Blueprint RC3.1a working revision",
       "type": "Source"
@@ -831,7 +831,7 @@
     "context/current.md": "a43b88905098359d239fc949218c0f0442f0e8157c224fbce0bed2dd7fbfe630",
     "decisions/evolution.md": "253acab30e9eee55fe1ffd90f40599d34016f9e3bcf5257001ffea02b9a57a4b",
     "index.md": "461bb12d04e9fbebe59b80689cf188c12d4272ae3126f3519d78bba9f042a456",
-    "log.md": "6e6126fba5957f46425ced79b274cdb74c616733221bdebcbbe35a304e80d487",
+    "log.md": "4482918b28dbad58c5091db702adc9c6a4ef0b0a8cb82858519013f13a67f06f",
     "project/overview.md": "bc8c62e29f16c670827e2d0e74b444c6b02d26e15a7bd5991c5746bc8e7ebbc7",
     "project/requirements.md": "365f65135c99c10ab8367105afb614a3cdc928231a25d442859b4d666e0a1803",
     "sources/ambient-article.md": "cc255485c696915c180a50a1d19cf32978ee3c9943f7e665e2e48cdd9509e034",
@@ -840,7 +840,7 @@
     "sources/llm-wiki.md": "4e484b10cd666ac4914ab99e8524dbacefc094c9de0756589613653d41bb3103",
     "sources/okf.md": "7a49b98529555744a1f613e8481e093b41aa64d6d5bd48e698616fc9f00ec6eb",
     "sources/rc31.md": "1e52e1d44cd821430cf0b97f1f715604e2f5ecd9b9d14a73f688bb34d528792d",
-    "sources/rc31a.md": "aa28de5b7bb0937d4014ee2ad4d4f599f5cc8fbbc6efd2c2a53b9ea8a45f0d6a",
+    "sources/rc31a.md": "ccecb62eec8fd0f6178cd36f4cf87a3ae40df90ecd99121fabd988b7648cf4b4",
     "sources/session-2026-10-24.md": "9b5cd87c001bd7987a81f1a1daf2fea2a0c758e32d4717e79d951adeb2fc8957",
     "sources/symphonic.md": "426dffdb5d11b165ff46837c12b35382f319cb13a5e0cedd6b5405a7599e9593"
   },

@@ -67,3 +67,9 @@ frontend-check:
 # Requires a ready local Floci service; this target never starts or contacts AWS.
 contract-check:
 	$(RUNTIME_PYTHON) -m pytest contracts/ambient --import-mode=importlib --junitxml=dist/verification/floci.xml
+
+# Same publication contract on both CI providers.
+docs-site:
+	$(PYTHON) scripts/build_docs_site.py
+	$(UV) run --locked --extra docs zensical build --clean
+	$(PYTHON) scripts/build_docs_site.py --check

@@ -5,6 +5,7 @@ workflow:
   - when: never
 stages:
 - verify
+- deploy
 variables:
   GIT_DEPTH: '0'
   PIP_DISABLE_PIP_VERSION_CHECK: '1'
@@ -138,3 +139,26 @@ ambient-agent-container:
     paths:
     - dist/verification/agent-image.*
     expire_in: 14 days
+
+documentation:
+  stage: verify
+  image: python:3.11.14-bookworm@sha256:7489d7e0542e9e5548fb1b0a8689ae7dfefc10bae31c21aa11f1046a2e5bc37f
+  script:
+  - python -m pip install 'uv==0.11.33'
+  - make docs-site
+  artifacts:
+    paths: [site/]
+    expire_in: 14 days
+
+# Enable only after the target instance's Pages access policy is verified.
+pages:
+  stage: deploy
+  image: python:3.11.14-bookworm@sha256:7489d7e0542e9e5548fb1b0a8689ae7dfefc10bae31c21aa11f1046a2e5bc37f
+  rules:
+  - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $DOCS_PAGES_ENABLED == "true"'
+  - when: never
+  script:
+  - python -m pip install 'uv==0.11.33'
+  - make docs-site
+  pages:
+    publish: site

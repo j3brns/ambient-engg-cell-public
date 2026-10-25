@@ -30,3 +30,5 @@ These records explain the selected methods, alternatives and consequences. Accep
 | [0014](0014-job-result-recovery.md) | Bounded result checkpoints and conditional turn ownership | Implemented; mocked acceptance under review |
 
 | [0015](0015-maintained-application.md) | Installed maintained package, pure domain and injected effects | Accepted; phase R verification |
+
+- [0016: Portable documentation publication](0016-documentation-publication.md)

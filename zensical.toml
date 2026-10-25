@@ -1,0 +1,44 @@
+[project]
+site_name = "Ambient Engineering Cell"
+site_description = "A team workspace for ambient agents and evidence-led engineering."
+site_author = "Julian Burns"
+site_url = "https://j3brns.github.io/ambient-engg-cell-public/"
+repo_url = "https://github.com/j3brns/ambient-engg-cell-public"
+repo_name = "Ambient Engineering Cell"
+docs_dir = "publication-docs"
+site_dir = "site"
+extra_css = ["assets/stylesheets/ambient.css"]
+extra_javascript = ["assets/javascripts/ambient.js"]
+nav = [
+  { "Home" = "index.md" },
+  { "Start here" = "start.md" },
+  { "Application" = [
+    { "Team workspace brief" = "docs/BRIEF.md" },
+    { "Architecture" = "docs/DESIGN.md" },
+    { "Interactive blueprint" = "blueprint.md" },
+    { "GitLab integration" = "docs/GITLAB.md" },
+  ] },
+  { "Decisions" = "docs/adr/README.md" },
+  { "Contribute" = [
+    { "Development" = "docs/DEVELOPMENT.md" },
+    { "Coding standards" = "docs/CODING_STANDARDS.md" },
+    { "Quality" = "docs/QUALITY.md" },
+    { "Agent work contracts" = "docs/WORK_PACKAGES.md" },
+  ] },
+  { "Context" = [
+    { "Knowledge overview" = "context.md" },
+    { "Curated index" = "knowledge/index.md" },
+  ] },
+]
+
+[project.theme]
+variant = "modern"
+custom_dir = "documentation/overrides"
+language = "en"
+logo = "assets/images/logo.svg"
+features = ["content.code.copy", "navigation.footer", "navigation.sections", "navigation.tabs", "navigation.top", "search.highlight", "search.suggest"]
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "black"
+accent = "teal"

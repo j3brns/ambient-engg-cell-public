@@ -36,3 +36,9 @@ Vite emits version.json into dist and serves stable development metadata without
 GitHub Quality and mocked reproduction run on pull requests; the runtime workflow also checks main and the maintained-refactor branch. Both adapters use the same Make, lock, tests and image pins. GitLab activation, runner Docker access and unverified provider differences are in [GITLAB.md](GITLAB.md). Required protected checks and human merge controls require repository configuration; source files alone do not enforce them.
 
 CLAUDE.md imports AGENTS.md. Use the [knowledge index](../knowledge/index.md), source records and ADRs for context; raw sessions remain private. Keep lessons routed through [session review](SESSION_REVIEW.md), not appended as duplicate rules. The historical one-shot import workflow was retired after verified history import; its receipt and commits remain available.
+
+## Documentation site
+
+Run `make docs-site` with pinned uv to stage canonical publication sources, build the locked Zensical site and check generated output. `site/` and `publication-docs/` are generated and ignored. Preview with `uv run --locked --extra docs zensical serve` after staging. The authored landing page and assets live in `documentation/`; existing application and contributor documents remain canonical in their owning paths. The staging script selects published pages explicitly.
+
+Both CI providers run the same build; documentation changes must preserve both adapters. GitHub Pages and GitLab Pages deployment remain conditional on `DOCS_PAGES_ENABLED=true` and verified hosting visibility. Symphonic's existing cinematic scene clips and posters provide the carousel; see asset provenance. Test pause, manual scene selection, reduced motion, failed-video fallback and desktop/mobile widths whenever changing the hero.

@@ -17,6 +17,7 @@ This is the implementation ledger. ADRs own design decisions; the OKF corpus exp
 | A02 | Reproduce, contract-test and extract baseline | G5 accepted; PR #5 merged | Final head 83059e1 passed Quality 40149416374 and mocked reproduction 40149416424; G6 unexecuted |
 | R01 | Maintained application architecture | Implemented; candidate acceptance tracked on PR #6 | Phase R gates: installed packaging, dependency boundaries, actual-source UBS, preserved baseline CI and independent reproduction |
 | A04 | Lambda MicroVM sandbox article curation | Queued for next knowledge curation | KQ01 in knowledge/context/current.md; compare with AgentCore hosting before proposing any ADR change |
+| D01 | Portable graphical documentation site | Implemented; locally verified | Locked build, canonical publication selection, original Symphonic videos, playback/pause/reduced-motion and four viewport checks; see reviews/documentation-site.md. Provider deployment conditional |
 | A03 | Code index evaluation | Queued after import | Pin Graphify, test representative navigation questions and Kiro access; compare accuracy against direct search |
 | K01 | Hosted Kiro feasibility | Queued | Auth/entitlement, planning stop/continue, required tool startup, isolated concurrency and recovery proven live |
 | K02 | Durable engineering execution | Queued | Claims, budgets, callback/cancellation fencing and integration, with independent tests |

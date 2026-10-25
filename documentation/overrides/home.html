@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block hero %}
+<section class="ac-hero" aria-labelledby="ambient-title">
+  <div class="ac-scenes" data-ambient-scenes aria-hidden="true">
+    <div class="ac-scene is-active" style="background-image:url('{{ 'assets/images/scene-01.webp' | url }}')"><video muted loop playsinline preload="none" poster="{{ 'assets/images/scene-01.webp' | url }}" data-webm="{{ 'assets/images/scene-01.webm' | url }}" data-mp4="{{ 'assets/images/scene-01.mp4' | url }}"></video></div>
+    <div class="ac-scene" style="background-image:url('{{ 'assets/images/scene-02.webp' | url }}')"><video muted loop playsinline preload="none" poster="{{ 'assets/images/scene-02.webp' | url }}" data-webm="{{ 'assets/images/scene-02.webm' | url }}" data-mp4="{{ 'assets/images/scene-02.mp4' | url }}"></video></div>
+    <div class="ac-scene" style="background-image:url('{{ 'assets/images/scene-03.webp' | url }}')"><video muted loop playsinline preload="none" poster="{{ 'assets/images/scene-03.webp' | url }}" data-webm="{{ 'assets/images/scene-03.webm' | url }}" data-mp4="{{ 'assets/images/scene-03.mp4' | url }}"></video></div>
+  </div>
+  <div class="ac-veil" aria-hidden="true"></div>
+  <div class="ac-wrap ac-hero-grid">
+    <div class="ac-copy">
+      <p class="ac-eyebrow">A team workspace for ambient agents</p>
+      <h1 id="ambient-title">Give agents room.<br><span>Keep the thread.</span></h1>
+      <p class="ac-lead">Signals become work. Agents get the context to act. Engineers keep the decisions, the evidence and the authority.</p>
+      <div class="ac-actions"><a class="ac-button ac-button-primary" href="{{ 'start/' | url }}">Explore the project</a><a class="ac-button" href="{{ 'blueprint/' | url }}">Read the blueprint</a></div>
+      <p class="ac-status">Maintained baseline · Kiro engineering route in design</p>
+    </div>
+    <figure class="ac-hero-art"><img src="{{ 'assets/images/ambient-cell.svg' | url }}" width="880" height="780" alt="Illustration of three isolated agent workspaces surrounding a shared team context, with an evidence path returning to the engineer."><figcaption>One shared purpose. Separate places to work.</figcaption></figure>
+  </div>
+  <div class="ac-wrap ac-scene-controls" role="group" aria-label="Cover photographs">
+    <button type="button" data-scene="0" aria-label="Show first photograph" aria-pressed="true">01</button>
+    <button type="button" data-scene="1" aria-label="Show second photograph" aria-pressed="false">02</button>
+    <button type="button" data-scene="2" aria-label="Show third photograph" aria-pressed="false">03</button>
+    <button type="button" data-scene-pause aria-pressed="false">Pause motion</button>
+  </div>
+</section>
+{% endblock %}
