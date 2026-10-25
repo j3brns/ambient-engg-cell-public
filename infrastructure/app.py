@@ -9,6 +9,7 @@ from cdk_nag import AwsSolutionsChecks
 from infrastructure.config import AppConfig, CognitoConfig, MonitoringConfig
 from infrastructure.infrastructure_stack import InfrastructureStack
 from infrastructure.multi_agent_stack import MultiAgentStack
+from infrastructure.operations import restrict_rehearsal_roles
 from infrastructure.paths import CONFIG_PATH
 
 # Load app configuration
@@ -49,6 +50,7 @@ config = AppConfig(
     account=os.environ.get("CDK_DEFAULT_ACCOUNT"),
     monitoring=monitoring_config,
     cognito=cognito_config,
+    disable_agent_execution=config_data.get("disable_agent_execution", False),
     retain_data_on_delete=config_data.get("retain_data_on_delete", False),
     enable_waf=config_data.get("enable_waf", False),
     ip_allow_list=config_data.get("ip_allow_list"),
@@ -78,5 +80,9 @@ multi_agent_stack = MultiAgentStack(
 
 # Multi-agent stack depends on base stack for Cognito user pool
 multi_agent_stack.add_dependency(base_stack)
+
+if config.disable_agent_execution:
+    restrict_rehearsal_roles(base_stack)
+    restrict_rehearsal_roles(multi_agent_stack)
 
 app.synth()

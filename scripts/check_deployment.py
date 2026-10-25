@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 from datetime import datetime, timezone
 from http.client import HTTPException
@@ -131,8 +132,11 @@ def main() -> int:
         "accepted": False,
     }
     try:
+        account = os.environ.get("AWS_ACCOUNT_ID", "")
+        if not re.fullmatch(r"[0-9]{12}", account):
+            raise ValueError("Configure AWS_ACCOUNT_ID")
         identity = aws(args.region, "sts", "get-caller-identity")
-        if identity["Account"] != "619827396949":
+        if identity["Account"] != account:
             raise ValueError("Wrong AWS account")
         report["account"] = identity["Account"]
         stack = aws(args.region, "cloudformation", "describe-stacks", "--stack-name", args.stack)[

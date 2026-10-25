@@ -1,5 +1,6 @@
 workflow:
   rules:
+  - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $AWS_SANDBOX_ACTION =~ /^(prepare|deploy|destroy)$/'
   - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $AWS_SANDBOX_SMOKE == "true"'
   - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -207,7 +208,7 @@ aws-sandbox-smoke:
   script:
   - test -n "$AWS_SMOKE_ROLE_ARN"
   - test "$AWS_REGION" = us-east-1
-  - test "$AWS_SMOKE_ROLE_ARN" = arn:aws:iam::619827396949:role/ambient-gitlab-smoke
+  - test -n "$AWS_SMOKE_ROLE_ARN"
   - umask 077
   - export AWS_WEB_IDENTITY_TOKEN_FILE="$(mktemp)"
   - trap 'rm -f "$AWS_WEB_IDENTITY_TOKEN_FILE"' EXIT
@@ -221,3 +222,95 @@ aws-sandbox-smoke:
     when: always
     expire_in: 14 days
     paths: [dist/verification/deployment.json]
+
+.sandbox-delivery:
+  stage: deploy
+  image: python:3.11.14-bookworm@sha256:7489d7e0542e9e5548fb1b0a8689ae7dfefc10bae31c21aa11f1046a2e5bc37f
+  timeout: 125m
+  resource_group: ambient-sandbox-delivery
+  before_script:
+  - apt-get update && apt-get install -y --no-install-recommends curl xz-utils ca-certificates
+  - "set -eu\ncase \"$(uname -m)\" in\n  x86_64) NODE_ARCH=x64 ;;\n  aarch64) NODE_ARCH=arm64 ;;\n  *) echo 'Unsupported Node\
+    \ architecture' >&2; exit 1 ;;\nesac\nNODE_ARCHIVE=\"node-v22.14.0-linux-${NODE_ARCH}.tar.xz\"\ncurl --fail --silent --show-error\
+    \ --location \"https://nodejs.org/dist/v22.14.0/${NODE_ARCHIVE}\" -o \"/tmp/${NODE_ARCHIVE}\"\ncurl --fail --silent --show-error\
+    \ --location https://nodejs.org/dist/v22.14.0/SHASUMS256.txt -o /tmp/node-SHASUMS256.txt\ncd /tmp\nawk -v archive=\"$NODE_ARCHIVE\"\
+    \ '$2 == archive { print; found=1 } END { if (!found) exit 1 }' node-SHASUMS256.txt | sha256sum --check --strict -\ntar\
+    \ -xJf \"$NODE_ARCHIVE\" --strip-components=1 -C /usr/local\ncd \"$CI_PROJECT_DIR\"\nnode --version\n"
+  - python -m pip install 'uv==0.11.33'
+  - uv sync --locked --extra platform --extra infrastructure
+sandbox-prepare:
+  extends: .sandbox-delivery
+  stage: verify
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $AWS_SANDBOX_ACTION =~ /^(prepare|deploy)$/
+    when: manual
+    allow_failure: false
+  - when: never
+  script:
+  - uv run --no-sync python scripts/sandbox_delivery.py prepare --revision "$CI_COMMIT_SHA"
+  artifacts:
+    paths:
+    - dist/sandbox-assembly/
+    expire_in: 7 days
+sandbox-deploy:
+  extends: .sandbox-delivery
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $AWS_SANDBOX_ACTION == "deploy"
+    when: manual
+    allow_failure: false
+  - when: never
+  environment:
+    name: ambient-sandbox
+    action: start
+  id_tokens:
+    AWS_OIDC_TOKEN:
+      aud: sts.amazonaws.com
+  script:
+  - test "$SANDBOX_IAM_REVIEWED" = true
+  - test -n "$AWS_ROLE_ARN"
+  - test "$AWS_REGION" = us-east-1
+  - uv run --no-sync python scripts/sandbox_delivery.py verify --revision "$CI_COMMIT_SHA"
+  - umask 077
+  - export AWS_WEB_IDENTITY_TOKEN_FILE="$(mktemp)"
+  - trap 'rm -f "$AWS_WEB_IDENTITY_TOKEN_FILE"' EXIT
+  - printf '%s' "$AWS_OIDC_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+  - unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
+  - uv run --no-sync python scripts/sandbox_delivery.py deploy --revision "$CI_COMMIT_SHA" --confirmation "${SANDBOX_DESTROY_CONFIRMATION:-}"
+  artifacts:
+    when: always
+    paths:
+    - dist/verification/sandbox-*.json
+    expire_in: 14 days
+  needs:
+  - job: sandbox-prepare
+    artifacts: true
+sandbox-destroy:
+  extends: .sandbox-delivery
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $AWS_SANDBOX_ACTION == "destroy"
+    when: manual
+    allow_failure: false
+  - when: never
+  environment:
+    name: ambient-sandbox-destroy
+    action: start
+  id_tokens:
+    AWS_OIDC_TOKEN:
+      aud: sts.amazonaws.com
+  script:
+  - test "$SANDBOX_IAM_REVIEWED" = true
+  - test -n "$AWS_DESTROY_ROLE_ARN"
+  - test "$AWS_REGION" = us-east-1
+  - test "$SANDBOX_DESTROY_CONFIRMATION" = "DELETE amb-sandbox $AWS_ACCOUNT_ID"
+  - export AWS_ROLE_ARN="$AWS_DESTROY_ROLE_ARN"
+  - umask 077
+  - export AWS_WEB_IDENTITY_TOKEN_FILE="$(mktemp)"
+  - trap 'rm -f "$AWS_WEB_IDENTITY_TOKEN_FILE"' EXIT
+  - printf '%s' "$AWS_OIDC_TOKEN" > "$AWS_WEB_IDENTITY_TOKEN_FILE"
+  - unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
+  - uv run --no-sync python scripts/sandbox_delivery.py destroy --revision "$CI_COMMIT_SHA" --confirmation "${SANDBOX_DESTROY_CONFIRMATION:-}"
+  artifacts:
+    when: always
+    paths:
+    - dist/verification/sandbox-*.json
+    expire_in: 14 days

@@ -69,3 +69,9 @@ GitHub documentation builds and private workflow artifacts remain enabled; Pages
 Retained-data mode applies the CloudFormation retention policy to each provisioned Cognito user as well as its pool. Pool deletion protection alone does not protect separately declared user resources during stack teardown. Disposable mode explicitly permits deletion of both; review this in the synthesized base template.
 
 The deployment smoke script uses the locked platform extra (boto3), independently of runtime installation. Both provider adapters invoke scripts/check_deployment.py and retain its redacted JSON report. Dedicated smoke role variables are required; delivery permissions and credentials are never inferred from the deployment role. See RUNBOOK.md and GITLAB.md for execution and commissioning.
+
+Sandbox delivery uses scripts/sandbox_delivery.py for offline assembly preparation, digest verification and fixed-target first deployment/teardown. Both CI providers invoke the same commands. Preparation installs the locked infrastructure/platform extras and builds frontend via npm ci; CDK CLI uses exact aws-cdk@2.1146.1. Delivery never regenerates the reviewed assembly. See RUNBOOK.md for configuration, protected approval variables and uncommissioned IAM gates. New network operations remain opt-in manual jobs, outside ordinary verification.
+
+Target account and caller/delegated role identities now come from provider variables, with missing/wrong-account configuration rejected. Workflow literals have been removed at the user's request; templates and receipts still identify the actual target at execution.
+
+GitHub delivery selects the raw action-specific ARN into a step output after requiring it; missing destroy configuration cannot fall back to the deploy identity.

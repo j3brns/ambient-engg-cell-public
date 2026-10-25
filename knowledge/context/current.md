@@ -83,3 +83,7 @@ The owner retired the calculator and its evaluation dependency. The maintained e
 The owner requested remediation after targeted review reproduced coerced automatic-execution flags, partial notification provisioning and hidden storage failures. The maintained design/runbook now specify strict signal input, inactive pending provisioning, a per-message pre-invocation marker, bounded conversations/log previews and explicit retention/deletion/monitoring configuration. Follow the [ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for candidate evidence. No live application deployment or production sign-off is implied; standalone-chat fencing, paginated storage and live recovery remain separate gaps.[^session]
 
 Deployment smoke preparation now includes a shared read-only harness with GitHub/GitLab entry points; live execution and provider trust are unverified. See docs/IMPLEMENTATION_PLAN.md for status.
+
+Sandbox first-deployment and teardown workflow preparation is in progress through one shared delivery script and GitHub/GitLab adapters. Model/runtime denies are explicit for rehearsal. Live IAM/bootstrap commissioning remains blocked; see docs/IMPLEMENTATION_PLAN.md.
+
+Delivery target account and role identities are injected provider configuration rather than workflow literals.

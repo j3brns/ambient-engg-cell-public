@@ -6,11 +6,13 @@ Builder functions receive the owning stack as their construct scope. This keeps
 logical IDs stable while the orchestrator controls dependency ordering.
 """
 
-from aws_cdk import CfnOutput, CfnResource, Duration, RemovalPolicy
+import jsii
+from aws_cdk import Aspects, CfnOutput, CfnResource, Duration, IAspect, RemovalPolicy
 from aws_cdk import aws_cloudwatch as cloudwatch
 from aws_cdk import aws_cloudwatch_actions as actions
 from aws_cdk import aws_events as events
 from aws_cdk import aws_events_targets as targets
+from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_logs as logs
 from aws_cdk import aws_ssm as ssm
@@ -233,9 +235,9 @@ def add_nag_suppressions(stack):
                 # than a blanket, stack-wide suppression with no
                 # `appliesTo` - that would silence every current AND
                 # FUTURE wildcard finding, masking accidental
-                # over-broad grants added later. Regenerate this
-                # list with `cdk synth` if resources are added,
-                # renamed, or reordered.
+                # over-broad grants added later. Resource identities are derived from their
+                # owning constructs so renamed stacks keep exact scope.
+                # Review new wildcard grants independently.
                 "id": "AwsSolutions-IAM5",
                 "reason": "DynamoDB GSI grants (table + all indexes), S3 bucket-deployment/signal-processing actions scoped to specific buckets, and the CDK asset bucket used by BucketDeployment all require a trailing wildcard by construct design",
                 "appliesTo": [
@@ -244,14 +246,14 @@ def add_nag_suppressions(stack):
                     "Action::s3:GetBucket*",
                     "Action::s3:GetObject*",
                     "Action::s3:List*",
-                    "Resource::<reactstarterAgentRegistryTableBB07C774.Arn>/index/*",
-                    "Resource::<reactstarterAmbientSignalsTableF850C89A.Arn>/index/*",
-                    "Resource::<reactstarterChatExecutionFunction41221382.Arn>:*",
-                    "Resource::<reactstarterChatThreadsTableDDAA57CD.Arn>/index/*",
-                    "Resource::<reactstarterConversationStoreTable2E465338.Arn>/index/*",
-                    "Resource::<reactstarterSignalUploadsBucket97B46C5E.Arn>/*",
-                    "Resource::<reactstarterTaskRegistryTableB4A069AD.Arn>/index/*",
-                    "Resource::<reactstarterWebsiteBucket50502CD9.Arn>/*",
+                    f"Resource::<{stack.get_logical_id(stack.agent_registry_table.node.default_child)}.Arn>/index/*",
+                    f"Resource::<{stack.get_logical_id(stack.ambient_signals_table.node.default_child)}.Arn>/index/*",
+                    f"Resource::<{stack.get_logical_id(stack.chat_execution_function.node.default_child)}.Arn>:*",
+                    f"Resource::<{stack.get_logical_id(stack.chat_threads_table.node.default_child)}.Arn>/index/*",
+                    f"Resource::<{stack.get_logical_id(stack.conversation_store_table.node.default_child)}.Arn>/index/*",
+                    f"Resource::<{stack.get_logical_id(stack.signal_uploads_bucket.node.default_child)}.Arn>/*",
+                    f"Resource::<{stack.get_logical_id(stack.task_registry_table.node.default_child)}.Arn>/index/*",
+                    f"Resource::<{stack.get_logical_id(stack.website_bucket.node.default_child)}.Arn>/*",
                     # AgentCore runtime ARNs still need a trailing
                     # `runtime/*` wildcard per allowed region (the
                     # runtime id itself isn't known at synth time).
@@ -329,3 +331,62 @@ def add_nag_suppressions(stack):
         ],
         apply_to_children=True,
     )
+
+
+@jsii.implements(IAspect)
+class RehearsalRoleDeny:
+    """Apply before role creation, including lazily created CDK helper roles."""
+
+    def visit(self, resource):
+        if (
+            isinstance(resource, CfnResource)
+            and not isinstance(resource, iam.CfnRole)
+            and resource.cfn_resource_type == "AWS::IAM::Role"
+        ):
+            # CDK's auto-delete provider emits a generic role with managed policies only.
+            if "S3AutoDeleteObjectsCustomResourceProvider" not in resource.node.path:
+                raise ValueError("Unreviewed generic IAM role in rehearsal")
+            resource.add_property_override(
+                "Policies",
+                [
+                    {
+                        "PolicyName": "ambient-rehearsal-no-agent-execution",
+                        "PolicyDocument": {
+                            "Version": "2012-10-17",
+                            "Statement": [
+                                {
+                                    "Effect": "Deny",
+                                    "Action": ["bedrock:*", "bedrock-agentcore:*"],
+                                    "Resource": "*",
+                                }
+                            ],
+                        },
+                    }
+                ],
+            )
+        if isinstance(resource, iam.CfnRole):
+            policies = resource.policies or []
+            if any(
+                policy.policy_name == "ambient-rehearsal-no-agent-execution" for policy in policies
+            ):
+                return
+            resource.policies = [
+                *policies,
+                iam.CfnRole.PolicyProperty(
+                    policy_name="ambient-rehearsal-no-agent-execution",
+                    policy_document={
+                        "Version": "2012-10-17",
+                        "Statement": [
+                            {
+                                "Effect": "Deny",
+                                "Action": ["bedrock:*", "bedrock-agentcore:*"],
+                                "Resource": "*",
+                            }
+                        ],
+                    },
+                ),
+            ]
+
+
+def restrict_rehearsal_roles(stack):
+    Aspects.of(stack).add(RehearsalRoleDeny())
