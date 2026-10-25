@@ -13,13 +13,14 @@ from cdk_nag import AwsSolutionsChecks
 from infrastructure.config import AppConfig, CognitoConfig, MonitoringConfig
 from infrastructure.infrastructure_stack import InfrastructureStack
 from infrastructure.multi_agent_stack import MultiAgentStack
+from infrastructure.operations import restrict_rehearsal_roles
 from infrastructure.paths import FRONTEND_DIST, PROJECT_ROOT
 
 
 @pytest.fixture(
     scope="module",
-    params=[(True, False), (False, False), (True, True)],
-    ids=["partition-literal", "partition-token", "retained-data"],
+    params=[(True, False, False), (False, False, False), (True, True, False), (True, False, True)],
+    ids=["partition-literal", "partition-token", "retained-data", "rehearsal"],
 )
 def platform(tmp_path_factory, request):
     temporary = tmp_path_factory.mktemp("offline-cdk")
@@ -31,8 +32,9 @@ def platform(tmp_path_factory, request):
     app = cdk.App(outdir=str(temporary / "out"), context=context)
     cdk.Aspects.of(app).add(AwsSolutionsChecks(verbose=True))
     config = AppConfig(
-        stack_name="react-starter",
+        stack_name="amb-sandbox" if request.param[2] else "react-starter",
         retain_data_on_delete=request.param[1],
+        disable_agent_execution=request.param[2],
         region="us-east-1",
         account="111111111111",
         monitoring=MonitoringConfig(alert_email="offline@example.com"),
@@ -61,6 +63,9 @@ def platform(tmp_path_factory, request):
             alerts_topic=base.alerts_topic,
             env=environment,
         )
+        if config.disable_agent_execution:
+            restrict_rehearsal_roles(base)
+            restrict_rehearsal_roles(stack)
         template = assertions.Template.from_stack(stack)
         app.synth()
     return template, temporary / "out"
@@ -101,8 +106,8 @@ def test_platform_resources_and_queue_retry_contract(platform):
 def test_human_conversation_state_is_retained_with_expiry(platform):
     template, _ = platform
     tables = template.find_resources("AWS::DynamoDB::Table")
-    for suffix in ["ConversationStoreTable2E465338", "ChatThreadsTableDDAA57CD"]:
-        table = next(value for key, value in tables.items() if key.endswith(suffix))
+    for suffix in ["ConversationStoreTable", "ChatThreadsTable"]:
+        table = next(value for key, value in tables.items() if suffix in key)
         assert table["Properties"]["TimeToLiveSpecification"] == {
             "AttributeName": "ttl",
             "Enabled": True,
@@ -186,7 +191,7 @@ def test_lambda_handlers_use_the_installable_platform_package(platform):
     application_functions = [
         function["Properties"]
         for function in functions.values()
-        if function["Properties"].get("FunctionName", "").startswith("react-starter-")
+        if function["Properties"].get("Handler", "").startswith("ambient_cell.")
     ]
     assert len(application_functions) == 9
     assert {function["Handler"] for function in application_functions} == {
@@ -248,7 +253,8 @@ def test_storage_lifecycle_and_operational_alarms(platform):
     for alarm in template.find_resources("AWS::CloudWatch::Alarm").values():
         assert alarm["Properties"]["AlarmActions"]
         assert alarm["Properties"]["TreatMissingData"] == "notBreaching"
-    base = json.loads((out / "react-starter.template.json").read_text())
+    base_path = next(path for path in out.glob("*.template.json") if "-MultiAgent" not in path.name)
+    base = json.loads(base_path.read_text())
     pool = next(v for v in base["Resources"].values() if v["Type"] == "AWS::Cognito::UserPool")
     assert pool["DeletionPolicy"] == ("Retain" if retained else "Delete")
 
@@ -260,3 +266,24 @@ def test_storage_lifecycle_and_operational_alarms(platform):
     assert users and all(
         user["DeletionPolicy"] == ("Retain" if retained else "Delete") for user in users
     )
+
+
+def test_rehearsal_denies_are_present_at_role_creation(platform, request):
+    _, output = platform
+    rehearsal = request.node.callspec.params["platform"][2]
+    for path in output.glob("*.template.json"):
+        resources = json.loads(path.read_text())["Resources"]
+        for resource in resources.values():
+            if resource["Type"] != "AWS::IAM::Role":
+                continue
+            policies = resource.get("Properties", {}).get("Policies", [])
+            denies = [
+                statement
+                for policy in policies
+                for statement in policy["PolicyDocument"]["Statement"]
+                if statement.get("Effect") == "Deny"
+                and statement.get("Resource") == "*"
+                and set(statement.get("Action", [])) >= {"bedrock:*", "bedrock-agentcore:*"}
+                and "Condition" not in statement
+            ]
+            assert bool(denies) == rehearsal

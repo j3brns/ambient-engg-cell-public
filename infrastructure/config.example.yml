@@ -29,3 +29,7 @@ cognito:
 # retain buckets/tables and enable DynamoDB deletion protection. TTL/lifecycle
 # expiration still applies independently, including 30-day conversation retention.
 retain_data_on_delete: false
+
+# Infrastructure-only rehearsal: explicit deny on application/helper roles.
+# Leave false for normal agent execution; the sandbox preparation sets true.
+disable_agent_execution: false

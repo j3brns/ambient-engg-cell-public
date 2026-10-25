@@ -333,3 +333,9 @@ CDK creates actionable SNS-backed alarms when monitoring is enabled: nine applic
 
 
 Signal activation additionally requires the same existing owner/provisioning revision; deletion during notification work must never recreate an enabled partial row. Configuration-only edits preserve the intended enabled state, and update/delete staging also requires the existing owner. This is a database publication fence; concurrent external notification edits still need reconciliation. Conversation content uses its own UTF-8 budget and metadata has a separate1024-byte budget, avoiding false overflow from JSON escaping.
+
+## Infrastructure-only rehearsal
+
+AppConfig.disable_agent_execution defaults false. When explicitly enabled, a CDK aspect embeds an unconditional bedrock:* and bedrock-agentcore:* deny in every created IAM role before provisioning. This includes lazy helper roles; the pinned CDK auto-delete provider emits a generic role with managed policies only, handled explicitly and checked by synthesis. Unknown generic IAM roles fail rehearsal synthesis. Normal application permissions remain unchanged. This prevents these roles invoking paid models/runtimes; it does not replace the review of CloudFormation execution permissions or protect against an authorised infrastructure change removing the deny.
+
+Reviewed wildcard exceptions derive resource IDs from their concrete construct owners, retaining exact ARN suffix scope when the stack name changes. No resource/global wildcard suppression was added for the rehearsal.
