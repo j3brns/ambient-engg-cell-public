@@ -77,3 +77,5 @@ Delivery review lessons: preflight absence is not atomic first-create authority;
 Target account and caller/delegated role identities now come from provider variables, with missing/wrong-account configuration rejected. Workflow literals have been removed at the user's request; templates and receipts still identify the actual target at execution.
 
 Prepared dependency findings must be resolved from advisory paths, not npm audit fix --force. Router remediation required a supported major migration, with mocked navigation/browser proof. An ignored CDK property is not an enforced control: preserve the TLS limitation when removing its misleading setting. IAM review must cover the actual manifest-selected roles, not only separately configured ARN variables. Every changed assembly needs a fresh approval digest.
+
+Bootstrap preparation must use provider handler permissions as evidence rather than guessing CRUD grants. These permissions cover optional properties and still need scoping. Do not generate an attachable Resource:* policy from the inventory or present a review draft as commissioned IAM. Direct DeleteStack denial does not prevent destructive updates.

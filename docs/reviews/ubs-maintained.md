@@ -221,3 +221,7 @@ Warning groups are now3 intentional exact-int checks,7 textual JSON parse warnin
 ## Preparation warning remediation —25 October2026
 
 Fresh pinned scan:74 files,11 critical-labelled public comparisons,27 warnings and332 informational observations. Raw report405fe212688422721512151c702349944031c570ed5d9ea65b392232bf481c64; inventoryaa8eb0bd3efe55d49c61588523fa48dae13d58f3384a98829d1e11a9540f58ec. The two added warning labels are the textual/AST matches for the delegated-role manifest decoder in sandbox_delivery. The enclosing CLI reporting boundary fails closed; the mismatch regression verifies refusal before AWS work. Prior comparison, exact-int, open/with and deprecated-prefix dispositions still apply. No scanner policy/suppression changed. Fresh remote CI evidence remains required.
+
+## Offline bootstrap review tooling —25 October2026
+
+Pinned scan75 files:12 critical-labelled comparisons,33 warnings,335 info. Raw report33ed8690c67c33b042b4b7f7d412d0ae8b1f964f2154f130067360cca1b7f520; inventoryff7e52cf958d7ec6ea47fbd134ccc57c3515745c29412de03ad006f31216f67d. The extra critical site compares the public pinned standard-template fingerprint, not secret material. Three new JSON decoder sites each receive textual and AST warning labels; invalid source data raises before the success message and never calls AWS. The CLI is an offline review generator, not an apply command. Earlier dispositions remain; no scanner/symbol/suppression changes were made to evade findings.
