@@ -15,7 +15,8 @@ This is the implementation ledger. ADRs own design decisions; the OKF corpus exp
 | F07 | Foundation verification and documentation reconciliation | Merged | PR #3; application verification is tracked separately |
 | A01 | Pinned intact import | Imported; provenance verified | Complete upstream pin imported at eecd3a8 via trusted workflow 40146876166; normal clone verified |
 | A02 | Reproduce, contract-test and extract baseline | G5 accepted; PR #5 merged | Final head 83059e1 passed Quality 40149416374 and mocked reproduction 40149416424; G6 unexecuted |
-| R01 | Maintained application architecture | In progress; no acceptance claimed | Phase R gates: installed packaging, dependency boundaries, actual-source UBS, preserved baseline CI and independent reproduction |
+| R01 | Maintained application architecture | Implemented; candidate acceptance tracked on PR #6 | Phase R gates: installed packaging, dependency boundaries, actual-source UBS, preserved baseline CI and independent reproduction |
+| A04 | Lambda MicroVM sandbox article curation | Queued for next knowledge curation | KQ01 in knowledge/context/current.md; compare with AgentCore hosting before proposing any ADR change |
 | A03 | Code index evaluation | Queued after import | Pin Graphify, test representative navigation questions and Kiro access; compare accuracy against direct search |
 | K01 | Hosted Kiro feasibility | Queued | Auth/entitlement, planning stop/continue, required tool startup, isolated concurrency and recovery proven live |
 | K02 | Durable engineering execution | Queued | Claims, budgets, callback/cancellation fencing and integration, with independent tests |
@@ -79,3 +80,8 @@ Phase R is a separate architectural refactor after merged PR #5. [The plan](AMBI
 Local integrated runtime evidence: 194 platform checks, 13 offline CDK checks, 57 agent checks, installed entrypoints with SDK HTTP denied, and the enforced core coverage floors. The last critical-core measurement is 91.67% branch-only and 93% combined; full legacy/runtime coverage is reported separately. Current candidate counts and input hashes belong to the maintained-refactor receipt, not the older ingestion receipt. Native frontend formatting/lint/build and four browser scripts are required, with screenshots retained by CI. Pinned UBS now covers the actual application and deployment Python; all findings require the linked independent disposition rather than a clean claim.
 
 R0–R4 implementation is complete. R5 acceptance is determined by the fixed-candidate independent review and current Quality/runtime/image checks on the maintained-refactor pull request. Missing or failed checks still prevent acceptance; a candidate is not merged automatically. Kiro and live AWS remain separate.
+
+
+### Phase R delivery evidence
+
+[The maintained-refactor review](reviews/maintained-refactor.md) and [machine receipt](evidence/maintained-refactor.json) record independent clean reproduction and passing source-candidate GitHub Quality, runtime, Floci, frontend and network-disabled image checks. R0–R4 are implemented; R5 has independent source evidence and published CI. PR #6 carries the maintained implementation for human review. Its current head’s checks govern final acceptance, including documentation-only close-out; no old badge is substituted. The implemented scope is the maintained-baseline refactor; later Kiro and live AWS milestones remain separate.

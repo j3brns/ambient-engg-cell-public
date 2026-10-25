@@ -56,3 +56,15 @@ The full upstream pin `7b9e0f1b7d45ac4c704e6f40090d029323e43c79` is imported wit
 ## Source reconciliation
 
 All three supplied attachments were read in full and reconciled in [the coverage matrix](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/reviews/maintained-source-reconciliation.md). Symphonic informs contributor isolation, inspectable evidence and learning; its orchestration runtime is not adopted. The ambient article supplies the baseline contract. Coding-agent hosting claims guide later feasibility and do not prove current APIs, attachment behaviour or Kiro authentication. Curated source pages remain draft rather than live-verified capability records.
+
+
+## Maintained application evidence — 25 October 2026
+
+Phase R is implemented and published for review in [PR #6](https://github.com/j3brns/ambient-engg-cell-public/pull/6). The [maintained review](https://github.com/j3brns/ambient-engg-cell-public/blob/refactor/maintained-application/docs/reviews/maintained-refactor.md) binds independent reproduction to source tree d888f39d and passing Quality/runtime/image runs; current-head checks still govern acceptance. The installed package separates pure policy, explicit job-effect ports/AWS composition and the baseline framework agent. Frontend/CDK assets are maintained at root; history and MIT-0 notices preserve the source. UBS scans70 actual Python files with independently reviewed findings, not an asserted clean result. Kiro and live AWS remain separate.
+
+
+## Next curation queue
+
+**KQ01 — queued, not ingested:** Julian requested on 25 October 2026 that [Running self-hosted AI agent sandboxes with AWS Lambda MicroVMs](https://aws.amazon.com/blogs/compute/running-self-hosted-ai-agent-sandboxes-with-aws-lambda-microvms/) be ingested at the next knowledge curation. The URL/title were checked; no source synthesis or architecture decision has been adopted yet.
+
+At that curation, create the sourced record and compare its execution-sandbox/control-plane boundaries with the existing AgentCore hosting material. Review isolation, lifecycle/persistence, identity/credential scope, networking, concurrency, dispatch/deduplication and recovery claims. Verify current API/region/quota and exactly-once wording against primary documentation before promoting claims. Link the synthesis and regenerate the graph. Keep the present phase R implementation and accepted ADRs unchanged unless a separately evidenced decision supersedes them.

@@ -11,3 +11,10 @@ The integrated local runtime passes platform194, infrastructure13 and agent57 te
 The code corrects eager STS/import-order effects, malformed input500s, cached retry state mutation, unowned direct execution, calculator power bounds, HTTP deadlines and generated-asset contamination. No invocation lease, initial-message ordering, exactly-once effects, notification rollback or managed AWS delivery guarantee has been added. The existing signal row may persist if later notification setup fails. GitLab runner and live AgentCore/CLI deployment are unverified; inspect GITLAB.md and agent/README.md before their separate gates.
 
 Before final handover parse pending learning in SESSION_REVIEW.md. Preserve another agent’s workspace and uncommitted work. The maintained branch is for review; human acceptance and merge remain separate from agent evidence.
+
+
+## Published evidence
+
+[PR #6](https://github.com/j3brns/ambient-engg-cell-public/pull/6) contains phase R. Source candidate 29cd91b/tree d888f39d passed Quality40154223627 and mocked runtime/image40154223597, including a real image /ping with networking disabled. Independent fresh reproduction passed all local gates and left source clean. Use [the review](reviews/maintained-refactor.md) and [receipt](evidence/maintained-refactor.json); verify the current PR head before claiming final acceptance. Documentation close-out changes no implementation inputs. The branch remains unmerged for human review.
+
+Next knowledge curation must process KQ01 in knowledge/context/current.md: the user’s Lambda MicroVM sandbox article is queued, not yet ingested. Compare it with the existing AgentCore hosting synthesis before changing decisions.

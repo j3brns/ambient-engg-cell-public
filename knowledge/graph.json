@@ -650,7 +650,7 @@
     {
       "id": "context/current",
       "path": "context/current.md",
-      "sha256": "05b7b7bd23e934432597dee66de62e3573d6205fe232242594f0adf86890010e",
+      "sha256": "a43b88905098359d239fc949218c0f0442f0e8157c224fbce0bed2dd7fbfe630",
       "status": "draft",
       "title": "Working context during maintained architecture refactor",
       "type": "Context"
@@ -828,10 +828,10 @@
     "blueprints/aws-coding-hosting.md": "c450a1cb9135668937d5f32888ba97e9f0421792974a1565301d9f203cb1fdd3",
     "concepts/curation.md": "3b4602805bd22022f15290df6ddc8498d7e6a34f9f1804ae0a18954d93b3fcd3",
     "concepts/evidence-learning.md": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
-    "context/current.md": "05b7b7bd23e934432597dee66de62e3573d6205fe232242594f0adf86890010e",
+    "context/current.md": "a43b88905098359d239fc949218c0f0442f0e8157c224fbce0bed2dd7fbfe630",
     "decisions/evolution.md": "253acab30e9eee55fe1ffd90f40599d34016f9e3bcf5257001ffea02b9a57a4b",
-    "index.md": "69ba827edb82160cdf032aaed8d0caed5bd7fd6e48518c65e416d20ab174ce55",
-    "log.md": "ea53fc48d253db9dc4a81c0cd72cddb0890f9e0cdf085442da9adba703a20a25",
+    "index.md": "461bb12d04e9fbebe59b80689cf188c12d4272ae3126f3519d78bba9f042a456",
+    "log.md": "6e6126fba5957f46425ced79b274cdb74c616733221bdebcbbe35a304e80d487",
     "project/overview.md": "bc8c62e29f16c670827e2d0e74b444c6b02d26e15a7bd5991c5746bc8e7ebbc7",
     "project/requirements.md": "365f65135c99c10ab8367105afb614a3cdc928231a25d442859b4d666e0a1803",
     "sources/ambient-article.md": "cc255485c696915c180a50a1d19cf32978ee3c9943f7e665e2e48cdd9509e034",

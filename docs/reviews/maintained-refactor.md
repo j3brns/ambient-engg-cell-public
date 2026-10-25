@@ -1,0 +1,24 @@
+# Maintained application refactor: acceptance evidence
+
+The [machine receipt](../evidence/maintained-refactor.json) binds implementation inputs, source/scan hashes, tested local and remote identities, independent reproduction and CI artefacts. Local e2a8e932 and remote29cd91b share tree d888f39d. The PR workflow checked synthetic merge fff119f7; it is distinguished from the branch head rather than presented as the same commit.
+
+| Gate | Result |
+| --- | --- |
+| Tooling / dependency / docs / OKF / package quality | 61 tests and full Make gate passed |
+| Platform / infrastructure / agent | 194 / 13 / 57 passed; no live-test skips |
+| Floci persistence/queue scenarios | 14 passed, real local SDK HTTP; scripted AgentCore |
+| Native frontend | pinned formatter, ESLint, TypeScript/Vite build and four browser scripts passed; 15 UI assertions and three screenshots |
+| Installed artefacts | all 45 runtime Python modules and MIT-0 notice; cold installed Lambda/agent imports outside checkout with SDK HTTP denied |
+| Image | locked build and real /ping response with networking disabled |
+| Critical policy/worker coverage | 91.67% branch-only; combined floor also passed |
+| Source UBS | 70 Python files;12 critical-labelled,17 warnings,271 info; independently dispositioned, not suppressed or called clean |
+
+Full legacy/runtime coverage remains lower and is recorded numerically in the receipt. Counts are inventories, not proof of untested behaviour. The independent reproducer used a fresh clone and fresh dependency environments, left source clean, repeated the source scan and compared all 70 inventory hashes. A separate semantic review found no concrete blocker and ran151 focused negative/recovery checks. Local Docker was unavailable; the remote image build and network-disabled smoke provide that evidence.
+
+Source-derived defects were repaired at the owner: lazy STS composition, agent import order, bounded SimpleEval power, bounded HTTP/error responses, malformed request400s, ownership/checkpoint-only execution, idempotent admission writes and generated-cache exclusion. Actual CDK asset tests preserve all 45 source modules and package data, ignore generated files and change the hash when source changes. All205 resource identities/IAM remain covered by the prior normalized comparison and current infrastructure assertions.
+
+The three supplied inputs are reconciled in [the source matrix](maintained-source-reconciliation.md); Symphonic contributor guidance is distinct from runtime controls. [ADR0015](../adr/0015-maintained-application.md) owns the maintained package and intentional cache-namespace cutover. [UPSTREAM.md](../../UPSTREAM.md) preserves provenance and licence verification without keeping a second runtime.
+
+Passing source-candidate CI: [Quality40154223627](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/40154223627), [PR runtime/image40154223597](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/40154223597), [push runtime/image40154184728](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/40154184728). These record the tested source candidate. Documentation close-out does not retroactively rewrite that identity; the current head of [PR #6](https://github.com/j3brns/ambient-engg-cell-public/pull/6) must pass its own checks before acceptance.
+
+No live AWS, Kiro, target GitLab, model-quality or exactly-once effects claim is made. Notification configuration can still fail after its signal row is saved; queue acceptance can remain uncertain. The large frontend bundle warning and minor Respond-label wrapping are baseline presentation limits. Human review/merge remains separate from agent evidence.
