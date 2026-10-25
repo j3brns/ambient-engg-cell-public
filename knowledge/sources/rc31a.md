@@ -11,7 +11,7 @@
   "sources": [
     {
       "id": "original",
-      "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/ambient-engineering-blueprint-rc-3-1a.html"
+      "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/b6fca1637381a47b218c83f7e4c50b7dad848bcf/docs/ambient-engineering-blueprint-rc-3-1a.html"
     }
   ],
   "source_sha256": "b8f8eb5bbe8171fb96c5d1b7498941f0edb7cefb7063f5973df26b33f47bb7d0",

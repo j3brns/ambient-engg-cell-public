@@ -15,7 +15,7 @@
     },
     {
       "id": "provider",
-      "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/adr/0010-git-provider-cli.md"
+      "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0010-git-provider-cli.md"
     }
   ],
   "context_as_of": "2026-10-24T22:29:13+00:00"
@@ -28,7 +28,7 @@ The product is the baseline ambient application plus Kiro engineering. Preserve 
 
 ## Active milestone
 
-Foundation hardening precedes source import: locked tooling and package build, staged knowledge enforcement, ownership/security/contribution guidance and a real pinned UBS scan. See the authoritative [implementation ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/IMPLEMENTATION_PLAN.md); this page is a handover, not a second task list.
+Foundation hardening precedes source import: locked tooling and package build, staged knowledge enforcement, ownership/security/contribution guidance and a real pinned UBS scan. See the authoritative [implementation ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md); this page is a handover, not a second task list.
 
 Implemented on the review branch: Python quality scaffold, Ruff complexity/logging checks, module-size gate, Make commands, both CI definitions, curated wiki and graph. The previous published head 8aca24a passed GitHub Quality. Foundation hardening and agent-guidance work passed 47 local tests and targeted fresh-agent decision trials; publication/current-head remote verification is the remaining F07 step. Initial runtime import/deployment has not happened.
 
@@ -47,7 +47,7 @@ See [overview](../project/overview.md), [requirements](../project/requirements.m
 
 ## Development delegation
 
-Contributor work uses a lightweight assignment contract and completion receipt with candidate-specific evidence; see [the convention](https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/WORK_PACKAGES.md). Concurrent writers require separate worktrees/clones and indexes. This is scaffold practice; application claims, fencing and durable receipts remain planned under K02.
+Contributor work uses a lightweight assignment contract and completion receipt with candidate-specific evidence; see [the convention](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/WORK_PACKAGES.md). Concurrent writers require separate worktrees/clones and indexes. This is scaffold practice; application claims, fencing and durable receipts remain planned under K02.
 
 Contributor policy and scaffold tooling govern development and ongoing maintenance after v1. Application runtime contracts have separate implementation and evidence obligations; neither concern substitutes for the other.
 
