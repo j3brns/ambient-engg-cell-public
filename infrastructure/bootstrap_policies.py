@@ -293,6 +293,11 @@ def execution_statements(account: str, boundary_arn: str) -> list[dict]:
             [f"arn:aws:s3:::{PREFIX}-*"],
             {"StringEquals": {"aws:RequestedRegion": REGION}},
         ),
+        statement(
+            "ReadBootstrapVersion",
+            ["ssm:GetParameter", "ssm:GetParameters"],
+            f"arn:aws:ssm:{REGION}:{account}:parameter/cdk-bootstrap/hnb659fds/version",
+        ),
         statement("ReadDiscovery", GLOBAL_READS.split(), "*"),
         statement(
             "CreateAndConfigureGeneratedIds",

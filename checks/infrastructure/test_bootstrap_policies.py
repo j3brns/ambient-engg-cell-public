@@ -163,3 +163,14 @@ def test_new_bucket_creation_does_not_depend_on_existing_owner_context():
     assert len(grant) == 1
     assert grant[0]["Resource"] == ["arn:aws:s3:::amb-sandbox-*"]
     assert grant[0]["Condition"] == {"StringEquals": {"aws:RequestedRegion": "us-east-1"}}
+
+
+def test_cloudformation_can_resolve_only_the_bootstrap_version_parameter():
+    expected = f"arn:aws:ssm:us-east-1:{ACCOUNT}:parameter/cdk-bootstrap/hnb659fds/version"
+    for action in ("ssm:GetParameter", "ssm:GetParameters"):
+        grants = matching(statements(), action)
+        assert any(item["Resource"] == expected for item in grants)
+        assert all(item["Resource"] != "*" for item in grants)
+    bootstrap = next(item for item in statements() if item["Sid"] == "ReadBootstrapVersion")
+    assert set(bootstrap["Action"]) == {"ssm:GetParameter", "ssm:GetParameters"}
+    assert not matching(application_boundary(ACCOUNT, BOUNDARY)["Statement"], "ssm:GetParameters")
