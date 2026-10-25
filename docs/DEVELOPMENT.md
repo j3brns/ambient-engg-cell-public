@@ -33,6 +33,8 @@ Vite emits version.json into dist and serves stable development metadata without
 
 ## CI and maintenance
 
+The AWS credential action is pinned to v6.3.0 (e1253824e5c10ff9df46874f81ed3ec929e19cfd), whose declared runtime is Node.js 24. The earlier v5.1.0 pin declared Node.js 20 and produced a runner deprecation warning. This upgrade requires a fresh manual identity run after merge; static verification does not prove federation.
+
 The manual AWS sandbox workflow runs only from main and uses the ambient-sandbox GitHub environment. Set environment variables AWS_ROLE_ARN and AWS_REGION; never add static AWS keys. Its only AWS operation after OIDC role assumption is sts:GetCallerIdentity, with a 15-minute session and an explicit expected-account check. A successful run proves federation to the selected role, not deployment permissions or application readiness. The initial role has no attached deployment permissions. Review the environment's main-only deployment rule separately from the workflow condition.
 
 Keep the Actions allowlist limited to GitHub actions and the pinned aws-actions/configure-aws-credentials action, with full commit SHAs required. The documentation workflow packages the Pages tar archive directly and uses the pinned upload-artifact action: the former upload-pages-artifact composite internally referenced a version tag and was rejected by SHA enforcement. Preserve the github-pages artifact name and one-day retention expected by deploy-pages.
