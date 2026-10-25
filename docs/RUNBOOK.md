@@ -313,3 +313,27 @@ If the stack does not exist, leave IAM approval unset; bootstrap ownership/execu
 Both CDK_DEPLOY_ROLE_ARN and CDK_EXECUTION_ROLE_ARN are now required during deployment verification and must equal the prepared manifest's roles. The old assembly from preparation run40188455137 remains historical evidence; source/dependency/template changes require a fresh prepare run and new approval digest after merge. Do not approve its previous digest for the corrected source.
 
 The default CloudFront certificate does not enforce the removed TLS1.2 setting. A strict viewer TLS requirement needs a custom domain and ACM certificate; no such resource was commissioned by this maintenance. WAF and geographic restrictions remain explicit sandbox choices, and bundle-size optimisation remains separate from dependency remediation.
+
+### Bootstrap review preparation (no AWS changes)
+
+AWS sample-ambient-agent remains at our imported commit and its generic bootstrap commands do not supply the custom policy we need. The account has no CDKToolkit in the selected region, per the operator's DescribeStacks result. The current local application templates also lack a mandatory PermissionsBoundary; their inline model denies are not a substitute for restricting IAM delegation.
+
+Generate the pinned standard template and download the public resource schemas into ignored dist inputs, then run the offline review generator:
+
+```powershell
+New-Item -ItemType Directory -Force dist/bootstrap-inputs | Out-Null
+npx --yes aws-cdk@2.1146.1 bootstrap --show-template | Set-Content -Encoding utf8 dist/bootstrap-inputs/standard.yml
+Invoke-WebRequest -UseBasicParsing https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip -OutFile dist/bootstrap-inputs/schemas.zip
+$account = aws sts get-caller-identity --profile ambient-sandbox --query Account --output text
+# Supply the existing deployment caller ARN from your protected environment configuration.
+$caller = Read-Host 'Existing deployment caller role ARN'
+uv run --locked --extra infrastructure python -m infrastructure.bootstrap_review --assembly dist/sandbox-assembly --standard-template dist/bootstrap-inputs/standard.yml --schemas dist/bootstrap-inputs/schemas.zip --account $account --caller-arn $caller
+```
+
+These commands prepare a review packet; they do not run bootstrap. The pinned input check normalises UTF8 BOM and Windows CRLF transport differences only; changed YAML content still fails the fingerprint. The CLI output contains the standard bootstrap resources, including ECR assets, which remain part of cost/cleanup review even when publishing is disabled.
+
+execution-permissions.review.json binds template/schema hashes and lists actual resource types with permissions from published AWS create/read/update/delete/list handlers. AWS::CDK::Metadata and the two custom resource types require separate review. Custom handlers need service-token invocation and their own bounded execution permissions. The352-action inventory seen on this local assembly is deliberately not converted into an attachable wildcard-resource policy: remove dependencies for unused properties, scope resources and review global exceptions first.
+
+Application/helper/Cognito/API roles require an immutable boundary before the execution policy can enforce boundary-required CreateRole. Boundary design and attachment need a new application assembly and digest. IAM policy validation, CloudFormation template validation, role trust/effective permissions and explicit bootstrap approval remain outstanding; keep SANDBOX_IAM_REVIEWED unset/false. Direct stack deletion denial does not make deployment updates nondestructive.
+
+Primary references: [AWS resource provider schemas](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/resource-type-schemas.html), [bootstrap customisation](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-customizing.html), and [permissions boundaries](https://docs.aws.amazon.com/cdk/v2/guide/customize-permissions-boundaries.html). A boundary attached only to the bootstrap execution role does not automatically attach to the roles it creates.

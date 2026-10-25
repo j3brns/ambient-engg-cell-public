@@ -89,3 +89,5 @@ Sandbox first-deployment and teardown workflow preparation is in progress throug
 Delivery target account and role identities are injected provider configuration rather than workflow literals.
 
 Preparation findings are being remediated in maintained frontend/CDK owners. Known dependency audit findings are patched; live bootstrap/CloudFormation permissions remain unverified. Follow docs/IMPLEMENTATION_PLAN.md, not historical assembly approvals.
+
+AWS sample-ambient-agent main was rechecked at the existing import pin; no new source ingestion is needed. Offline bootstrap review preparation now uses pinned CDK output and official AWS handler schemas. IAM execution policy and application boundary remain unapproved; see docs/IMPLEMENTATION_PLAN.md.
