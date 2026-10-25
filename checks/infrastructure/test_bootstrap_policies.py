@@ -194,3 +194,29 @@ def test_cognito_passrole_exception_cannot_reach_other_application_or_bootstrap_
         prefix.replace(ACCOUNT, "222222222222") + "amb-sandbox-ambsandboxAuthenticatedRole-other",
     ):
         assert not fnmatch.fnmatchcase(role, cognito["Resource"])
+
+
+def test_api_gateway_welcome_creation_is_exact_and_logging_principal_only():
+    items = application_boundary(ACCOUNT, BOUNDARY)["Statement"]
+    grant = next(item for item in items if item["Sid"] == "ApiGatewayWelcomeValidation")
+    resource = f"arn:aws:logs:us-east-1:{ACCOUNT}:log-group:/aws/apigateway/welcome"
+    assert grant["Action"] == ["logs:CreateLogGroup"]
+    assert grant["Resource"] == resource
+    pattern = grant["Condition"]["ArnLike"]["aws:PrincipalArn"]
+    role = f"arn:aws:iam::{ACCOUNT}:role{role_path(BOUNDARY)}"
+    assert fnmatch.fnmatchcase(
+        role + "amb-sandbox-MultiAgent-ambsandboxMultiAgentAPICloud-HBZsf56xddNT", pattern
+    )
+    for principal in (
+        role + "amb-sandbox-AgentManagementRole",
+        role + "amb-sandbox-MultiAgent-CustomBucketDeployment",
+        role.replace(ACCOUNT, "222222222222")
+        + "amb-sandbox-MultiAgent-ambsandboxMultiAgentAPICloud-X",
+        f"arn:aws:iam::{ACCOUNT}:role/amb-sandbox-MultiAgent-ambsandboxMultiAgentAPICloud-X",
+    ):
+        assert not fnmatch.fnmatchcase(principal, pattern)
+    assert not fnmatch.fnmatchcase(resource + "/other", grant["Resource"])
+    normal = next(item for item in items if item["Sid"] == "logsRuntime")
+    assert not any(fnmatch.fnmatchcase(resource, arn) for arn in normal["Resource"])
+    assert not matching([grant], "logs:PutLogEvents")
+    assert not matching([grant], "logs:DeleteLogGroup")

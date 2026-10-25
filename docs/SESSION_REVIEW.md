@@ -90,3 +90,6 @@ Do not equate an allowed IAM simulation with a real service authorisation: manua
 
 
 Check implicit helper physical names against actual IAM resource patterns, not only explicit application names. CDK-generated Lambda layer names can remove hyphens despite construct/stack prefixes. Prefer explicit owner-controlled names and synthesis tests linking the resource ARN to the real policy; do not broaden account-level Lambda authority to accommodate accidental names. Distinguish the first CREATE_FAILED reason from cancelled sibling resources.
+
+
+For generic API Gateway logging-role errors, inspect both STS and subsequent Logs CloudTrail events. Correct trust and an attached managed policy can still be capped by a permissions boundary; here actual Logs evidence identified the service validation group /aws/apigateway/welcome outside normal execution/access log prefixes. Add only the evidenced action/resource with a logging-role principal constraint, preserving application log scopes. Treat service validation resources as explicit residual inventory.
