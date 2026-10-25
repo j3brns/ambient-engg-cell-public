@@ -101,3 +101,9 @@ The frontend owner explicitly names the pinned BucketDeployment AWS CLI layer <a
 
 
 The shared application boundary has one API Gateway logging-validation exception: logs:CreateLogGroup on the exact same-account/us-east-1 /aws/apigateway/welcome ARN, conditional on aws:PrincipalArn matching the dedicated-path API logging-role pattern. AWS uses the IAM role ARN (including path) for that global key, not the STS session ARN. No welcome stream/event access, deletion or general log-group wildcard is added. The validation group is account-level residual infrastructure; inventory it separately and do not assume application-stack teardown removes it.
+
+
+Sandbox adapters initialize the existing operation receipt through the standard-library-only scripts.sandbox_reporting command immediately after checkout, before dependency setup. They checkpoint authentication before sign-in and finalize with the adapter job status on failure or cancellation. Verification has its own sandbox-verify.json; its success cannot stand in for deployment. Preparation now retains operation evidence on failure as well as success. An interrupted runner or failed checkout can still prevent finalization/upload; a missing receipt or completed:false is incomplete evidence, never deployment acceptance. The focused adapter tests execute the configured reporting commands under failed setup/authentication and cancellation without AWS access.
+
+
+The reporting owner validates saved receipt identity and the complete bounded field schema before adapter finalisation. Invalid or unknown nested fields reset to an incomplete receipt. Its shared run_reported wrapper catches receipt storage failures as well as operation failures; report-write failure returns nonzero with a fixed incomplete summary and the original safe error classification when available. A missing artifact is never acceptance.

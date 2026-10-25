@@ -53,3 +53,20 @@ One coordinator owns the integration branch and workspace lifecycle. Record the 
 Allocate shared outputs such as lockfiles and the knowledge graph to one integration owner. Integrate candidates serially, resolve conflicts at the owning component, regenerate shared outputs and verify the combined candidate. A clean textual merge does not establish behavioural compatibility. A moved base or revised candidate requires reassessment of affected evidence.
 
 See [agent rules](../AGENTS.md), [quality checks](QUALITY.md) and [handover](SESSION_HANDOVER.md).
+
+## Linux commissioning reporting · 25 October 2026
+
+Starting revision: `13294734439fc819a00139eec5cbfe10f8911721`. Root owns serial integration in `/home/julesb/ambient-engg-cell-public`, branch `review/linux-commissioning-reporting`, shared outputs and combined verification. Every writer has a separate worktree, branch and Git index. No cloud mutation, PR merge, namespace bypass or Windows portability work is authorised.
+
+| ID / owner | Workspace / branch | Owned scope | Observable acceptance |
+| --- | --- | --- | --- |
+| REP01 / reporting | `/home/julesb/ambient-reporting` · `work/reporting-core` | Delivery/reporting owner, focused core tests, QUALITY | Durable sanitized operation JSON across preparation, create/delete, timeout and diagnostic-read failures; original failure preserved; unknown outcomes incomplete |
+| ADP01 / adapters | `/home/julesb/ambient-adapters` · `work/reporting-adapters` | GitHub/GitLab adapters, adapter tests, DEVELOPMENT/GITLAB | Both providers retain preparation and pre-execution/sign-in failures; verify success cannot imply deployment success |
+| DOC01 / docs | `/home/julesb/ambient-docs` · `work/commissioning-docs` | IMPLEMENTATION_PLAN, RUNBOOK, SESSION_REVIEW, SESSION_HANDOVER | Supplied Windows-only findings reconciled into existing owners, historical evidence distinguished from refreshed Linux checks; explicit approval sequence retained |
+
+Serial integration receipts: DOC01 commits39ed834/79a17d0 were integrated into existing owners; REP01 commit22f2019 and ADP01 staged patch SHA256 `36fca9daafdbcea9a77c8a350124b2d91126b8b0e9a41bff6d2b116e1b01e1b3` were integrated as candidate `5d81a17c5e06873aabba141da76d2e3073ac894d`. ADP01's isolated staged documentation guard required REP01's QUALITY update; the combined staged guard passed without bypass.
+
+Independent read-only reviewer `/root/review` used `/home/julesb/ambient-reporting-review` at that fixed candidate:34 focused core/adapter tests passed, both YAML adapters parsed, no blocking defect found and worktree remained clean. Combined Linux `make check` passed112 tooling tests plus lint/format, size, architecture, docs/knowledge, package and pinned UBS checks. Runtime checks passed247 platform/81 infrastructure/46 agent tests with91.86% core branch coverage and SDK-denied installed imports; runtime source is unchanged by this candidate. Generated-site build/inventory/local-link checks passed. Retained local logs and raw scanner/source artifacts are under ignored dist/verification and dist/quality. Outcome: local criteria passed; remote protected CI, provider execution and cloud acceptance remain unverified. Local checks remain provisional; protected remote CI and human review govern merge.
+
+
+Resumed integration: published205e053/treefc851409 was reconstructed exactly in isolated `/workspace/scratch/6305d1d37048/ambient-linux-commissioning` on the same named review branch; the original operator workspaces were untouched. Root owns serial security corrections and shared outputs. Read-only reviewers cover reporting security, provider parity and CDK/evidence scopes. Security re-review passed38 sandbox tests and the two independently reproduced counterexamples after repair; provider review passed5 adapter tests; actual generated-CDK review verified resource/role/helper counts, names, boundaries/denies and file hashes. These receipts cover local code/build behavior. Remote CI, operator environment freshness and cloud acceptance remain separate.

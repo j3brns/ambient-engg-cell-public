@@ -86,6 +86,7 @@ jobs:
     environment: ambient-sandbox
     runs-on: ubuntu-24.04
     env:
+      OPERATION: prepare
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       CDK_DEPLOY_ROLE_ARN: ${{ vars.CDK_DEPLOY_ROLE_ARN }}
       CDK_EXECUTION_ROLE_ARN: ${{ vars.CDK_EXECUTION_ROLE_ARN }}
@@ -96,6 +97,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Record incomplete operation before setup
+        run: python3 -m scripts.sandbox_reporting start --action "$OPERATION" --revision "$GITHUB_SHA" --phase adapter_setup
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version-file: .python-version
@@ -124,11 +127,25 @@ jobs:
           path: dist/bootstrap-review/
           retention-days: 7
           if-no-files-found: error
+      - name: Finalize adapter evidence
+        if: always()
+        env:
+          ADAPTER_STATUS: ${{ job.status }}
+        run: python3 -m scripts.sandbox_reporting finish --action "$OPERATION" --revision "$GITHUB_SHA" --status "$ADAPTER_STATUS"
+      - name: Retain operation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sandbox-operation-${{ github.run_id }}
+          path: dist/verification/sandbox-*.json
+          retention-days: 14
+          if-no-files-found: error
 
   delivery:
     if: github.ref == 'refs/heads/main' && (inputs.operation == 'deploy' || inputs.operation == 'destroy')
     runs-on: ubuntu-24.04
     env:
+      OPERATION: ${{ inputs.operation }}
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
       CDK_DEPLOY_ROLE_ARN: ${{ vars.CDK_DEPLOY_ROLE_ARN }}
       CDK_EXECUTION_ROLE_ARN: ${{ vars.CDK_EXECUTION_ROLE_ARN }}
@@ -145,6 +162,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Record incomplete operation before setup
+        run: python3 -m scripts.sandbox_reporting start --action "$OPERATION" --revision "$GITHUB_SHA" --phase adapter_setup
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version-file: .python-version
@@ -198,6 +217,8 @@ jobs:
           else
             test "$CONFIRMATION" = "DELETE amb-sandbox $AWS_ACCOUNT_ID"
           fi
+      - name: Record authentication checkpoint
+        run: python3 -m scripts.sandbox_reporting start --action "$OPERATION" --revision "$GITHUB_SHA" --phase authentication
       - name: Obtain action-specific temporary credentials
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
@@ -212,6 +233,11 @@ jobs:
           SANDBOX_APPROVED_ASSEMBLY_SHA256: ${{ vars.SANDBOX_APPROVED_ASSEMBLY_SHA256 }}
           APPLICATION_PERMISSIONS_BOUNDARY_ARN: ${{ vars.APPLICATION_PERMISSIONS_BOUNDARY_ARN }}
         run: .venv/bin/python -m scripts.sandbox_delivery "$OPERATION" --revision "$GITHUB_SHA" --confirmation "$CONFIRMATION"
+      - name: Finalize adapter evidence
+        if: always()
+        env:
+          ADAPTER_STATUS: ${{ job.status }}
+        run: python3 -m scripts.sandbox_reporting finish --action "$OPERATION" --revision "$GITHUB_SHA" --status "$ADAPTER_STATUS"
       - name: Retain operation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -219,4 +245,4 @@ jobs:
           name: sandbox-operation-${{ github.run_id }}
           path: dist/verification/sandbox-*.json
           retention-days: 14
-          if-no-files-found: warn
+          if-no-files-found: error
