@@ -54,3 +54,7 @@ Draft curated corpus. No human verification is asserted. Raw conversations and a
 - [Ambient application](blueprints/aws-ambient.md) — baseline capabilities, signals, jobs and handovers.
 - [Coding-agent hosting](blueprints/aws-coding-hosting.md) — execution, persistence, terminal and concurrency.
 - [Agent-assisted SDLC](blueprints/aws-assisted-sdlc.md) — issue-driven delivery and adapter boundaries.
+
+## Next curation
+
+- [Queued source inputs](context/current.md#next-curation-queue) — KQ01: AWS Lambda MicroVM self-hosted sandboxes; not yet ingested.

@@ -76,13 +76,13 @@ Instruction precedence is not an enforcement mechanism. Destination permissions 
 | Terminal | Native AgentCore attachment where feasible | Optional embedded terminal |
 | Browser tests | Relevant web changes | Expanded protected acceptance coverage |
 
-Native cards avoid requiring an external tracker. They supplement baseline S3/scheduled intake and do not replace the ambient signal model. Retained upstream capability is not evidence that it is already implemented or deployed here.
+Native cards avoid requiring an external tracker. They supplement baseline S3/scheduled intake and do not replace the ambient signal model. The baseline is imported and locally reproduced; local checks do not establish deployed capability.
 
 ## 7. Open decisions and checks
 
 | Item | Current position | Resolution |
 | --- | --- | --- |
-| Upstream reuse | Retain the baseline ambient application; extend with engineering | Import pinned source and verify baseline capabilities before adaptation |
+| Upstream reuse | Retain the baseline ambient application; extend with engineering | PR #5 completed local ingestion; phase R verifies maintained architecture before Kiro |
 | Orchestration | Step Functions Standard owns durable progression; DynamoDB records and SQS dispatch | Verify callbacks, claims, waits and recovery |
 | Compute isolation | Separate AgentCore sessions and independent clones selected | Verify isolated concurrent sessions and integration |
 | Kiro authentication | Unresolved | Confirm supported headless access, entitlement and secret lifecycle |
@@ -111,3 +111,7 @@ Separate AgentCore sessions with independent clones are selected for concurrent 
 ## Git provider bootstrap sequence
 
 Use native Git for clone, fetch, branch, commit and push. The pre-PoC GitHub delivery adapter uses gh; the PoC on-premises GitLab delivery adapter uses glab. Provider-specific commands remain behind explicit operations; constrained publication owns mutation credentials. These application adapters are planned, not implemented by the CI scaffold. See [ADR 0010](adr/0010-git-provider-cli.md).
+
+## 9. Current engineering milestone
+
+Phase R reorganises the maintained baseline without adding Kiro or contacting live AWS. Pure domain decisions, injected platform services and the baseline framework agent have distinct ownership; frontend, infrastructure and deployment assets remain explicit delivery surfaces. Preserve every retained baseline route and its wire/storage contracts. [The ingestion plan](AMBIENT_INGESTION_PLAN.md#phase-r--maintained-application-architecture) owns closure evidence; [source reconciliation](reviews/maintained-source-reconciliation.md) separates source guidance from verified capability.

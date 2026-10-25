@@ -18,7 +18,7 @@ It does not supply the required Kiro adapter, dependency scheduling, concurrent 
 
 Because this destination already exists, it need not be a GitHub-native fork. At source-import time, preserve the pinned upstream history through an explicit import/merge strategy, retain MIT-0 notices, and record the source commit in an UPSTREAM document. Do not automatically mirror upstream changes into the working branch. Review updates and run regression checks before adoption.
 
-No source import or repository-wide licence decision is made by this documentation commit.
+PR #5 merged the pinned import and locally reproduced baseline. The original-code licence remains an owner decision; upstream notices remain applicable.
 
 ## 2. Evidence and provenance
 
@@ -64,6 +64,25 @@ These are static findings, not reproduced production incidents. Source comments 
 | Notification adapter | SES initially; Teams later |
 
 RC3.1a selects Step Functions Standard for durable progression. DynamoDB owns versioned records and claims; SQS buffers dispatch. This retains the blueprint process owner and avoids constructing a separate durable orchestration engine.
+
+### Maintained baseline boundaries — phase R
+
+The following layout is the selected refactor target, not evidence that its acceptance checks have passed:
+
+| Location | Ownership and dependency direction |
+| --- | --- |
+| `src/ambient_cell/domain/` | Pure validation, state and envelope decisions; no AWS SDK, framework or environment access |
+| `src/ambient_cell/platform/` | AWS service adapters, handlers and job orchestration with injected collaborators; depends on domain, not the baseline agent implementation |
+| `src/ambient_cell/agent/` | Baseline framework agent, tools and turn control; depends on domain contracts, not platform handlers |
+| `frontend/` | Retained React jobs, registry, signals and chat surfaces |
+| `infrastructure/` | CDK composition and deployable packaging; verifies handler/assets without changing resource identities silently |
+| `agent/` | Agent deployment assets and configuration; imports installed application code rather than duplicating it |
+| `checks/{platform,agent,infrastructure}/` | Application characterisation, boundary, contract and packaging checks |
+| `tests/` | Contributor tooling tests |
+
+Composition roots create real AWS clients and inject service dependencies. Tests supply controlled collaborators; production does not select test doubles or import by rewriting paths. Avoid parallel old/new runtime trees and compatibility shims. Preserve the pinned original through Git history and notices; maintained code is the single runtime implementation. Installed-wheel and staged deployment checks must run outside the checkout so source-tree imports cannot conceal missing packages or assets.
+
+This is a structural baseline change. Step Functions, Kiro supervision, team approvals and engineering delivery below remain proposed target contracts. Phase R does not implement a new orchestration engine or adopt Symphonic's runtime.
 
 ## 4. Records and invariants
 
@@ -206,6 +225,7 @@ Execution substates and retry timers are not exposed as editable board locks. St
 | Phase | Deliverable | Exit evidence |
 | --- | --- | --- |
 | 0: Baseline | Pinned full ambient import, provenance and retained-capability verification | Agent registry, S3 signal, schedule, queue, jobs, standalone/job chat and human handovers exercised; licences retained |
+| R: Maintained baseline | Installed package, injected platform orchestration, pure domain and separate agent boundary | Phase R gates in the ingestion plan; exact-candidate CI and independent reproduction |
 | 1: Feasibility | Kiro on AgentCore, GitLab access, isolated concurrent runs, browser dependency check | Two same-repository assignments run concurrently; disconnect does not end work; artefact recovery demonstrated |
 | 2: Job core | Claims, outbox, attempt fencing, completion and reconciliation | Duplicate delivery runs once; failed durable write is not acknowledged; expired worker cannot publish |
 | 3: Team PoC UI | Native cards, two Ready modes, plans, child graph, local helper | Authorised plan approval queues children; denied role cannot approve; CSRF/origin rejection tested |
@@ -264,7 +284,7 @@ RC3.1a retains Step Functions Standard as the process owner. The job service, di
 - [Status implementation reviewed](https://github.com/aws-samples/sample-ambient-agent/blob/7b9e0f1b7d45ac4c704e6f40090d029323e43c79/backend/functions/multi_agent/job_execution/status.py)
 - [AWS ambient pattern article](https://aws.amazon.com/blogs/machine-learning/building-ambient-agents-with-amazon-bedrock-agentcore-from-event-driven-signals-to-human-in-the-loop-workflows/)
 - [AWS coding-agent hosting article](https://aws.amazon.com/blogs/machine-learning/its-safe-to-close-your-laptop-now-hosting-coding-agents-on-amazon-bedrock-agentcore/)
-- User-supplied Ambient Engineering Blueprint RC3.1 and Symphonic article: design inputs reviewed in this conversation; not published in this repository.
+- Supplied source identities, coverage and claim limits: [maintained-source reconciliation](reviews/maintained-source-reconciliation.md).
 
 ## RC3.1a decision update
 

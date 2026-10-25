@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-ROOTS = ("src", "scripts", "tests", "backend", "agent", "frontend/src")
+ROOTS = ("src", "scripts", "tests", "checks", "infrastructure", "agent", "frontend/src")
 LIMIT = 500
 SUFFIXES = {".py", ".ts", ".tsx"}
 

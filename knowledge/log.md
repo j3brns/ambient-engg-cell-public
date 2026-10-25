@@ -34,3 +34,7 @@
 - 25 October 2026: planned pinned ambient reproduction, Floci contracts and incremental extraction with agent receipts and explicit gates; Kiro deferred to a separate feature. Captured environment blockers; the latest owner instruction requires a clean branch, superseding the earlier direct-main route for ingestion work.
 
 - 25 October 2026: replaced obsolete foundation branch links with main navigation or an immutable blueprint source commit before branch cleanup.
+
+- 25 October 2026: queued KQ01 for the next knowledge curation: [AWS Lambda MicroVM self-hosted sandboxes](https://aws.amazon.com/blogs/compute/running-self-hosted-ai-agent-sandboxes-with-aws-lambda-microvms/). URL/title checked only; synthesis and architectural adjudication remain pending.
+
+- 25 October 2026: selected portable Zensical publication with canonical source selection and separate application/contributor navigation (ADR0016). Reused the maintainer’s Symphonic cinematic media for the requested carousel; these illustrate the design, not deployed capability. Refreshed RC3.1a editorial snapshot with harness rationale and six qualified Kiro modes. Graphify remains a queued bounded evaluation; Lambda MicroVM curation KQ01 remains pending.

@@ -6,7 +6,6 @@ import json
 import os
 import sys
 import uuid
-from pathlib import Path
 from urllib.parse import urlparse
 
 import boto3
@@ -80,17 +79,14 @@ def platform(local_only, monkeypatch):
         monkeypatch.setenv(role, name)
     queue = sqs.create_queue(QueueName=f"contract-{suffix}")["QueueUrl"]
     monkeypatch.setenv("JOB_EXECUTION_QUEUE_URL", queue)
-    sys.path.insert(
-        0,
-        str(Path(__file__).resolve().parents[2] / "upstream/ambient/backend/functions/multi_agent"),
-    )
     for name in list(sys.modules):
-        if name == "job_execution" or name.startswith("job_execution."):
+        if name == "ambient_cell.platform.job_execution" or name.startswith(
+            "ambient_cell.platform.job_execution."
+        ):
             del sys.modules[name]
-    api = importlib.import_module("job_execution.api")
-    worker = importlib.import_module("job_execution.worker")
-    store = importlib.import_module("job_execution.conversation_store")
-    agent_client = importlib.import_module("job_execution.agent_client")
+    api = importlib.import_module("ambient_cell.platform.job_execution.api")
+    wiring = importlib.import_module("ambient_cell.platform.job_execution.wiring")
+    store = importlib.import_module("ambient_cell.platform.job_execution.conversation_store")
     calls, replies = [], []
 
     class ScriptedAgentCore:
@@ -101,8 +97,8 @@ def platform(local_only, monkeypatch):
                 raise reply
             return {"response": io.BytesIO(json.dumps(reply).encode())}
 
-    # Explicit test-only injection at unsupported external service factory.
-    monkeypatch.setattr(agent_client, "agentcore_client_for_arn", lambda arn: ScriptedAgentCore())
+    # Explicit injection of the unsupported external runtime, with real stores.
+    worker = wiring.build_worker(runtime=wiring.AgentCoreRuntime(lambda arn: ScriptedAgentCore()))
     state = dict(
         api=api,
         worker=worker,

@@ -28,10 +28,19 @@ REQUIRED = {
 GIT_TIMEOUT_SECONDS = 30
 
 RULES = (
-    (("src/",), {"docs/DESIGN.md"}),
-    (("scripts/", "tests/", ".pre-commit-config.yaml", "config/"), {"docs/QUALITY.md"}),
+    (("src/", "frontend/src/"), {"docs/DESIGN.md"}),
+    (("scripts/", "tests/", "checks/", ".pre-commit-config.yaml", "config/"), {"docs/QUALITY.md"}),
     (
         (
+            "infrastructure/",
+            "agent/",
+            "frontend/package.json",
+            "frontend/package-lock.json",
+            "frontend/pnpm-lock.yaml",
+            "frontend/tsconfig",
+            "frontend/vite.config.",
+            "frontend/eslint.config.",
+            "frontend/Dockerfile",
             "pyproject.toml",
             "uv.lock",
             ".python-version",

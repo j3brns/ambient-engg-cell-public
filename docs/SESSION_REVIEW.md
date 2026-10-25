@@ -33,6 +33,11 @@ This is an agent close-out procedure. There is no automatic session-end hook, se
 | L05 | Independent review found old checkpoint replay could overwrite a newer job result | Worker ownership and mocked regression tests | Applied: conditional turn ownership and atomic publication; independent re-review and 38 focused tests pass. Full candidate acceptance remains separately tracked |
 | L06 | Local mocked success cannot establish managed AWS delivery or IAM behaviour | ADR 0013 and evidence receipts | Applied: separate mocked claims from deployment claims; all live tests excluded from this work |
 
+| L07 | A development uv command can replace an installed package while a runtime suite is running | Makefile and DEVELOPMENT.md | Applied: isolated .venv-runtime and installed-path cold guard; invalidated the shared-environment attempt and reran the combined candidate |
+
+| L08 | The former UBS inventory covered only six scaffold modules, so it could not support an application scan claim | config/ubs.json, QUALITY.md and inventory regressions | Applied: actual maintained roots, raw hashes and independent exhaustive critical/warning disposition; no zero-finding claim |
+| L09 | File splitting left an empty root package and historical prose still saying source was absent | ADR0015, README, DESIGN and phase R | Applied: one installed implementation, explicit used effect ports, current ownership and capability limits; original source retained in history |
+
 ## Source
 
 Adapted from OpenAI's [Iterating Development Workflows with Codex](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex), especially improvement ownership and materiality. Its example distinguishes repository rules, phase records, skills, references, validators, tests and no change. We retain this repository's filenames and authorised workflow rather than importing the example's full harness or approval process.

@@ -66,6 +66,7 @@ def test_real_powertools_persistence_deduplicates_after_cache_clear(platform):
     records = p["tables"]["IDEMPOTENCY_TABLE"].scan(ConsistentRead=True)["Items"]
     assert len(records) == 1
     assert records[0]["status"] == "COMPLETED"
+    assert records[0]["id"].startswith("job-enqueue-v1#")
     assert "expiration" in records[0]
     assert p["api"].handle_api_enqueue(event(trace="distinct-request"))["statusCode"] == 202
     assert len(receive(p)) == 1
@@ -157,7 +158,7 @@ def test_known_result_recovery_reuses_checkpoint(platform, monkeypatch):
     p = platform
     job = seed(p)
     p["replies"].append({"status": "completed", "result": "persisted answer"})
-    original = p["worker"].publish_execution
+    original = p["worker"].effects.jobs.publish
     failures = []
 
     def fail_once(job_id, message_id, status, *args):
@@ -166,7 +167,7 @@ def test_known_result_recovery_reuses_checkpoint(platform, monkeypatch):
             raise RuntimeError("scripted status-store outage after conversation commit")
         return original(job_id, message_id, status, *args)
 
-    monkeypatch.setattr(p["worker"], "publish_execution", fail_once)
+    monkeypatch.setattr(p["worker"].effects.jobs, "publish", fail_once)
     record = {"messageId": "recover-known-result", "body": json.dumps({"jobId": "job"})}
     batch = {"Records": [record]}
     assert p["worker"].handle_sqs_batch(batch, None) == {
@@ -208,3 +209,56 @@ def test_old_interrupted_delivery_cannot_overwrite_newer_completion(platform):
     assert before["status"] == "completed" and before["requiresAction"] is False
     assert item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]}) == conversation
     assert len(p["calls"]) == 2
+
+
+@pytest.mark.parametrize("later_human", [None, "Rome"])
+def test_cached_api_retry_preserves_completed_job_and_conversation(platform, later_human):
+    p = platform
+    job = seed(p)
+    p["replies"].extend(
+        [
+            {"status": "interrupted", "question": "Which city?"},
+            {"status": "completed", "result": "Paris trip"},
+        ]
+    )
+    turns = [(None, "initial"), ("Paris", "human-Paris")]
+    if later_human:
+        turns.append((later_human, "later-request"))
+        p["replies"].append({"status": "completed", "result": "Rome trip"})
+    continuation_reply = None
+    for human, trace in turns:
+        response = p["api"].handle_api_enqueue(event(human, trace))
+        assert response["statusCode"] == 202
+        if trace == "human-Paris":
+            continuation_reply = response
+        messages = receive(p)
+        assert len(messages) == 1
+        assert p["worker"].handle_sqs_batch(
+            {
+                "Records": [
+                    {"messageId": message["MessageId"], "body": message["Body"]}
+                    for message in messages
+                ]
+            },
+            None,
+        ) == {"batchItemFailures": []}
+        for message in messages:
+            p["sqs"].delete_message(QueueUrl=p["queue"], ReceiptHandle=message["ReceiptHandle"])
+    before = item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"})
+    conversation = item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]})
+    calls = len(p["calls"])
+    assert before["status"] == "completed" and before["requiresAction"] is False
+    # Prove cached DynamoDB admission, not just process-local caching, gates all writes.
+    p["api"]._idempotency_config.use_local_cache = False
+    p["api"]._idempotency_layer.use_local_cache = False
+    retry = p["api"].handle_api_enqueue(event("Paris", "human-Paris"))
+    assert retry["statusCode"] == 202
+    assert json.loads(retry["body"]) == json.loads(continuation_reply["body"])
+    assert item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"}) == before
+    assert item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]}) == conversation
+    assert receive(p) == []
+    assert len(p["calls"]) == calls == len(turns)
+    forbidden = event("Paris", "human-Paris")
+    forbidden["requestContext"]["authorizer"]["claims"]["sub"] = "other"
+    assert p["api"].handle_api_enqueue(forbidden)["statusCode"] == 403
+    assert item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"}) == before

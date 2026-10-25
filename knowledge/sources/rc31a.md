@@ -14,7 +14,7 @@
       "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/b6fca1637381a47b218c83f7e4c50b7dad848bcf/docs/ambient-engineering-blueprint-rc-3-1a.html"
     }
   ],
-  "source_sha256": "b8f8eb5bbe8171fb96c5d1b7498941f0edb7cefb7063f5973df26b33f47bb7d0",
+  "source_sha256": "c5522f900a81251112e5a64709eb64c708159f17681f7c09e03503127d10cc22",
   "source_access": "project working branch; snapshot digest recorded"
 }
 ---
@@ -23,7 +23,7 @@
 
 The HTML was read and its conceptual architecture, implementation contracts and embedded engineering walkthrough were reviewed. This is a curated source summary, not an assertion that the depicted service is deployed.[^original]
 
-SHA-256 of this ingestion snapshot: `b8f8eb5bbe8171fb96c5d1b7498941f0edb7cefb7063f5973df26b33f47bb7d0`. RC3.1a is an evolving working revision; later edits require a new ingestion record/digest.
+SHA-256 of the current project working snapshot (the original link above preserves historical provenance): `c5522f900a81251112e5a64709eb64c708159f17681f7c09e03503127d10cc22`. RC3.1a is an evolving working revision; later edits require a new ingestion record/digest.
 
 ## Coverage map
 
@@ -45,3 +45,5 @@ The diagrams and example payloads are design illustrations, not literal API comp
 Layout revision: removed the prepended decisions panel and merged its summary, choices, communication, Crew option and gates into the original chapters. Runtime design status is unchanged.
 
 25 October layout/editorial revision: removed temporary GitHub/bootstrap and drafting-history prose, consolidated CSS and checked six chapters at four viewport widths with Chromium. Interactive smoke checks passed; this verifies document behaviour, not deployed architecture.
+
+25 October 2026 editorial revision: blended model-plus-harness and enterprise exo-harness rationale into the opening chapter. Added six Kiro modalities, separating local CLI/IDE/Crew, proposed interactive hosting, experimental hosted Crew and planned ambient headless execution. Current vendor documentation supports GitLab and organisation sign-in; the earlier blanket individual-preview/GitHub-only claim is not retained. This editorial synthesis does not establish hosted Kiro compatibility or a live deployment. Primary links are embedded in the HTML.

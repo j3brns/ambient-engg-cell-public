@@ -30,3 +30,7 @@ Relevance: Signals, jobs, queue execution and human interruption.
 See [baseline ambient](../architecture/baseline.md), [engineering delivery](../architecture/engineering.md) and [evidence and learning](../concepts/evidence-learning.md).
 
 [^original]: original
+
+## Maintained-design reconciliation — 25 October 2026
+
+Applied to baseline preservation: registry, S3 signals, job-level schedules, queue, conversations, jobs/chat and the three-status human-input envelope. Webhooks/database sources are extensions; review wording alone is not bounded action authority. Example snippets and local contracts do not establish deployed triggers, model access or complete security. See [the source coverage matrix](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/reviews/maintained-source-reconciliation.md) for scope and limitations. The complete supplied text was re-read; its recorded digest remains unchanged.

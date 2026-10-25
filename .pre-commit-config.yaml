@@ -37,3 +37,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: dependency-boundaries
+        name: Check maintained dependency directions
+        entry: python scripts/check_architecture.py
+        language: system
+        pass_filenames: false
+        always_run: true
