@@ -45,6 +45,8 @@ The active branch is the audit/remediation candidate based on merged main70a21a1
 
 ## Verification record
 
+Personal AWS commissioning: the owner reports sandbox access, us-east-1, a $25 monthly budget alert, the GitHub OIDC provider, an environment-restricted role and environment variables configured. PR #10 adds only a manual STS identity probe; federation has not yet run. Its initial Quality failure required owning development documentation; Documentation failed because the Pages composite used an internal unpinned action. The candidate documents the probe and packages the same Pages tar through the pinned uploader, retaining SHA enforcement. Deployment permissions, CDK bootstrap, provisioning and cost acceptance remain separate gates.
+
 PR #8 is merged as f6674d8. Its final head efb00f2 passed Quality40162647929, mocked reproduction40162647907 and Documentation40162647917. [The existing maintained review](reviews/maintained-refactor.md#consolidated-audit-and-deployment-checks) links the evidence and limits. Current replacement counts are68 tooling,194 platform,13 infrastructure,46 agent and14 Floci tests;71 scanned files retain11 critical-labelled comparisons,16 reviewed warnings and277 informational findings. The agent image actually builds and responds on /ping with networking disabled. This is not live AWS provisioning.
 
 The published blueprint’s desktop expansion and keyboard restoration were observed at1363px after merge. Compact/print checks remain open. Historical calculator/refactor counts stay in dated source-specific reviews rather than being repeated as current progress.
