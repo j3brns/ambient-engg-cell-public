@@ -90,3 +90,7 @@ R0–R4 implementation is complete. R5 acceptance is determined by the fixed-can
 ### Blueprint opening layout correction · 25 October 2026
 
 Opening prose wraps beside the logical-flow SVG on desktop and stacks below 1100px. Text and SVG preservation checks, documentation guard and knowledge check passed. See [layout review](reviews/rc31a-layout.md); browser verification and remote CI remain pending for this candidate. No application milestone changed.
+
+### Strict rule audit · 25 October 2026
+
+[The audit](reviews/rule-compliance-audit.md) assesses main70a21a1. Fresh automated quality and installed runtime gates pass. Full repository rule sign-off is withheld pending reconciliation of current status records, visual acceptance of the merged blueprint wrap and the expanded scanner disposition. [The receipt](evidence/rule-compliance-audit.json) records local evidence digests and limitations. This entry does not retroactively accept earlier claims or assert live deployment.
