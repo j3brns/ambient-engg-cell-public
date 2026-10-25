@@ -19,10 +19,10 @@ import yaml
 from langchain_core.tools import Tool
 
 from ambient_cell.agent.tools import (
-    create_calculator_tool_func,
     create_human_input_tool_func,
     create_s3_list_tool_func,
     create_s3_tool_func,
+    create_text_inspection_tool_func,
 )
 
 logger = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ class ToolFactory:
     def _create_tool(self, tool_name: str, tool_config: Dict[str, Any]) -> Tool:
         tool_type = tool_config.get("type")
         builders = {
-            "calculator": self._create_calculator_tool,
+            "text_inspection": self._create_text_inspection_tool,
             "human_input": self._create_human_input_tool,
             "s3_reader": self._create_s3_reader_tool,
             "s3_list": self._create_s3_list_tool,
@@ -64,11 +64,14 @@ class ToolFactory:
         return builder(tool_config)
 
     @staticmethod
-    def _create_calculator_tool(tool_config: Dict[str, Any]) -> Tool:
+    def _create_text_inspection_tool(tool_config: Dict[str, Any]) -> Tool:
         return Tool(
-            name=tool_config.get("name", "calculator"),
-            description=tool_config.get("description", "Perform mathematical calculations"),
-            func=create_calculator_tool_func(),
+            name=tool_config.get("name", "inspect_text"),
+            description=tool_config.get(
+                "description",
+                "Inspect supplied text: counts and SHA-256, without reading files or executing code",
+            ),
+            func=create_text_inspection_tool_func(),
         )
 
     @staticmethod

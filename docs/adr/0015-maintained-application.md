@@ -23,3 +23,8 @@ Cold installed imports exposed eager STS and an agent import-order cycle; compos
 Queue execution requires a valid message identity throughout; the unused legacy direct-execution path without checkpoints or conditional ownership is removed, along with its dead effect ports. It was a private helper convention, not a retained application capability. Cached duplicate API admission must not mutate newer job state or append a human turn before idempotency admission.
 
 API admission uses the explicit logical cache prefix job-enqueue-v1, rather than Powertools’ default Python-module/function prefix. This prevents future package moves from silently changing request identity. The short-lived admission cache intentionally changes namespace in this unreleased derivative; an existing deployment must drain its 300-second cache before cutover. Durable job-result checkpoint keys and wire/storage record shapes remain unchanged. This is not a legacy import-prefix shim.
+
+
+## Example tool replacement — 25 October 2026
+
+The owner chose to retire the calculator instead of adding a process-resource sandbox to an example tool. Replace it with deterministic, bounded text metadata using only the standard library. Remove calculator code, tests, configuration and SimpleEval; migrate factory/import callers with no compatibility alias. This explicitly supersedes the calculator hardening direction recorded in the unmerged maintenance branch history. Keep ask_human and S3 tools unchanged. Verify real configured tool invocation, invalid inputs and installed packaging.

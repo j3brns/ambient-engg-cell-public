@@ -314,6 +314,6 @@ Use native Git for clone, fetch, branch, commit and push. The pre-PoC GitHub del
 
 [ADR 0011](adr/0011-reproduce-before-extracting.md) selects pinned baseline reproduction, Floci integration contracts and incremental extraction before Kiro as a separate feature. [The execution plan](AMBIENT_INGESTION_PLAN.md) owns engineering packages and go/no-go gates; these do not implement the application scheduler.
 
-## Baseline calculator input and result policy
+## Maintained example tool
 
-The retained baseline agent calculator applies explicit expression and numeric-result budgets, independently of any later Kiro integration. [ADR0017](adr/0017-calculator-input-and-result-bounds.md) owns the limits, compatibility consequences and verification boundary. Invalid or excessive expressions and unrepresentable/nonfinite results return tool errors. Both real and imaginary components must be finite, including within compound results. All successful and error tool responses are capped at4096 characters; diagnostics are sanitised and avoid echoing invalid expressions. These application checks do not establish a general process-resource sandbox.
+The example `inspect_text` accepts supplied text up to65536 Unicode characters and returns bounded JSON metadata: character/UTF-8 byte/whitespace-word/line counts and SHA-256. Empty input has zero lines and a trailing newline adds no line. Invalid types, invalid Unicode and excessive input return explicit errors. It performs no expression evaluation, file access or network activity. A digest identifies exact bytes; it is not authenticity or authorisation evidence. The calculator and its SimpleEval dependency are retired by owner instruction; callers must select `text_inspection`, with no legacy alias.

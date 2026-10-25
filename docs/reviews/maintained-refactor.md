@@ -31,3 +31,8 @@ Fixed code source410096c has fresh integrated local evidence:68 tooling tests;19
 The calculator now bounds syntax/input, finite real/complex and integer results, compound response size and all diagnostic text. Receipt verification validates input before inventory and delays success/write until licence verification. The same source scan and independently replayed detector sites are dispositioned in [the UBS review](ubs-maintained.md); scanner labels are retained. Current-source and old refactor evidence remain distinct.
 
 Plans share one progress ledger; operational instructions have one RUNBOOK owner, new Lambda material one OKF synthesis, and site staging derives its logo from the canonical asset. Extra pending review/receipt files were consolidated, not replaced with another reporting layer. Final remote CI must accept the published candidate. The changed blueprint expansion still needs regular HTTP browser review; no full visual/security/live-service sign-off is asserted. No live AWS/Kiro/GitLab checks ran.
+
+
+### Example replacement supersedes calculator maintenance
+
+The owner chose a standard-library text-inspection example. Calculator code, policy tests, dependency and its unmerged standalone ADR are removed; factory, example configuration and cold-import callers are migrated. Fresh checks cover68 tooling,194 platform,13 infrastructure,46 agent and14 Floci tests; site generation and packaging pass. The cold-import stage initially found a stale calculator reference; that owner was corrected and the installed SDK-denied probe passed. Independent replacement review passed17 focused cases with no concrete blocker. Full visual acceptance remains open and source-specific CI must accept the new candidate.

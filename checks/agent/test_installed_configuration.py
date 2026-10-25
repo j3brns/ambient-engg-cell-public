@@ -56,12 +56,12 @@ def test_explicit_missing_environment_configuration_does_not_fall_back(tmp_path,
 def test_tools_use_supplied_configuration_snapshot():
     config = {
         "tools": {
-            "calculator": {"type": "calculator", "name": "calculate"},
+            "text": {"type": "text_inspection", "name": "inspect_text"},
             "human": {"type": "human_input", "name": "ask_human"},
         }
     }
     tools, factory = create_tools_from_config(config)
     assert factory.config is config
-    assert [tool.name for tool in tools] == ["calculate", "ask_human"]
-    assert "4" in tools[0].invoke("2 + 2")
+    assert [tool.name for tool in tools] == ["inspect_text", "ask_human"]
+    assert '"characters": 5' in tools[0].invoke("hello")
     assert tools[1].return_direct is True

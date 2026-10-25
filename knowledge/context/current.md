@@ -19,7 +19,7 @@
     },
     {
       "id": "calculator-policy",
-      "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0017-calculator-input-and-result-bounds.md"
+      "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0015-maintained-application.md"
     }
   ],
   "context_as_of": "2026-10-25T00:00:00+00:00"
@@ -71,8 +71,8 @@ Phase R is implemented and merged through [PR #6](https://github.com/j3brns/ambi
 
 **KQ01 — draft ingestion complete:** the AWS Lambda MicroVM sandbox article and supplied Lambda evolution commentary share one maintained source record and synthesis. The [comparison](../blueprints/aws-lambda-execution-options.md) records primary-source checks, corrections and limitations. MicroVM lifespan, Managed Instances invocation timeouts and isolation differ from the broader pasted claims; tenant execution isolation does not replace resource authorisation. No code sample audit, live compatibility, cost measurement or architecture adoption is claimed. A future hosting change still needs a separate evidenced ADR.
 
-## UBS-driven remediation candidate
+## Current tool replacement
 
-The calculator now has explicit expression/AST, numeric-result and response-formatting budgets under ADR0017. Import receipt validation now provides contextual nonzero failure before inventory and verifies the licence before success output or receipt creation. These are concrete application/tooling changes, not scanner suppression. New source bytes require fresh installed-package tests, UBS delta review and final-candidate CI; previous scanner receipts stay historical. Candidate results and remaining visual acceptance belong to the implementation ledger.[^calculator-policy]
+The owner retired the calculator and its evaluation dependency. The maintained example is bounded text metadata (`text_inspection`/`inspect_text`), with configuration, factory and import callers migrated. Earlier calculator hardening results remain historical; new installed tests and a fresh scan govern replacement acceptance. The decision is recorded in the maintained-application ADR. The receipt verifier’s contextual input validation remains implemented.[^calculator-policy]
 
-[^calculator-policy]: Calculator input and result policy; implementation acceptance remains separately evidenced.
+[^calculator-policy]: Maintained application ownership and explicit example-tool replacement.

@@ -53,14 +53,14 @@ execution:
 # Tool Configuration
 # Enable/disable tools and customize their behavior
 tools:
-  calculator:
+  text_inspection:
     enabled: true
-    type: "calculator"
-    name: "calculator"
+    type: "text_inspection"
+    name: "inspect_text"
     description: |
-      Perform mathematical calculations. Supports basic operations (+, -, *, /, **),
-      parentheses, and math functions (sqrt, sin, cos, tan, log, abs, etc.).
-      Examples: "2 + 2", "sqrt(16)", "10 ** 2", "sin(pi/2)"
+      Inspect supplied document or work-card text without executing it.
+      Return character, UTF-8 byte, whitespace-word and line counts plus SHA-256.
+      Accepts at most 65536 characters; does not read files, fetch URLs or summarise.
 
   human_input:
     enabled: true
@@ -104,7 +104,7 @@ prompts:
     Guidelines:
     - For simple greetings or questions you can answer directly, reply without
       calling any tools.
-    - For mathematical calculations, call the calculator tool.
+    - To inspect supplied text metadata, call inspect_text. Its digest is not approval or authenticity evidence.
     - If the user's request is ambiguous or you need a decision from the user,
       call the ask_human tool with a clear, specific question.
     - For S3 files, first use list_s3_files to confirm the file exists, then

@@ -57,3 +57,5 @@ Assigned SR01, UBS01 and VIS01 to isolated agent worktrees with root integration
 ## Consolidation and directory retirement
 
 The owner rejected proliferating review/receipt files. Pending assignment notes and calculator outcomes are consolidated into existing plan, quality and UBS records. The imported README’s useful operational material has one RUNBOOK owner; new Lambda source identity, checks and synthesis share one OKF page. DIR01 checked all tracked top-level directories: maintained runtime, deployment assets, infrastructure, frontend, test layers, documentation/presentation and knowledge have distinct current owners. The duplicate authored site logo is retired in favour of generating the site asset from docs/img/logo.svg. No other agent worktree or ignored build output is deleted.
+
+Owner correction: retire the calculator example rather than extend its evaluator isolation. Replaced it with deterministic bounded text metadata, removed dead code/dependency/tests and migrated current callers. No additional ADR or review file is created; existing ownership/design/quality records carry the change.

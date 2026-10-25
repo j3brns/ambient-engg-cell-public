@@ -343,7 +343,7 @@
     {
       "from": "context/current",
       "kind": "source",
-      "to": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0017-calculator-input-and-result-bounds.md"
+      "to": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0015-maintained-application.md"
     },
     {
       "from": "context/current",
@@ -733,7 +733,7 @@
     {
       "id": "context/current",
       "path": "context/current.md",
-      "sha256": "c0b0fb7a35a2b6dbf1a68b916ff46dfdd68b22472cede45855eb8fc0bfc79727",
+      "sha256": "29da1f7e2d172524c3f740faa41b8046cbdec749dc0b495f14b9a049d2065d7a",
       "status": "draft",
       "title": "Working context after maintained architecture merge",
       "type": "Context"
@@ -823,7 +823,7 @@
       "type": "External source"
     },
     {
-      "id": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0017-calculator-input-and-result-bounds.md",
+      "id": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0015-maintained-application.md",
       "type": "External source"
     },
     {
@@ -960,7 +960,7 @@
     "blueprints/aws-lambda-execution-options.md": "2dd41cbfd95766ccb58605b7bb84c1a1bb8ccaade385149bc989b3cabeb4b011",
     "concepts/curation.md": "3b4602805bd22022f15290df6ddc8498d7e6a34f9f1804ae0a18954d93b3fcd3",
     "concepts/evidence-learning.md": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
-    "context/current.md": "c0b0fb7a35a2b6dbf1a68b916ff46dfdd68b22472cede45855eb8fc0bfc79727",
+    "context/current.md": "29da1f7e2d172524c3f740faa41b8046cbdec749dc0b495f14b9a049d2065d7a",
     "decisions/evolution.md": "253acab30e9eee55fe1ffd90f40599d34016f9e3bcf5257001ffea02b9a57a4b",
     "index.md": "106e1ed5ba05b3f26819b309328c634b45b53f5599ee8ad6d897abb340834e55",
     "log.md": "899c57cc57f72c475d77edf0755d522e5824eb1890d13eec75fbd631f23b9c68",

@@ -46,3 +46,5 @@ Both CI providers run the same build; documentation changes must preserve both a
 ## Operational ownership
 
 Use [the runbook](RUNBOOK.md) for configuration, authorised deployment, registration, troubleshooting and cleanup. This guide owns development and local verification. Blank guardrail identifiers in agent/config.example.yaml are placeholders: model invocation fails closed until both configured values are supplied, except for the explicit local-development opt-out. A passing healthcheck does not prove guardrail or model readiness.
+
+The maintained example uses `text_inspection`/`inspect_text`. Local agent configurations using the retired `calculator` type must be updated explicitly. Dependency locking and installed source-artifact checks must show that SimpleEval is no longer a runtime dependency.

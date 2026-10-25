@@ -59,7 +59,7 @@ from botocore.httpsession import URLLib3Session
 def forbidden(*args, **kwargs):
     raise AssertionError('SDK network request during cold import')
 URLLib3Session.send = forbidden
-for module in ('calculator', 'human_input', 's3_reader'):
+for module in ('text_inspection', 'human_input', 's3_reader'):
     importlib.import_module('ambient_cell.agent.tools.' + module)
 for name in json.loads(sys.argv[1]):
     module, attribute = name.rsplit('.', 1)

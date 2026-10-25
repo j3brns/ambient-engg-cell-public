@@ -6,7 +6,7 @@ This is the current progress ledger. [The ingestion plan](AMBIENT_INGESTION_PLAN
 
 ## Current position
 
-The source import and maintained-package refactor are merged. The current candidate fixes concrete calculator/receipt defects, consolidates documentation and knowledge, and removes a duplicate authored asset. It has not received whole-repository visual acceptance or live-service validation. Merge history is not a substitute for candidate-specific checks.
+The source import and maintained-package refactor are merged. The current candidate replaces the calculator with a bounded text-inspection example, retains the receipt fixes, consolidates documentation/knowledge and removes a duplicate authored asset. It has not received whole-repository visual acceptance or live-service validation. Merge history is not a substitute for candidate-specific checks.
 
 | ID | Work | Current state / next gate |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ The source import and maintained-package refactor are merged. The current candid
 | F06 | UBS | Scanner findings retained; source-specific dispositions in reviews/ubs-maintained.md, no clean-security claim |
 | A01–A02 | Source ingestion and mocked reproduction | G5 accepted and merged in PR #5; original 134-file provenance remains verifiable |
 | R01 | Maintained application architecture | Merged in PR #6; one installed src/ambient_cell implementation with root deployment, infrastructure and frontend owners |
-| R02 | Audit and concrete defect remediation | Calculator budgets/results/diagnostics and import receipt validation implemented; local installed tests and current scan review pass; exact-head remote CI still governs remote acceptance |
+| R02 | Audit and concrete defect remediation | Owner-selected text-inspection example replaces calculator/dependency; import receipt validation retained. Fresh replacement tests/scan and exact-head CI govern acceptance |
 | R03 | Repository/documentation consolidation | Directory inventory completed; one duplicate logo removed with staging repaired; one maintained operations runbook, no duplicate current runtime |
 | D01 | Graphical documentation and blueprint | Published base exists; new diagram expansion is structurally checked but changed-candidate browser review remains open |
 | A04 | Lambda knowledge curation | Draft ingestion complete in one OKF Lambda comparison page; KQ01 processed, primary-source qualifications retained, no runtime selection |
@@ -57,3 +57,7 @@ PR #6 merged at6428483. The historical review and immutable receipt retain indep
 ### Phase R delivery evidence
 
 See [the maintained review](reviews/maintained-refactor.md), [historical receipt](evidence/maintained-refactor.json), [UBS dispositions](reviews/ubs-maintained.md) and [layout review](reviews/rc31a-layout.md). Historical claims are preserved rather than rewritten as current-main acceptance.
+
+Owner update: replace the calculator example with bounded text inspection; remove its code, policy suite and SimpleEval dependency. Prior calculator verification remains historical, not replacement acceptance.
+
+Replacement evidence supersedes the earlier calculator counts:68 tooling,194 platform,13 infrastructure,46 agent and14 Floci tests; installed cold imports and site/package checks pass. The fresh scan retains11 critical-labelled comparisons,16 reviewed warnings and277 informational findings. Current-head CI remains required.
