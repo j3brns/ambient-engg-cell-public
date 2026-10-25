@@ -79,3 +79,6 @@ The Cognito PassRole regression matches the actual denied generated role ARN whi
 
 
 Four synthesis modes verify the BucketDeployment helper layer has the exact application-prefixed name, is within the Lambda name limit and, for the sandbox, matches the actual execution policy PublishLayerVersion resource scope. This guards a real naming mismatch seen in run40228447357; IAM syntax validation alone could not detect it.
+
+
+The API Gateway welcome regression checks the exact denied CreateLogGroup resource/action and dedicated logging-role principal pattern, rejects application/helper, wrong-path and wrong-account principals, and verifies ordinary application log grants do not cover the welcome group. CloudTrail separately proved API Gateway AssumeRole succeeded, followed by CreateLogGroup denied explicitly by the boundary. New IAM syntax validation and live retry remain required; this fixture establishes the scope, not live acceptance.

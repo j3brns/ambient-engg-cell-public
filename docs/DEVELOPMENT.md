@@ -98,3 +98,6 @@ Cognito authenticated-role PassRole has a separately reviewed exception: same-ac
 
 
 The frontend owner explicitly names the pinned BucketDeployment AWS CLI layer <application-prefix>-FrontendDeploymentAwsCli through its typed CloudFormation resource. CDK otherwise strips hyphens from the helper name, escaping the execution policy layer prefix. The pinned child/type check fails synthesis if the dependency shape changes; it does not widen IAM grants. Existing template references retain the same logical resource identity.
+
+
+The shared application boundary has one API Gateway logging-validation exception: logs:CreateLogGroup on the exact same-account/us-east-1 /aws/apigateway/welcome ARN, conditional on aws:PrincipalArn matching the dedicated-path API logging-role pattern. AWS uses the IAM role ARN (including path) for that global key, not the STS session ARN. No welcome stream/event access, deletion or general log-group wildcard is added. The validation group is account-level residual infrastructure; inventory it separately and do not assume application-stack teardown removes it.
