@@ -1,6 +1,7 @@
 """Offline CDK contracts: no credentials, AWS lookups, or deployment required."""
 
 import csv
+import fnmatch
 import json
 from pathlib import Path
 
@@ -397,3 +398,27 @@ def test_identity_pool_passed_role_trust_stays_pool_bound_and_authenticated(plat
             },
         }
     ]
+
+
+def test_frontend_helper_layer_name_stays_inside_execution_policy_scope(platform):
+    template, _ = platform
+    layers = template.find_resources("AWS::Lambda::LayerVersion")
+    assert len(layers) == 1
+    name = next(iter(layers.values()))["Properties"]["LayerName"]
+    stack_name = "amb-sandbox" if name.startswith("amb-sandbox-") else "react-starter"
+    assert name == f"{stack_name}-FrontendDeploymentAwsCli"
+    assert len(name) <= 140
+    if stack_name == "amb-sandbox":
+        from infrastructure.bootstrap_policies import execution_statements
+
+        grants = [
+            item
+            for item in execution_statements(
+                "111111111111", "arn:aws:iam::111111111111:policy/rehearsal-boundary"
+            )
+            if item["Effect"] == "Allow" and "lambda:PublishLayerVersion" in item["Action"]
+        ]
+        arn = f"arn:aws:lambda:us-east-1:111111111111:layer:{name}"
+        assert any(
+            fnmatch.fnmatchcase(arn, resource) for grant in grants for resource in grant["Resource"]
+        )

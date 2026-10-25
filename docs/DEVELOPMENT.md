@@ -95,3 +95,6 @@ The CloudFormation execution policy separately allows GetParameter/GetParameters
 
 
 Cognito authenticated-role PassRole has a separately reviewed exception: same-account boundary-derived role path and the base-stack amb-sandbox-ambsandboxAuthenticatedRole name pattern, without PassedToService. Lambda/API Gateway retain their destination-service condition. Cognito role trust remains federated, restricted to the created identity pool audience and authenticated identities; the mandatory boundary and namespace protections still apply. This is a deliberate authorisation expansion for that role pattern, not a proven diagnosis of Cognito condition context.
+
+
+The frontend owner explicitly names the pinned BucketDeployment AWS CLI layer <application-prefix>-FrontendDeploymentAwsCli through its typed CloudFormation resource. CDK otherwise strips hyphens from the helper name, escaping the execution policy layer prefix. The pinned child/type check fails synthesis if the dependency shape changes; it does not widen IAM grants. Existing template references retain the same logical resource identity.

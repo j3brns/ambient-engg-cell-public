@@ -12,6 +12,7 @@ import time
 from aws_cdk import Duration, RemovalPolicy
 from aws_cdk import aws_cloudfront as cloudfront
 from aws_cdk import aws_cloudfront_origins as origins
+from aws_cdk import aws_lambda as lambda_
 from aws_cdk import aws_s3 as s3
 from aws_cdk import aws_s3_deployment as s3deploy
 from cdk_nag import NagSuppressions
@@ -291,3 +292,9 @@ def deploy_frontend(stack):
         sign_content=True if stack.config.cloudfront_cache_disable else False,
         extract=True,
     )
+
+    # The CDK helper otherwise uses a hyphen-stripped name outside our IAM prefix.
+    layer = stack._bucket_deployment.node.find_child("AwsCliLayer").node.default_child
+    if not isinstance(layer, lambda_.CfnLayerVersion):
+        raise TypeError("Expected the pinned BucketDeployment AWS CLI layer")
+    layer.layer_name = f"{stack.config.stack_name}-FrontendDeploymentAwsCli"

@@ -87,3 +87,6 @@ Live CloudFormation permission validation differs from IAM syntax validation: re
 
 
 Do not equate an allowed IAM simulation with a real service authorisation: manually supplying a context key assumes the value that may be missing or different in the failing request. State this uncertainty. Any condition removal is a security tradeoff requiring narrowly scoped resources, preserved trust/boundary controls, explicit review and live verification rather than a claimed root-cause fix.
+
+
+Check implicit helper physical names against actual IAM resource patterns, not only explicit application names. CDK-generated Lambda layer names can remove hyphens despite construct/stack prefixes. Prefer explicit owner-controlled names and synthesis tests linking the resource ARN to the real policy; do not broaden account-level Lambda authority to accommodate accidental names. Distinguish the first CREATE_FAILED reason from cancelled sibling resources.
