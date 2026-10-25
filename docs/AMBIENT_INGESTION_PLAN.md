@@ -105,3 +105,7 @@ For unsupported behaviours, record the baseline limitation and decide whether it
 All packages are queued. G0 awaits an authentic checkout and source prerequisites; AMB-03/G2 additionally await a verified container runner. Existing foundation checks and current repository CI are historical preparation, not ambient reproduction evidence. The source checkout under /tmp is inspection material, not an ingestion receipt. No Floci release/digest has yet been selected or validated.
 
 Independent plan review resolved branch-policy, runner-dependency, receipt-freshness and fault-test ambiguities. No blocking contradictions remained on re-review; execution receipts are still required for every package.
+
+## Execution scope update
+
+All tests in the authorised run are mocked/emulated. Do not execute G6 or contact live AWS; retain it as a separately blocked future claim. ADR 0012 selects a trusted branch-scoped runner for source import and a Git bundle for authentic local continuation. Local commit/tree identity has been matched to GitHub, superseding the unborn-checkout blocker; container-backed checks will run in isolated CI where available.

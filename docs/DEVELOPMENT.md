@@ -51,3 +51,7 @@ The logo and architecture/concurrency SVGs are repository-owned, script-free des
 ## Modelo reference
 
 Reviewed Modelo AGENTS.md, CONTRIBUTING.md and ADR 0004 at commit 5ed75c2e42651c70101be77ebb155518914b9610. Adopted relevant ownership, exact-revision evidence, pinned UBS and documentation principles. Catalogue-specific controls were not copied. Original project-code licensing remains an owner decision.
+
+## Pinned upstream import
+
+The branch-scoped Ambient pinned import workflow uses an authenticated checkout to fetch the fixed public AWS source, run a history-preserving subtree import and verify all blob IDs/modes with scripts/check_ambient_import.py. It pushes only the ingestion branch without force. The retained Git bundle supports an authentic local checkout without exporting credentials. Upstream Ruff formatting is initially outside the root hook; separate baseline tests and explicit quality findings govern its extraction. No live AWS calls are authorised for this ingestion run.

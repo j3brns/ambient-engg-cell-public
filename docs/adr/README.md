@@ -22,3 +22,5 @@ These records explain the selected methods, alternatives and consequences. Accep
 | [0010](0010-git-provider-cli.md) | gh bootstrap, glab GitLab PoC, native Git transport | Accepted direction; adapters pending |
 
 | [0011](0011-reproduce-before-extracting.md) | Pinned reproduction, Floci contracts, incremental extraction before Kiro | Accepted direction; execution pending |
+
+| [0012](0012-authenticated-import-runner.md) | Trusted runner imports upstream history and preserves a local bundle | Selected; import pending |

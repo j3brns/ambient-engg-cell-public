@@ -60,3 +60,7 @@ The lightweight [work-package convention](WORK_PACKAGES.md) separates contributo
 ## Ambient ingestion execution
 
 [The ingestion plan](AMBIENT_INGESTION_PLAN.md) owns package dependencies, evidence contracts, go/no-go gates and recovery. This ledger owns status. All AMB packages are queued; no source import, Floci execution or AWS reproduction is claimed. G5 completes ingestion; G6 separately establishes live AWS reproduction.
+
+## Active execution
+
+AMB-00 in progress: authentic local shallow commit/tree matched to GitHub; source pin/licence inspected. Baseline assessment in isolated checkout: backend 12 pass, agent 10 pass/1 live skip, frontend build passes, default lint fails ESLint config, legacy diagnostic has 81 errors/4 warnings; CDK offline synth succeeds but nag reports 1 error/3 warnings. These are preparation observations, not G2 acceptance. All tests are mocked/emulated; G6 is outside this run. ADR 0012 records the import runner decision.
