@@ -41,3 +41,7 @@ This is an agent close-out procedure. There is no automatic session-end hook, se
 ## Source
 
 Adapted from OpenAI's [Iterating Development Workflows with Codex](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex), especially improvement ownership and materiality. Its example distinguishes repository rules, phase records, skills, references, validators, tests and no change. We retain this repository's filenames and authorised workflow rather than importing the example's full harness or approval process.
+
+## Blueprint opening wrap · 25 October 2026
+
+The user clarified that the dense opening should wrap with its SVG, rather than be shortened. Retained all prose and diagrams; the opening alone uses a floated diagram at desktop widths and stacks below 1100px. The layout review owns verification and limitations. No architecture or capability decision changed.

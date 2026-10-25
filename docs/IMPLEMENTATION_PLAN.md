@@ -86,3 +86,7 @@ R0–R4 implementation is complete. R5 acceptance is determined by the fixed-can
 ### Phase R delivery evidence
 
 [The maintained-refactor review](reviews/maintained-refactor.md) and [machine receipt](evidence/maintained-refactor.json) record independent clean reproduction and passing source-candidate GitHub Quality, runtime, Floci, frontend and network-disabled image checks. R0–R4 are implemented; R5 has independent source evidence and published CI. PR #6 carries the maintained implementation for human review. Its current head’s checks govern final acceptance, including documentation-only close-out; no old badge is substituted. The implemented scope is the maintained-baseline refactor; later Kiro and live AWS milestones remain separate.
+
+### Blueprint opening layout correction · 25 October 2026
+
+Opening prose wraps beside the logical-flow SVG on desktop and stacks below 1100px. Text and SVG preservation checks, documentation guard and knowledge check passed. See [layout review](reviews/rc31a-layout.md); browser verification and remote CI remain pending for this candidate. No application milestone changed.
