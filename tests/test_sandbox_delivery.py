@@ -22,6 +22,11 @@ REVISION = "a" * 40
 
 class DeliveryTests(unittest.TestCase):
     def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.report = sandbox.OperationReport(
+            Path(temporary.name) / "report.json", "deploy", REVISION, sandbox.ACCOUNT
+        )
         account = sandbox.ACCOUNT
         env = patch.dict(
             os.environ,
@@ -117,7 +122,7 @@ class DeliveryTests(unittest.TestCase):
     def test_destroy_rejects_missing_confirmation_before_reads(self):
         cfn = Mock()
         with self.assertRaises(ValueError):
-            sandbox.destroy(cfn, "yes")
+            sandbox.destroy(cfn, "yes", self.report)
         cfn.describe_stacks.assert_not_called()
 
     def test_destroy_order_and_immutable_ids(self):
@@ -131,7 +136,7 @@ class DeliveryTests(unittest.TestCase):
             patch.object(sandbox, "existing", side_effect=stacks),
             patch.object(sandbox, "wait_for_stack") as waiter,
         ):
-            sandbox.destroy(cfn, f"DELETE amb-sandbox {sandbox.ACCOUNT}")
+            sandbox.destroy(cfn, f"DELETE amb-sandbox {sandbox.ACCOUNT}", self.report)
         self.assertEqual(
             [call.kwargs["StackName"] for call in cfn.delete_stack.call_args_list],
             [stack["StackId"] for stack in stacks],
@@ -149,7 +154,7 @@ class DeliveryTests(unittest.TestCase):
                 patch.object(sandbox, "wait_for_stack", side_effect=RuntimeError("timeout")),
                 self.assertRaises(RuntimeError),
             ):
-                sandbox.destroy(cfn, f"DELETE amb-sandbox {sandbox.ACCOUNT}")
+                sandbox.destroy(cfn, f"DELETE amb-sandbox {sandbox.ACCOUNT}", self.report)
         self.assertEqual(cfn.delete_stack.call_count, 1)
 
     def test_existing_stacks_prevent_deploy(self):
@@ -159,7 +164,7 @@ class DeliveryTests(unittest.TestCase):
             patch.object(sandbox, "existing", return_value={"StackId": "existing"}),
         ):
             with patch.object(sandbox, "run") as run, self.assertRaises(ValueError):
-                sandbox.deploy(cfn, REVISION)
+                sandbox.deploy(cfn, REVISION, self.report)
             run.assert_not_called()
 
     def test_destroy_partial_provisioning_and_repeat(self):
@@ -171,11 +176,11 @@ class DeliveryTests(unittest.TestCase):
             ),
             patch.object(sandbox, "wait_for_stack"),
         ):
-            sandbox.destroy(cfn, f"DELETE amb-sandbox {sandbox.ACCOUNT}")
+            sandbox.destroy(cfn, f"DELETE amb-sandbox {sandbox.ACCOUNT}", self.report)
         cfn.delete_stack.assert_called_once_with(StackName="base")
         cfn.reset_mock()
         with patch.object(sandbox, "existing", return_value=None):
-            sandbox.destroy(cfn, f"DELETE amb-sandbox {sandbox.ACCOUNT}")
+            sandbox.destroy(cfn, f"DELETE amb-sandbox {sandbox.ACCOUNT}", self.report)
         cfn.delete_stack.assert_not_called()
 
     def test_external_asset_source_rejected(self):
@@ -242,7 +247,7 @@ class DeliveryTests(unittest.TestCase):
                     },
                 ):
                     with self.assertRaises(ValueError):
-                        sandbox.deploy(Mock(), REVISION)
+                        sandbox.deploy(Mock(), REVISION, self.report)
         deployment.execute_change_set.assert_not_called()
 
     def test_new_stack_reservations_execute_in_order(self):
@@ -279,7 +284,7 @@ class DeliveryTests(unittest.TestCase):
                         "botocore.config": SimpleNamespace(Config=Mock()),
                     },
                 ):
-                    sandbox.deploy(Mock(), REVISION)
+                    sandbox.deploy(Mock(), REVISION, self.report)
         self.assertEqual(
             [call.kwargs["StackName"] for call in deployment.execute_change_set.call_args_list],
             ["base-id", "platform-id"],
@@ -289,14 +294,14 @@ class DeliveryTests(unittest.TestCase):
         cfn = Mock()
         with patch.object(sandbox.time, "monotonic", return_value=101):
             with self.assertRaises(TimeoutError):
-                sandbox.wait_for_stack(cfn, "id", "DELETE_COMPLETE", 100)
+                sandbox.wait_for_stack(cfn, "id", "DELETE_COMPLETE", 100, self.report)
         cfn.describe_stacks.assert_not_called()
 
     def test_poll_terminal_failure_is_not_success(self):
         with patch.object(sandbox, "existing", return_value={"StackStatus": "DELETE_FAILED"}):
             with self.assertRaises(RuntimeError):
                 sandbox.wait_for_stack(
-                    Mock(), "id", "DELETE_COMPLETE", sandbox.time.monotonic() + 30
+                    Mock(), "id", "DELETE_COMPLETE", sandbox.time.monotonic() + 30, self.report
                 )
 
     def test_delegated_roles_must_match_assembly(self):

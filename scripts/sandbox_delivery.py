@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from infrastructure.bootstrap_policies import role_path
+from scripts.sandbox_reporting import OperationReport
 
 ACCOUNT = os.environ.get("AWS_ACCOUNT_ID", "")
 REGION = "us-east-1"
@@ -37,6 +38,8 @@ def boundary() -> str:
 
 
 def run(arguments: list[str], timeout: int = 1200, **kwargs) -> None:
+    kwargs.setdefault("stdout", subprocess.PIPE)
+    kwargs.setdefault("stderr", subprocess.PIPE)
     subprocess.run(arguments, cwd=ROOT, check=True, timeout=timeout, **kwargs)
 
 
@@ -244,7 +247,7 @@ def prepare_bootstrap_review() -> None:
     )
 
 
-def prepare(revision: str) -> None:
+def prepare(revision: str, report: OperationReport) -> None:
     role("BOOTSTRAP_DEPLOY_CALLER_ARN")
     email = os.environ.get("SANDBOX_TEST_EMAIL", "")
     if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
@@ -269,9 +272,13 @@ def prepare(revision: str) -> None:
         )
     )
     try:
+        report.checkpoint("frontend_dependencies")
         offline_run(["npm", "--prefix", "frontend", "ci"])
+        report.checkpoint("frontend_audit")
         offline_run(["npm", "--prefix", "frontend", "audit", "--audit-level=moderate"])
+        report.checkpoint("frontend_build")
         offline_run(["npm", "--prefix", "frontend", "run", "build"])
+        report.checkpoint("synthesis")
         offline_run(
             [
                 "npx",
@@ -289,7 +296,10 @@ def prepare(revision: str) -> None:
                 "AWS_EC2_METADATA_DISABLED": "true",
             },
         )
+        report.checkpoint("seal_assembly")
         print("Reviewed assembly SHA256:", seal(ASSEMBLY, revision))
+        report.assembly(ASSEMBLY)
+        report.checkpoint("bootstrap_packet")
         prepare_bootstrap_review()
     finally:
         config.unlink()
@@ -318,9 +328,10 @@ def existing(cfn, name: str) -> dict | None:
         raise
 
 
-def wait_for_stack(cfn, stack_id: str, goal: str, deadline: float) -> None:
+def wait_for_stack(cfn, stack_id: str, goal: str, deadline: float, report: OperationReport) -> None:
     while time.monotonic() < deadline:
         stack = existing(cfn, stack_id)
+        report.observe(stack=stack or {"StackStatus": "ABSENT"})
         if time.monotonic() >= deadline:
             break
         if stack is None:
@@ -336,12 +347,16 @@ def wait_for_stack(cfn, stack_id: str, goal: str, deadline: float) -> None:
     raise TimeoutError("Observation deadline; inspect AWS before retrying")
 
 
-def deploy(cfn, revision: str) -> None:
+def deploy(cfn, revision: str, report: OperationReport) -> None:
     verify(ASSEMBLY, revision, os.environ.get("SANDBOX_APPROVED_ASSEMBLY_SHA256", ""))
-    if any(existing(cfn, stack) for stack in STACKS):
-        raise ValueError(
-            "First rehearsal only: existing application stacks require separate review"
-        )
+    report.checkpoint("stack_preflight")
+    for name in STACKS:
+        report.stack(name)
+        stack = existing(cfn, name)
+        report.observe(stack=stack or {"StackStatus": "ABSENT"})
+        if stack:
+            raise ValueError("First rehearsal only: existing stacks require separate review")
+    report.checkpoint("assume_deploy_role")
     credentials = client("sts").assume_role(
         RoleArn=role("CDK_DEPLOY_ROLE_ARN"),
         RoleSessionName="ambient-reviewed-create",
@@ -359,41 +374,54 @@ def deploy(cfn, revision: str) -> None:
         aws_session_token=credentials["SessionToken"],
     )
     deadline = time.monotonic() + 3000
-    for stack in STACKS:
-        change_name = f"ambient-create-{uuid.uuid4().hex}"
-        run(
-            [
-                "npx",
-                "--yes",
-                f"aws-cdk@{CDK_VERSION}",
-                "deploy",
-                stack,
-                "--exclusively",
-                "--app",
-                str(ASSEMBLY),
-                "--require-approval",
-                "never",
-                "--ci",
-                "--method",
-                "prepare-change-set",
-                "--change-set-name",
-                change_name,
-            ],
-            timeout=max(1, int(deadline - time.monotonic())),
-        )
-        change = deployment.describe_change_set(StackName=stack, ChangeSetName=change_name)
-        reserved = deployment.describe_stacks(StackName=change["StackId"])["Stacks"][0]
-        if reserved["StackStatus"] != "REVIEW_IN_PROGRESS" or change["Status"] != "CREATE_COMPLETE":
-            raise ValueError("Only a new, unexecuted stack reservation may execute")
-        if time.monotonic() >= deadline:
-            raise TimeoutError("Deployment observation deadline; inspect reserved stack")
-        deployment.execute_change_set(
-            StackName=change["StackId"], ChangeSetName=change["ChangeSetId"]
-        )
-        wait_for_stack(deployment, change["StackId"], "CREATE_COMPLETE", deadline)
+    try:
+        for stack in STACKS:
+            change_name = f"ambient-create-{uuid.uuid4().hex}"
+            report.stack(stack, change_name)
+            report.checkpoint("prepare_change_set")
+            run(
+                [
+                    "npx",
+                    "--yes",
+                    f"aws-cdk@{CDK_VERSION}",
+                    "deploy",
+                    stack,
+                    "--exclusively",
+                    "--app",
+                    str(ASSEMBLY),
+                    "--require-approval",
+                    "never",
+                    "--ci",
+                    "--method",
+                    "prepare-change-set",
+                    "--change-set-name",
+                    change_name,
+                ],
+                timeout=max(1, int(deadline - time.monotonic())),
+            )
+            change = deployment.describe_change_set(StackName=stack, ChangeSetName=change_name)
+            report.observe(change=change)
+            reserved = deployment.describe_stacks(StackName=change["StackId"])["Stacks"][0]
+            report.observe(stack=reserved)
+            if (
+                reserved["StackStatus"] != "REVIEW_IN_PROGRESS"
+                or change["Status"] != "CREATE_COMPLETE"
+            ):
+                raise ValueError("Only a new, unexecuted stack reservation may execute")
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Deployment observation deadline; inspect reserved stack")
+            report.checkpoint("execute_change_set")
+            deployment.execute_change_set(
+                StackName=change["StackId"], ChangeSetName=change["ChangeSetId"]
+            )
+            report.checkpoint("wait_create")
+            wait_for_stack(deployment, change["StackId"], "CREATE_COMPLETE", deadline, report)
+    except Exception:
+        report.diagnostics(deployment)
+        raise
 
 
-def destroy(cfn, confirmation: str) -> None:
+def destroy(cfn, confirmation: str, report: OperationReport) -> None:
     if confirmation != f"DELETE {STACKS[0]} {ACCOUNT}":
         raise ValueError("Exact sandbox deletion confirmation required")
     stacks = [existing(cfn, name) for name in reversed(STACKS)]
@@ -401,35 +429,46 @@ def destroy(cfn, confirmation: str) -> None:
     if any(stack and stack.get("RoleARN") != execution_role for stack in stacks):
         raise ValueError("Reviewed CloudFormation execution role required on existing stacks")
     deadline = time.monotonic() + 3000
-    for stack in stacks:
+    for name, stack in zip(reversed(STACKS), stacks, strict=True):
+        report.stack(name)
+        report.observe(stack=stack or {"StackStatus": "ABSENT"})
         if not stack:
             print("Application stack already absent")
             continue
         stack_id = stack["StackId"]
         if time.monotonic() >= deadline:
             raise TimeoutError("Cleanup observation deadline; inspect remaining stack state")
-        cfn.delete_stack(StackName=stack_id)
-        wait_for_stack(cfn, stack_id, "DELETE_COMPLETE", deadline)
+        try:
+            report.checkpoint("delete_stack")
+            cfn.delete_stack(StackName=stack_id)
+            report.checkpoint("wait_delete")
+            wait_for_stack(cfn, stack_id, "DELETE_COMPLETE", deadline, report)
+        except Exception:
+            report.diagnostics(cfn)
+            raise
         print("Deleted application stack:", stack_id)
 
 
-def execute(args) -> None:
+def execute(args, report: OperationReport) -> None:
+    report.checkpoint("preflight")
+    report.assembly(ASSEMBLY)
     if not re.fullmatch(r"[0-9]{12}", ACCOUNT):
         raise ValueError("Configure AWS_ACCOUNT_ID")
     if not re.fullmatch(r"[0-9a-f]{40}", args.revision):
         raise ValueError("Exact source commit required")
     if args.action == "prepare":
-        prepare(args.revision)
+        prepare(args.revision, report)
     elif args.action == "verify":
         verify(ASSEMBLY, args.revision, os.environ.get("SANDBOX_APPROVED_ASSEMBLY_SHA256", ""))
     else:
+        report.checkpoint("identity_check")
         if client("sts").get_caller_identity()["Account"] != ACCOUNT:
             raise ValueError("Wrong AWS account")
         (ROOT / "dist/verification").mkdir(parents=True, exist_ok=True)
         if args.action == "deploy":
-            deploy(client("cloudformation"), args.revision)
+            deploy(client("cloudformation"), args.revision, report)
         else:
-            destroy(client("cloudformation"), args.confirmation)
+            destroy(client("cloudformation"), args.confirmation, report)
 
 
 def main() -> int:
@@ -438,24 +477,18 @@ def main() -> int:
     parser.add_argument("--revision", required=True)
     parser.add_argument("--confirmation", default="")
     args = parser.parse_args()
-    report_path = ROOT / "dist/verification/sandbox-operation.json"
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    report = {
-        "action": args.action,
-        "source_revision": args.revision,
-        "account": ACCOUNT,
-        "region": REGION,
-        "completed": False,
-    }
+    filename = "sandbox-verify.json" if args.action == "verify" else "sandbox-operation.json"
+    report = OperationReport(
+        ROOT / "dist/verification" / filename, args.action, args.revision, ACCOUNT
+    )
     try:
-        execute(args)
-        report["completed"] = True
+        execute(args, report)
     except Exception as error:
-        # CLI reporting boundary: fail closed without credentials or provider payloads.
-        report["error_type"] = type(error).__name__
-    report_path.write_text(json.dumps(report, indent=2) + "\n")
-    print(json.dumps(report))
-    return 0 if report["completed"] else 1
+        report.finish(error)
+    else:
+        report.finish()
+    print(json.dumps(report.data))
+    return 0 if report.data["completed"] else 1
 
 
 if __name__ == "__main__":

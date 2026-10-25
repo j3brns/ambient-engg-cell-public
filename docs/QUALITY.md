@@ -82,3 +82,15 @@ Four synthesis modes verify the BucketDeployment helper layer has the exact appl
 
 
 The API Gateway welcome regression checks the exact denied CreateLogGroup resource/action and dedicated logging-role principal pattern, rejects application/helper, wrong-path and wrong-account principals, and verifies ordinary application log grants do not cover the welcome group. CloudTrail separately proved API Gateway AssumeRole succeeded, followed by CreateLogGroup denied explicitly by the boundary. New IAM syntax validation and live retry remain required; this fixture establishes the scope, not live acceptance.
+
+Sandbox failure-reporting regressions now exercise retained offline preparation failures,
+failed change-set preparation before reservation capture, terminal create/delete failures,
+observation deadlines, failed diagnostic reads and unavailable receipt storage. Reports
+persist UTC checkpoints, source/sealed-assembly identity and allowlisted CloudFormation
+identifiers/states before effects; unknown final outcomes remain incomplete. Diagnostics
+use immutable IDs once available and at most two existing describe APIs, without new
+IAM grants. Raw provider reasons, subprocess output and exception messages are excluded.
+A successful assembly verification writes a separate receipt and cannot replace a pending
+operation result. Adapter receipt initialization/finalization also handles malformed
+receipts without retaining their payload. These offline checks do not establish live
+CloudFormation behavior, CI artifact retention or approval of another rehearsal.
