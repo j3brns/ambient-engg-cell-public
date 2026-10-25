@@ -1,6 +1,7 @@
 """Retained diagnostics exercise actual operation failure boundaries without AWS."""
 
 import contextlib
+import io
 import json
 import os
 import subprocess
@@ -240,3 +241,105 @@ class ReportingTests(unittest.TestCase):
         self.assertFalse(self.retained()["completed"])
         self.assertEqual(self.retained()["adapter_status"], "failed")
         self.assertNotIn("SECRET", self.path.read_text())
+
+    def adapter_finish(self):
+        from scripts import sandbox_reporting
+
+        with (
+            patch.object(sandbox_reporting, "ROOT", self.root),
+            patch.dict(os.environ, {"AWS_ACCOUNT_ID": ACCOUNT}),
+            patch.object(
+                sys,
+                "argv",
+                [
+                    "reporting",
+                    "finish",
+                    "--action",
+                    "deploy",
+                    "--revision",
+                    REVISION,
+                    "--status",
+                    "failed",
+                ],
+            ),
+        ):
+            return sandbox_reporting.main()
+
+    def test_matching_identity_cannot_preserve_unknown_provider_payload(self):
+        for nested in (False, True):
+            with self.subTest(nested=nested):
+                data = self.report.data.copy()
+                if nested:
+                    data["stacks"] = [
+                        {
+                            "stack_name": "amb-sandbox",
+                            "last_observed_state": "CREATE_FAILED",
+                            "raw_provider_payload": "SECRET",
+                        }
+                    ]
+                else:
+                    data["raw_provider_payload"] = "SECRET"
+                self.path.write_text(json.dumps(data))
+                self.assertEqual(self.adapter_finish(), 0)
+                self.assertFalse(self.retained()["completed"])
+                self.assertEqual(self.retained()["outcome"], "incomplete")
+                self.assertNotIn("SECRET", self.path.read_text())
+
+    def test_valid_adapter_receipt_preserves_bounded_failed_observation(self):
+        self.report.checkpoint("wait_create")
+        self.report.stack("amb-sandbox", "ambient-create-" + "b" * 32)
+        self.report.observe(stack={"StackId": STACK_ID, "StackStatus": "CREATE_FAILED"})
+        self.report.finish(RuntimeError("SECRET"))
+        self.assertEqual(self.adapter_finish(), 0)
+        self.assertEqual(self.retained()["outcome"], "failed")
+        self.assertEqual(self.retained()["stacks"][0]["stack_id"], STACK_ID)
+        self.assertEqual(self.retained()["phase"], "wait_create")
+
+    def test_delivery_storage_failure_never_prints_original_exception_chain(self):
+        original = OperationReport.write
+
+        def fail_on_finish(report):
+            if "finished_at" in report.data:
+                raise OSError("SECRET storage details")
+            original(report)
+
+        for failure in (RuntimeError("SECRET provider details"), None):
+            with self.subTest(failure=type(failure).__name__):
+                output, errors = io.StringIO(), io.StringIO()
+                with (
+                    patch.object(sys, "argv", ["delivery", "deploy", "--revision", REVISION]),
+                    patch.object(sandbox, "execute", side_effect=failure),
+                    patch.object(OperationReport, "write", fail_on_finish),
+                    contextlib.redirect_stdout(output),
+                    contextlib.redirect_stderr(errors),
+                ):
+                    self.assertEqual(sandbox.main(), 1)
+                summary = json.loads(output.getvalue())
+                self.assertTrue(summary["reporting_error"])
+                self.assertFalse(summary["completed"])
+                if failure:
+                    self.assertEqual(summary["error_type"], "RuntimeError")
+                self.assertNotIn("SECRET", output.getvalue() + errors.getvalue())
+                self.assertFalse(self.retained()["completed"])
+
+    def test_initial_report_storage_failure_is_safe_in_both_entry_points(self):
+        from scripts import sandbox_reporting
+
+        for module, argv in (
+            (sandbox, ["delivery", "deploy", "--revision", REVISION]),
+            (
+                sandbox_reporting,
+                ["reporting", "start", "--action", "deploy", "--revision", REVISION],
+            ),
+        ):
+            with self.subTest(module=module.__name__):
+                output, errors = io.StringIO(), io.StringIO()
+                with (
+                    patch.object(sys, "argv", argv),
+                    patch.object(OperationReport, "write", side_effect=OSError("SECRET storage")),
+                    contextlib.redirect_stdout(output),
+                    contextlib.redirect_stderr(errors),
+                ):
+                    self.assertEqual(module.main(), 1)
+                self.assertTrue(json.loads(output.getvalue())["reporting_error"])
+                self.assertNotIn("SECRET", output.getvalue() + errors.getvalue())

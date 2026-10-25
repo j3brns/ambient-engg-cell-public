@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from infrastructure.bootstrap_policies import role_path
-from scripts.sandbox_reporting import OperationReport
+from scripts.sandbox_reporting import OperationReport, run_reported
 
 ACCOUNT = os.environ.get("AWS_ACCOUNT_ID", "")
 REGION = "us-east-1"
@@ -478,17 +478,13 @@ def main() -> int:
     parser.add_argument("--confirmation", default="")
     args = parser.parse_args()
     filename = "sandbox-verify.json" if args.action == "verify" else "sandbox-operation.json"
-    report = OperationReport(
-        ROOT / "dist/verification" / filename, args.action, args.revision, ACCOUNT
+    return run_reported(
+        ROOT / "dist/verification" / filename,
+        args.action,
+        args.revision,
+        ACCOUNT,
+        lambda report: execute(args, report),
     )
-    try:
-        execute(args, report)
-    except Exception as error:
-        report.finish(error)
-    else:
-        report.finish()
-    print(json.dumps(report.data))
-    return 0 if report.data["completed"] else 1
 
 
 if __name__ == "__main__":
