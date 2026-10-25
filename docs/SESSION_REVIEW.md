@@ -69,3 +69,5 @@ Hundreds of file/reference/complexity checks did not expose strict-boolean conse
 ## Signal/Unicode regression follow-up
 
 PR13's green tests missed configuration-only updates, deletion between notification work and activation, and valid non-ASCII boundary inputs. Targeted emulator probes reproduced all three. Fix the existing signal/append owners and add observable final-state regressions. Database activation/staging must require the existing owner, with a provisioning revision fence on activation. Content bytes and metadata bytes are separate budgets. No new global rule or report file is needed; these cases belong in the owning quality contract.
+
+Deployment review: keep provider adapters thin and reuse one smoke implementation. Distinguish runner source identity from deployed provenance and AWS workload identity from Cognito application identity. Missing sessions must remain visible incomplete acceptance. Separate role names require genuinely separate permissions and assume-role paths.

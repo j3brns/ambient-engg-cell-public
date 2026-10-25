@@ -54,3 +54,5 @@ The retention regression inspects AWS::Cognito::UserPoolUser resources individua
 
 
 Three post-review regressions require behavioural coverage: an enabled signal remains enabled after a configuration-only edit; deletion during creation/update notification work cannot resurrect a partial record or return success; valid accented/emoji content inside the UTF-8 budget is accepted. Real Floci state checks cover the first two, including absent records after the race. Content escaping must not consume the separate metadata budget; oversized metadata still fails. Preserve the earlier failing counterexamples rather than relying on the previous green suite.
+
+Deployment harness tooling tests exercise authenticated success, explicit session skips, public API rejection, SPA asset fallback, endpoint validation and malformed JSON without AWS calls. The same script is wired to optional manual GitHub/GitLab smoke entry points. Local tests do not establish target CI schema support, live IAM, Cognito or AWS acceptance.

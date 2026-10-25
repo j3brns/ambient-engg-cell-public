@@ -42,6 +42,6 @@ Test observable outcomes, failures and trust boundaries. Record the candidate re
 
 Why: stale docs and pipelines misdirect future work; keep operating guidance consistent with implemented behaviour.
 
-Update owning documentation with the change; reject cosmetic edits made only to satisfy a guard. Keep GitHub and GitLab checks aligned when tools, pins, commands, gates or artefacts change; record untested provider behaviour in docs/GITLAB.md. GitHub success does not prove GitLab execution.
+Update owning documentation with the change; reject cosmetic edits made only to satisfy a guard. Keep GitHub and GitLab checks aligned when tools, pins, commands, gates or artefacts change; record untested behaviour and separate deploy/smoke/destroy OIDC authority in docs/GITLAB.md. GitHub success does not prove GitLab execution.
 
 Update the implementation ledger with evidence and blockers. Update dated OKF context when scope or capability changes; link the ledger instead of duplicating it. Keep raw sessions private and draft knowledge distinct from approval. Claim source ingestion only after linked synthesis with coverage and limitations. Regenerate the graph after curated edits. Run the documented quality checks, staged documentation guard and staged knowledge check before committing; report unavailable checks honestly.

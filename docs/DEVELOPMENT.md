@@ -67,3 +67,5 @@ monitoring.enable_cloudwatch_alerts now controls30 CloudWatch alarms and9 log-de
 GitHub documentation builds and private workflow artifacts remain enabled; Pages packaging/deployment additionally requires a public repository. This honours the owner's disabled Pages setting for the private repository, even if an old DOCS_PAGES_ENABLED variable remains true. No hosting visibility setting is changed by CI.
 
 Retained-data mode applies the CloudFormation retention policy to each provisioned Cognito user as well as its pool. Pool deletion protection alone does not protect separately declared user resources during stack teardown. Disposable mode explicitly permits deletion of both; review this in the synthesized base template.
+
+The deployment smoke script uses the locked platform extra (boto3), independently of runtime installation. Both provider adapters invoke scripts/check_deployment.py and retain its redacted JSON report. Dedicated smoke role variables are required; delivery permissions and credentials are never inferred from the deployment role. See RUNBOOK.md and GITLAB.md for execution and commissioning.
