@@ -94,3 +94,6 @@ A successful assembly verification writes a separate receipt and cannot replace 
 operation result. Adapter receipt initialization/finalization also handles malformed
 receipts without retaining their payload. These offline checks do not establish live
 CloudFormation behavior, CI artifact retention or approval of another rehearsal.
+
+
+Resumed reporting review additionally covers matching-identity receipts with unexpected top-level/nested provider fields: these reset to incomplete rather than preserving payloads. A valid bounded failed receipt retains its observations. Both CLI entry points catch initial storage failures; delivery finalisation failures after provider failure or success return nonzero safe summaries without chained exception text or false completion. These counterexamples were reproduced independently before repair.
