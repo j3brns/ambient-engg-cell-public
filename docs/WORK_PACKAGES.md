@@ -53,3 +53,15 @@ One coordinator owns the integration branch and workspace lifecycle. Record the 
 Allocate shared outputs such as lockfiles and the knowledge graph to one integration owner. Integrate candidates serially, resolve conflicts at the owning component, regenerate shared outputs and verify the combined candidate. A clean textual merge does not establish behavioural compatibility. A moved base or revised candidate requires reassessment of affected evidence.
 
 See [agent rules](../AGENTS.md), [quality checks](QUALITY.md) and [handover](SESSION_HANDOVER.md).
+
+## Linux commissioning reporting · 25 October 2026
+
+Starting revision: `13294734439fc819a00139eec5cbfe10f8911721`. Root owns serial integration in `/home/julesb/ambient-engg-cell-public`, branch `review/linux-commissioning-reporting`, shared outputs and combined verification. Every writer has a separate worktree, branch and Git index. No cloud mutation, PR merge, namespace bypass or Windows portability work is authorised.
+
+| ID / owner | Workspace / branch | Owned scope | Observable acceptance |
+| --- | --- | --- | --- |
+| REP01 / reporting | `/home/julesb/ambient-reporting` · `work/reporting-core` | Delivery/reporting owner, focused core tests, QUALITY | Durable sanitized operation JSON across preparation, create/delete, timeout and diagnostic-read failures; original failure preserved; unknown outcomes incomplete |
+| ADP01 / adapters | `/home/julesb/ambient-adapters` · `work/reporting-adapters` | GitHub/GitLab adapters, adapter tests, DEVELOPMENT/GITLAB | Both providers retain preparation and pre-execution/sign-in failures; verify success cannot imply deployment success |
+| DOC01 / docs | `/home/julesb/ambient-docs` · `work/commissioning-docs` | IMPLEMENTATION_PLAN, RUNBOOK, SESSION_REVIEW, SESSION_HANDOVER | Supplied Windows-only findings reconciled into existing owners, historical evidence distinguished from refreshed Linux checks; explicit approval sequence retained |
+
+Receipts and independent fixed-candidate review will be recorded here after serial integration. Local checks remain provisional; protected remote CI and human review govern merge.
