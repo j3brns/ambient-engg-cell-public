@@ -23,6 +23,7 @@ The source import and maintained-package refactor are merged. The current candid
 | K01 | Hosted Kiro feasibility | Next application gate after current closure; entitlement/authentication, plan stop/continue, required tools, isolated concurrency and recovery need separate evidence |
 | K02 / U01 | Durable engineering and Kanban | Planned after feasibility; claims, aggregate budgets, handovers, cancellation fencing and integration require implementation and tests |
 | G01 / G02 | Delivery adapters | Planned; native Git plus selected GitHub/GitLab adapter, scoped credentials and exact-revision publication contracts |
+| U02 | A2UI handover prototype | Queued; one clarification form inside existing Jobs UI, using a pinned compatible protocol/React renderer and approved catalogue. Depends on current maintenance closure and a schema/action mapping review; no frontend rewrite or live model required for mocked acceptance |
 | G6 / M01 | Live reproduction and corporate interaction | Outside current mocked scope; authorised environment and verified identity/network integration required |
 
 ## Required close-out sequence
@@ -61,3 +62,11 @@ See [the maintained review](reviews/maintained-refactor.md), [historical receipt
 Owner update: replace the calculator example with bounded text inspection; remove its code, policy suite and SimpleEval dependency. Prior calculator verification remains historical, not replacement acceptance.
 
 Replacement evidence supersedes the earlier calculator counts:68 tooling,194 platform,13 infrastructure,46 agent and14 Floci tests; installed cold imports and site/package checks pass. The fresh scan retains11 critical-labelled comparisons,16 reviewed warnings and277 informational findings. Current-head CI remains required.
+
+## Queued A2UI prototype
+
+First scope: render one job clarification form from a validated declarative payload and submit through the existing authenticated handover API. Keep navigation, identity, persisted job state and approval authority application-owned. Define an approved component/action catalogue, bounded payloads and a pinned renderer/protocol pair before implementation. The agent supplies task content; it cannot supply executable code, arbitrary navigation or its own authority.
+
+Go/no-go: schema/unknown-component rejection; tenant/user/job/revision checks at submission; stale and duplicate actions handled deterministically; refresh/reconnect restores recorded state; conventional form fallback remains usable; keyboard/accessibility and normal HTTP browser review pass. Use scripted agent payloads and mocked APIs. Skills may later select the handover procedure; this spike does not add a skill loader, change orchestration or grant mutation permissions.
+
+Primary references checked25October2026: https://a2ui.org/reference/renderers/ and https://a2ui.org/concepts/actions/. Current docs list a maintained React renderer; client validation is not server-side data or authority validation. This entry queues an evaluation, not an adopted runtime dependency.
