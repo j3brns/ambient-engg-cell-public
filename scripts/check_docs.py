@@ -136,7 +136,12 @@ def main() -> int:
         if args.head:
             initial = not args.base or set(args.base) == {"0"}
             selection = args.head if initial else args.base + ".." + args.head
-            commits = git("rev-list", "--reverse", selection).decode().splitlines()
+            # The project owns its first-parent integration history. Imported or
+            # merged second-parent commits may follow another documentation contract.
+            # Validate every integration commit against its first parent instead.
+            commits = (
+                git("rev-list", "--first-parent", "--reverse", selection).decode().splitlines()
+            )
             for commit in commits:
                 lineage = git("rev-list", "--parents", "-n", "1", commit).decode().split()
                 before = snapshot(lineage[1]) if len(lineage) > 1 else {}

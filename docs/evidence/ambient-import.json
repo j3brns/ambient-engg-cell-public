@@ -1,0 +1,547 @@
+{
+  "claim": "Exact source blobs/modes and reachable source history; no runtime verification",
+  "files": {
+    ".ash.yaml": {
+      "blob_sha": "07019baaaa139560110c267266c3f365296077f1",
+      "mode": "100644"
+    },
+    ".devsecops/.ferret-scan-suppressions.yaml": {
+      "blob_sha": "d4b90bcd325dac476bb2dd4e08f4b31111c0f671",
+      "mode": "100644"
+    },
+    ".devsecops/eslintignore": {
+      "blob_sha": "a449c5d55e5161d59f06347cfd9412a374e53f34",
+      "mode": "100644"
+    },
+    ".devsecops/eslintrc.json": {
+      "blob_sha": "62190967b424dd1a1f442fcd79e62bda84c4db0c",
+      "mode": "100644"
+    },
+    ".devsecops/ferret-scan.yaml": {
+      "blob_sha": "36a5bb7f556f176f938f9a88f6904deacff08741",
+      "mode": "100644"
+    },
+    ".github/workflows/README.md": {
+      "blob_sha": "a2809be0a1e0d87b5a9b1528cceadf1a9b6ad4a2",
+      "mode": "100644"
+    },
+    ".github/workflows/security-compliance.yml": {
+      "blob_sha": "5917d78c7390014805c27c9532e2d33d357238ca",
+      "mode": "100644"
+    },
+    ".gitignore": {
+      "blob_sha": "eaefd7f078265642ecd36899db364403fdcebe06",
+      "mode": "100644"
+    },
+    ".pre-commit-config.yaml": {
+      "blob_sha": "4c238e88e5d979cc7a2638f88d0b299190b82be1",
+      "mode": "100644"
+    },
+    ".pylintrc": {
+      "blob_sha": "e244cd019fb355a21cc53a18da654bf55436d719",
+      "mode": "100644"
+    },
+    "CODE_OF_CONDUCT.md": {
+      "blob_sha": "5b627cfa60b5313da2c7df81aab2340225c2329f",
+      "mode": "100644"
+    },
+    "CONTRIBUTING.md": {
+      "blob_sha": "c4b6a1c5081adcf78822222488e7c5b0f1dc6499",
+      "mode": "100644"
+    },
+    "LICENSE": {
+      "blob_sha": "6aa0c458f3a3beb5b1bb4ea9c3da75b5ec7f7211",
+      "mode": "100644"
+    },
+    "README.md": {
+      "blob_sha": "6bba1b59368f1984af65ba78b812e12eced6c839",
+      "mode": "100644"
+    },
+    "THREAT_MODEL.md": {
+      "blob_sha": "15aaea112b3ded2767aaed2048fa6a201a980914",
+      "mode": "100644"
+    },
+    "agent/.dockerignore": {
+      "blob_sha": "bf13996c0f3d0b79793ddd66a367c26c0b9208a2",
+      "mode": "100644"
+    },
+    "agent/.env.example": {
+      "blob_sha": "8205c3f2527b255f282baff44b5a0095f254f7a7",
+      "mode": "100644"
+    },
+    "agent/Dockerfile": {
+      "blob_sha": "260b1f92ca486be2e852cdeea5f2fb4f6e177d22",
+      "mode": "100644"
+    },
+    "agent/README.md": {
+      "blob_sha": "56f3b266bac264c21d1df1d535e6db5dc82f59d3",
+      "mode": "100644"
+    },
+    "agent/agent.py": {
+      "blob_sha": "7a76eeb8296333e9d11e3ad4f2adccedec2d4bea",
+      "mode": "100644"
+    },
+    "agent/attach_agent_policies.sh": {
+      "blob_sha": "58ed01dba6cdcdc721eb38e2aea9178a3478d6f5",
+      "mode": "100755"
+    },
+    "agent/config.example.yaml": {
+      "blob_sha": "b265ebd564d729e323e9e1126e290aaf3c2086b1",
+      "mode": "100644"
+    },
+    "agent/core/__init__.py": {
+      "blob_sha": "68b715f03fb44b90637d342906cad48fde4524e6",
+      "mode": "100644"
+    },
+    "agent/core/agent_core.py": {
+      "blob_sha": "1d4ec0e5daf15f10bd05118b298a9b3445655d55",
+      "mode": "100644"
+    },
+    "agent/core/execution_control.py": {
+      "blob_sha": "d00dd564439be07dfbfb263ade58ef44b77b43a2",
+      "mode": "100644"
+    },
+    "agent/core/tool_factory.py": {
+      "blob_sha": "4f5756f5f148fc4e24863bab83303d0a9958287e",
+      "mode": "100644"
+    },
+    "agent/deploy_agent.sh": {
+      "blob_sha": "867b95c705d860981cb1e38b813c3194f6543fb3",
+      "mode": "100755"
+    },
+    "agent/policies/agentcore_runtime_baseline.json": {
+      "blob_sha": "fcd7342a5200838b65e00f2d317ccd2af6cc8bf2",
+      "mode": "100644"
+    },
+    "agent/policies/bedrock_access.json": {
+      "blob_sha": "07a0d3acf413fb654aa85affb4b1e455e6a117a0",
+      "mode": "100644"
+    },
+    "agent/policies/cloudwatch_logs.json": {
+      "blob_sha": "2261c607311b108adfced6beafe343fa6fb03387",
+      "mode": "100644"
+    },
+    "agent/policies/s3_access.json": {
+      "blob_sha": "9dd6f02d00c713729028b7c4d6491732535cb764",
+      "mode": "100644"
+    },
+    "agent/pyproject.toml": {
+      "blob_sha": "8157997c78fcec20271ff3af1d418befb871f553",
+      "mode": "100644"
+    },
+    "agent/requirements-dev.txt": {
+      "blob_sha": "532001ecc0700aae382b071713c0737f2504009a",
+      "mode": "100644"
+    },
+    "agent/requirements.txt": {
+      "blob_sha": "0cb57671a4cbf9d8e14be5f8dfffdbc19ef35b34",
+      "mode": "100644"
+    },
+    "agent/tests/__init__.py": {
+      "blob_sha": "87f09845349f01a2543e942948516631855a2f17",
+      "mode": "100644"
+    },
+    "agent/tests/conftest.py": {
+      "blob_sha": "9bd6685ea047ef6638b8dfe192acc35abc4af18c",
+      "mode": "100644"
+    },
+    "agent/tests/test_ask_human_stops_graph.py": {
+      "blob_sha": "d753be620664e5f499c1435f72c78916842e775b",
+      "mode": "100644"
+    },
+    "agent/tests/test_guardrail_and_untrusted_tagging.py": {
+      "blob_sha": "17cbadc309552b78f0e4fc229956abf601a2e55c",
+      "mode": "100644"
+    },
+    "agent/tests/test_guardrail_blocks_payload_integration.py": {
+      "blob_sha": "9116d09836ed49233d34d31df1e782b6c3b89b0f",
+      "mode": "100644"
+    },
+    "agent/tools/__init__.py": {
+      "blob_sha": "872ac03fa5bed58295841c0dd932a117076e02cf",
+      "mode": "100644"
+    },
+    "agent/tools/calculator.py": {
+      "blob_sha": "b023a55cb93454ef424fa6e1d6fb98170c38cbde",
+      "mode": "100644"
+    },
+    "agent/tools/human_input.py": {
+      "blob_sha": "c7dacff59257c5b826ccc4f69da30430dd242ce3",
+      "mode": "100644"
+    },
+    "agent/tools/s3_reader.py": {
+      "blob_sha": "f36df11230f108d3ca403dd73e88710d1d072d68",
+      "mode": "100644"
+    },
+    "backend/app.py": {
+      "blob_sha": "bc5a2dfe13769dd401e88a9c8b2c7c4bb43ad9b1",
+      "mode": "100644"
+    },
+    "backend/cdk.json": {
+      "blob_sha": "25b7c986e8efa4148b447c7893d11e13a6649da0",
+      "mode": "100644"
+    },
+    "backend/config.example.yml": {
+      "blob_sha": "cc494e5446793edac287a3a98b15eda3429cec17",
+      "mode": "100644"
+    },
+    "backend/functions/custom_resources/frontend_config_handler.py": {
+      "blob_sha": "5dd6ed814e44ac0a5aaaee20dee43fe784e1ee5d",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/agent_management.py": {
+      "blob_sha": "2887f70931b7b3b6b288e4b4749a671f017f6943",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/authz.py": {
+      "blob_sha": "46a55d012760c2374980536107e080a18417a92f",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/chat_execution.py": {
+      "blob_sha": "02a266f45cc31ca478ca2063de7d74d1d107659e",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/chat_management.py": {
+      "blob_sha": "9e36ac2a154d0b80ed210d1a736a58051327fa0c",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/conversation_management.py": {
+      "blob_sha": "72351becc2d594679f5d4d55957cb039b8558032",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/job_execution/__init__.py": {
+      "blob_sha": "1eeb3aa7de817c373970fd4061148db1d7d826df",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/job_execution/agent_client.py": {
+      "blob_sha": "321293da074adf1ea12cd2568176fea220ffaea4",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/job_execution/api.py": {
+      "blob_sha": "f6e83ab91b0e7eaaa91fc1ba2221678033b2757e",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/job_execution/clients.py": {
+      "blob_sha": "c9d8fc88df058144c0e03509e5d1accdbad3be34",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/job_execution/conversation_store.py": {
+      "blob_sha": "e5353c08dbbdbcfe66e8cd48f0e70014ff04d4b2",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/job_execution/response.py": {
+      "blob_sha": "aa472616b1533979f1a218876a5fb07963534f80",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/job_execution/status.py": {
+      "blob_sha": "a0a1aba9d5a9e1a17c81cc6ff0a43c9507642b79",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/job_execution/worker.py": {
+      "blob_sha": "16ca26c02363ba5d3d018e7e88a5ac8b7bcba477",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/job_management.py": {
+      "blob_sha": "e4397959b7e2c6a3fb21d6dbf954274746b9dbbe",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/metrics.py": {
+      "blob_sha": "8917c25ad9b2f85d642aad9600b2f8482b099598",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/requirements.txt": {
+      "blob_sha": "aef35a141dd5c700dd43397701480b01c9ed2aa6",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/scheduler.py": {
+      "blob_sha": "bb04e662fad38709f22291c0f776806ae33b7327",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/signal_management.py": {
+      "blob_sha": "a75b8b640d6f75c1c908fbfe8f70e0b690619176",
+      "mode": "100644"
+    },
+    "backend/functions/multi_agent/signal_processor.py": {
+      "blob_sha": "2d3642fbade9a6756beb0ad7fdbbb7314953ccf3",
+      "mode": "100644"
+    },
+    "backend/functions/requirements.txt": {
+      "blob_sha": "199bc63097618c9e53e3de72bb398d71f7d8ddf7",
+      "mode": "100644"
+    },
+    "backend/infrastructure/__init__.py": {
+      "blob_sha": "3b060f0c9db2b0ffb1a16b6a4d12ce1b2dd8d3d1",
+      "mode": "100644"
+    },
+    "backend/infrastructure/config.py": {
+      "blob_sha": "71e880d6d81e13537eb042d6f59791bda44c1e13",
+      "mode": "100644"
+    },
+    "backend/infrastructure/infrastructure_stack.py": {
+      "blob_sha": "e3097904d931d312f21625f52ec1f88e8affe3bf",
+      "mode": "100644"
+    },
+    "backend/infrastructure/multi_agent_stack.py": {
+      "blob_sha": "7f0ba1373582e5542f3bbfe404d7a8d530182ce1",
+      "mode": "100644"
+    },
+    "backend/requirements-dev.txt": {
+      "blob_sha": "39f1bd63c134f592ecc9b0ed20103fa92a9546fa",
+      "mode": "100644"
+    },
+    "backend/requirements.txt": {
+      "blob_sha": "797e08f04b0de1057e3fc14a00791272bc25e2a6",
+      "mode": "100644"
+    },
+    "backend/tests/__init__.py": {
+      "blob_sha": "381c301f42a2ba11bd2edcc0f94cb99341b13dd1",
+      "mode": "100644"
+    },
+    "backend/tests/contracts/README.md": {
+      "blob_sha": "13accf92651244cdfe9a3a05e0dd6cad60496095",
+      "mode": "100644"
+    },
+    "backend/tests/contracts/__init__.py": {
+      "blob_sha": "afaae41b814bd54e97bef9a774bc8b1c4f370d70",
+      "mode": "100644"
+    },
+    "backend/tests/contracts/conftest.py": {
+      "blob_sha": "06e51c284ea6aa54e65a2761c964b6c6e864e009",
+      "mode": "100644"
+    },
+    "backend/tests/contracts/test_agent_response_contract.py": {
+      "blob_sha": "a3509468ddb5722f689db5af646a69ab81840e22",
+      "mode": "100644"
+    },
+    "backend/tests/contracts/test_invocation_session_id.py": {
+      "blob_sha": "ffebab564e6394d688322d042b1f2d133cb599d4",
+      "mode": "100644"
+    },
+    "frontend/.eslintrc.cjs": {
+      "blob_sha": "b1e978da9a2e9095d920ae1d08ed9fb87f3c406b",
+      "mode": "100644"
+    },
+    "frontend/.gitignore": {
+      "blob_sha": "69cb731e58b081af053b75bb14a6de966dd7f075",
+      "mode": "100644"
+    },
+    "frontend/index.html": {
+      "blob_sha": "5b9840d66c719cbd83035d726baad49335deac0d",
+      "mode": "100644"
+    },
+    "frontend/package-lock.json": {
+      "blob_sha": "f915327940dceb027c34d91734a93ad661220602",
+      "mode": "100644"
+    },
+    "frontend/package.json": {
+      "blob_sha": "a2372363093d8430dc8bb2c3ca3afddbe4fb1905",
+      "mode": "100644"
+    },
+    "frontend/postcss.config.js": {
+      "blob_sha": "6e71225f156ed472286735aa90e0d7ebbae1b0e3",
+      "mode": "100644"
+    },
+    "frontend/prettier.config.cjs": {
+      "blob_sha": "4bd7a24c311e7cb202dbc6550103772a3c5d0842",
+      "mode": "100644"
+    },
+    "frontend/public/version.json": {
+      "blob_sha": "80486c9f9dc08c85c3d528e9f0dba07e1e8cd8a6",
+      "mode": "100644"
+    },
+    "frontend/scripts/update-version.js": {
+      "blob_sha": "78ebee0ca94193f8b35e05f593842a4e7c075238",
+      "mode": "100644"
+    },
+    "frontend/src/app.tsx": {
+      "blob_sha": "531fd3b15aa7b60cebe1e4c41fb2cd12dca06c8f",
+      "mode": "100644"
+    },
+    "frontend/src/common/api-client/api-client-base.ts": {
+      "blob_sha": "a8817ee34f28374e5ce65f952a4dff6db4329008",
+      "mode": "100644"
+    },
+    "frontend/src/common/api-client/api-clients.ts": {
+      "blob_sha": "1c2cbd6e9e2d0040ab2a9b191ae5974186d8d18f",
+      "mode": "100644"
+    },
+    "frontend/src/common/api-client/multi-agent-api-client.ts": {
+      "blob_sha": "8d52a0bf16d99e0b78c57719947d68a6862ad376",
+      "mode": "100644"
+    },
+    "frontend/src/common/constants.ts": {
+      "blob_sha": "ea2719f5c80afc7bc634128fe1429d81e8e87f26",
+      "mode": "100644"
+    },
+    "frontend/src/common/helpers/cache-helper.ts": {
+      "blob_sha": "6688f35a5be764085d0f7964da412dc74bffdd7a",
+      "mode": "100644"
+    },
+    "frontend/src/common/helpers/platform-config.ts": {
+      "blob_sha": "fa19954cf4a0b2bef8c0e4a25cca3ce03c8ce08e",
+      "mode": "100644"
+    },
+    "frontend/src/common/helpers/storage-helper.ts": {
+      "blob_sha": "68e5e89d2ea79d6802f600e10443e63c26b6d0dd",
+      "mode": "100644"
+    },
+    "frontend/src/common/hooks/use-api-query.ts": {
+      "blob_sha": "88134263998e5a2650b7bb7edff2429636b30a90",
+      "mode": "100644"
+    },
+    "frontend/src/common/hooks/use-auto-logout.ts": {
+      "blob_sha": "ca7984cb6c97c4f523b9ed1e7369330ce74f40c3",
+      "mode": "100644"
+    },
+    "frontend/src/common/hooks/use-navigation-panel-state.ts": {
+      "blob_sha": "6436b30b7e005173212fe8042284f553736afd0d",
+      "mode": "100644"
+    },
+    "frontend/src/common/hooks/use-on-follow.ts": {
+      "blob_sha": "4859bdc7923458b94bf5a35ee3a1bafcb7328aea",
+      "mode": "100644"
+    },
+    "frontend/src/common/types.ts": {
+      "blob_sha": "5635b3a8472d7cd98a8a7b5e51107b142fc7fe35",
+      "mode": "100644"
+    },
+    "frontend/src/components/app-configured.tsx": {
+      "blob_sha": "1dee8aed1c13aa8a8281326a037094220213fa96",
+      "mode": "100644"
+    },
+    "frontend/src/components/authenticated-app-wrapper.tsx": {
+      "blob_sha": "493674bead1d2bc012410caff9e0c55b75b5423f",
+      "mode": "100644"
+    },
+    "frontend/src/components/auto-logout-warning-modal.tsx": {
+      "blob_sha": "df4fcf2ad866c0b1e9512d388faa2665f7032ef2",
+      "mode": "100644"
+    },
+    "frontend/src/components/base-app-layout.tsx": {
+      "blob_sha": "29813ff2fa76572bccd72fe488e75f1483c8edff",
+      "mode": "100644"
+    },
+    "frontend/src/components/chat-panel.tsx": {
+      "blob_sha": "d325e524995acb3fe2476ff18cab7e05ba46c622",
+      "mode": "100644"
+    },
+    "frontend/src/components/conversation-history.tsx": {
+      "blob_sha": "89ead2989898152246d560528e72c257ea61abd2",
+      "mode": "100644"
+    },
+    "frontend/src/components/custom-login-layout.tsx": {
+      "blob_sha": "568e150d11dac1873d8c8ee66a8168f319a810b9",
+      "mode": "100644"
+    },
+    "frontend/src/components/global-header.tsx": {
+      "blob_sha": "fd0ae4b091bbec4d5fce35dcf6ecbd5883ca7db2",
+      "mode": "100644"
+    },
+    "frontend/src/components/isolated-login-layout.tsx": {
+      "blob_sha": "b1dc1e4d588461416cdae4326b5f9e7113ac37c0",
+      "mode": "100644"
+    },
+    "frontend/src/components/navigation-panel.tsx": {
+      "blob_sha": "da923eb79d3d1f4542c23e5c9ecce91491b4339b",
+      "mode": "100644"
+    },
+    "frontend/src/components/wrappers/router-button-dropdown.tsx": {
+      "blob_sha": "0c7a64dd35d777c2ff4625ec03913c695c45ff02",
+      "mode": "100644"
+    },
+    "frontend/src/components/wrappers/router-button.tsx": {
+      "blob_sha": "e15ef4f97546491acc3c1cc3acd31dce1cef4ecd",
+      "mode": "100644"
+    },
+    "frontend/src/components/wrappers/router-link.tsx": {
+      "blob_sha": "d03b99e715378b1a115b87a76653ef9bb18ba32f",
+      "mode": "100644"
+    },
+    "frontend/src/docs/TANSTACK_QUERY_GUIDE.md": {
+      "blob_sha": "683b463ba8f87d2346cfbccc422e25dae3015c2a",
+      "mode": "100644"
+    },
+    "frontend/src/lib/query-client.ts": {
+      "blob_sha": "995198c2f15a88884bcff60fad33e3f0ce5090b8",
+      "mode": "100644"
+    },
+    "frontend/src/main.tsx": {
+      "blob_sha": "e7369c4fce6fa37e1553dfce573f7e89bd0f8993",
+      "mode": "100644"
+    },
+    "frontend/src/pages/about.tsx": {
+      "blob_sha": "1c23f8a4df0c18d2e293eb5ca9d333c617cb11ee",
+      "mode": "100644"
+    },
+    "frontend/src/pages/agents.tsx": {
+      "blob_sha": "c908217360601bb5013dbe736151fa11bc7cf2ad",
+      "mode": "100644"
+    },
+    "frontend/src/pages/chat.tsx": {
+      "blob_sha": "769df054a22554c518f83ab2b824cbb014ef8c0c",
+      "mode": "100644"
+    },
+    "frontend/src/pages/dashboard.tsx": {
+      "blob_sha": "67df3ba6aba05dec9cf50651d3df4d5d3320a2d7",
+      "mode": "100644"
+    },
+    "frontend/src/pages/jobs.tsx": {
+      "blob_sha": "b18793dbce3771289543c9fd36d2394a960a4df8",
+      "mode": "100644"
+    },
+    "frontend/src/pages/not-found.tsx": {
+      "blob_sha": "92f299c1a75848d9823839da0e17507e5febb4bc",
+      "mode": "100644"
+    },
+    "frontend/src/pages/settings.tsx": {
+      "blob_sha": "c6ede8fe16d041f349f405beefc3883da3c8099f",
+      "mode": "100644"
+    },
+    "frontend/src/pages/signals.tsx": {
+      "blob_sha": "ccaef79c3a1b907979b04ed158fb104fc411726d",
+      "mode": "100644"
+    },
+    "frontend/src/pages/workflows.tsx": {
+      "blob_sha": "3989d57d21356aca6c23c97c0140a744207c53d9",
+      "mode": "100644"
+    },
+    "frontend/src/styles/app.scss": {
+      "blob_sha": "ce141db69bc074babd9d15f2ffca76501816be1d",
+      "mode": "100644"
+    },
+    "frontend/src/types/multi-agent.ts": {
+      "blob_sha": "0828391102dc74b1d7f433b8554ad34b3f052f9b",
+      "mode": "100644"
+    },
+    "frontend/src/types/scss.d.ts": {
+      "blob_sha": "29b2074c2f32c25f55ce2e0075385ceb6db4fbf4",
+      "mode": "100644"
+    },
+    "frontend/tsconfig.json": {
+      "blob_sha": "fea3592d0a37e2004562a885c40bad8cf2719e95",
+      "mode": "100644"
+    },
+    "frontend/tsconfig.node.json": {
+      "blob_sha": "97ede7ee6f2d37bd2d76e60c0b6a447bee718b05",
+      "mode": "100644"
+    },
+    "frontend/vite.config.ts": {
+      "blob_sha": "46cd0e384e65827559cdf734c4b6c9af2df871bf",
+      "mode": "100644"
+    },
+    "licensecheck.toml": {
+      "blob_sha": "7df6a2c3783a536300b0868a91e3cdababf95724",
+      "mode": "100644"
+    },
+    "readme_assets/react-starter-pack-arch-diagram.png": {
+      "blob_sha": "9732e2b368995a97a028bc59055ec139e5fe69d7",
+      "mode": "100644"
+    }
+  },
+  "import_commit": "df2aad903a84c17818ea9a88de5bd293e9562c43",
+  "licence_sha256": "6e7fcf9caecaad23031cfdcf3af8792c84e435ac2dc1c479570a2271379cf34b",
+  "prefix": "upstream/ambient",
+  "source": "https://github.com/aws-samples/sample-ambient-agent",
+  "source_sha": "7b9e0f1b7d45ac4c704e6f40090d029323e43c79",
+  "source_tree": "97358af4e49d4922050c231847e183fcceee7440"
+}

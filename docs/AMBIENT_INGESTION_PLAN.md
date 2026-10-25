@@ -1,6 +1,6 @@
 # Ambient ingestion and refactoring plan
 
-Status: approved direction; packages not started. Owner: integration coordinator. Updated: 25 October 2026.
+Status: imported source; local extraction candidate under verification. Owner: integration coordinator. Updated: 25 October 2026.
 
 ## Outcome and scope
 
@@ -14,7 +14,7 @@ Retain agent registry, signal configuration, S3 intake, schedules, queued jobs, 
 
 The latest owner instruction places ingestion work on a clean branch from current main, superseding the earlier direct-main route for this work. Use `ingestion/ambient-reproduction-plan` for the plan, then isolated package branches and an integration branch. One integration writer publishes bounded, verified commits; writing agents use separate clones/worktrees, branches and indexes. Worker branches are staging areas; review the integrated candidate before publication. Do not bypass branch protection. G5 completes ingestion; subsequent features use the normal PR workflow. Live AWS reproduction remains a separate claim and can still be blocked.
 
-Before source work, replace this session's unborn local repository with an authenticated checkout of actual main, preserving the existing working copy. Verify the checkout against the remote SHA; never invent ancestry. The current environment has no discovered Docker executable; emulator execution is blocked until a suitable isolated container runner is demonstrated. This does not block read-only inventory or planning.
+A verified normal clone now has authentic ancestry at import commit `eecd3a80f856a176d050ae7fef56ad3fe5111d6d`; the earlier unborn-checkout blocker is resolved. Floci 2.3.0 native execution has local contract evidence. Container readiness is no longer a blanket local execution blocker; preserve the pin and document the actual runner used.
 
 ## Evidence contract for every package
 
@@ -102,6 +102,10 @@ For unsupported behaviours, record the baseline limitation and decide whether it
 
 ## Current gate state
 
-All packages are queued. G0 awaits an authentic checkout and source prerequisites; AMB-03/G2 additionally await a verified container runner. Existing foundation checks and current repository CI are historical preparation, not ambient reproduction evidence. The source checkout under /tmp is inspection material, not an ingestion receipt. No Floci release/digest has yet been selected or validated.
+The full pinned upstream source is imported at remote `eecd3a80f856a176d050ae7fef56ad3fe5111d6d` via trusted workflow `40146876166`, with normal-clone verification. Local extraction and contract checks have progressed; [the implementation ledger](IMPLEMENTATION_PLAN.md#active-execution) records counts, baseline comparisons and limitations without duplicating package receipts here.
 
-Independent plan review resolved branch-policy, runner-dependency, receipt-freshness and fault-test ambiguities. No blocking contradictions remained on re-review; execution receipts are still required for every package.
+G2/G3/G4 local evidence and fresh independent reproduction are complete; final candidate CI is tracked on PR #5. The P1 stale-checkpoint replay was repaired and independently re-reviewed; combined backend and Floci checks pass. G5 acceptance depends on the final PR head’s Quality and mocked checks; no merge is automatic. G6 is outside this run's authorised scope. Local checks, including pinned Floci 2.3.0 native contracts, do not establish AWS reproduction.
+
+## Execution scope update
+
+All tests in the authorised run are mocked/emulated. Do not execute G6 or contact live AWS; retain it as a separately blocked future claim. ADR 0012 selects a trusted branch-scoped runner for source import and a Git bundle for authentic local continuation. Local commit/tree identity has been matched to GitHub, superseding the unborn-checkout blocker; exact combined-candidate CI and independent reproduction remain required.

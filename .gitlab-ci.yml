@@ -46,3 +46,115 @@ quality:
       - dist/quality/*.log
       - dist/*.whl
       - dist/*.tar.gz
+
+# Mocked reproduction uses the same test contract and immutable Floci image.
+ambient-mocked:
+  stage: verify
+  image: python:3.11.14-bookworm@sha256:7489d7e0542e9e5548fb1b0a8689ae7dfefc10bae31c21aa11f1046a2e5bc37f
+  services:
+    - name: floci/floci:2.3.0@sha256:e0b292df4dc9559b7b1bf4f51bdda4bb8e269276236438cd03cae661260ea8a9
+      alias: floci
+  variables:
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_EC2_METADATA_DISABLED: 'true'
+    AWS_CONFIG_FILE: /dev/null
+    AWS_SHARED_CREDENTIALS_FILE: /dev/null
+    FLOCI_ENDPOINT: http://floci:4566
+    FLOCI_SERVICES_EC2_MOCK: 'true'
+    FLOCI_SERVICES_ECS_MOCK: 'true'
+    FLOCI_SERVICES_EC2_RECONCILE_CONTAINERS_ON_STARTUP: 'false'
+    FLOCI_SERVICES_ECS_RECONCILE_CONTAINERS_ON_STARTUP: 'false'
+    FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: 'false'
+    FLOCI_SERVICES_EC2_ENABLED: 'false'
+    FLOCI_SERVICES_ECS_ENABLED: 'false'
+    FLOCI_SERVICES_EKS_ENABLED: 'false'
+    FLOCI_SERVICES_UI_ENABLED: 'false'
+    FLOCI_SERVICES_ECR_ENABLED: 'false'
+    FLOCI_SERVICES_IOT_MQTT_ENABLED: 'false'
+    FLOCI_SERVICES_DYNAMODB_BACKEND: native
+    GUARDRAIL_INTEGRATION: ''
+  timeout: 15m
+  script:
+    - python -m pip install 'uv==0.11.33'
+    - uv venv .venv-contract
+    - uv pip sync --python .venv-contract/bin/python contracts/ambient/requirements.lock
+    - |
+      for attempt in $(seq 1 30); do
+        if .venv-contract/bin/python -c 'import os,boto3;boto3.client("dynamodb",endpoint_url=os.environ["FLOCI_ENDPOINT"]).list_tables()'; then break; fi
+        sleep 1
+      done
+    - mkdir -p dist/ambient
+    - .venv-contract/bin/python -m pytest contracts/ambient -ra --junitxml=dist/ambient/floci.xml
+  artifacts:
+    when: always
+    paths: [dist/ambient/]
+    expire_in: 14 days
+
+ambient-source-offline:
+  stage: verify
+  image: python:3.11.14-bookworm@sha256:7489d7e0542e9e5548fb1b0a8689ae7dfefc10bae31c21aa11f1046a2e5bc37f
+  timeout: 20m
+  variables:
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_REGION: us-east-1
+    AWS_EC2_METADATA_DISABLED: 'true'
+    AWS_CONFIG_FILE: /dev/null
+    AWS_SHARED_CREDENTIALS_FILE: /dev/null
+    AWS_ENDPOINT_URL: http://127.0.0.1:9
+    AWS_MAX_ATTEMPTS: '1'
+    GUARDRAIL_INTEGRATION: ''
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends curl xz-utils ca-certificates
+    - |
+      set -eu
+      case "$(uname -m)" in
+        x86_64) NODE_ARCH=x64 ;;
+        aarch64) NODE_ARCH=arm64 ;;
+        *) echo 'Unsupported Node architecture' >&2; exit 1 ;;
+      esac
+      NODE_ARCHIVE="node-v22.14.0-linux-${NODE_ARCH}.tar.xz"
+      curl --fail --silent --show-error --location "https://nodejs.org/dist/v22.14.0/${NODE_ARCHIVE}" -o "/tmp/${NODE_ARCHIVE}"
+      curl --fail --silent --show-error --location https://nodejs.org/dist/v22.14.0/SHASUMS256.txt -o /tmp/node-SHASUMS256.txt
+      cd /tmp
+      awk -v archive="$NODE_ARCHIVE" '$2 == archive { print; found=1 } END { if (!found) exit 1 }' node-SHASUMS256.txt | sha256sum --check --strict -
+      tar -xJf "$NODE_ARCHIVE" --strip-components=1 -C /usr/local
+      cd "$CI_PROJECT_DIR"
+      node --version
+    - python -m pip install 'uv==0.11.33'
+    - uv venv --python 3.11.14 .venv-ambient
+    - uv pip sync --python .venv-ambient/bin/python config/ambient-python.lock
+  script:
+    - mkdir -p dist/ambient-source
+    - cd upstream/ambient/backend
+    - PYTHONPATH=. ../../../.venv-ambient/bin/python -m pytest tests/contracts -ra --junitxml=../../../dist/ambient-source/backend.xml
+    - PYTHONPATH=. ../../../.venv-ambient/bin/python -m pytest tests/infrastructure -ra --junitxml=../../../dist/ambient-source/infrastructure.xml
+    - cd ../agent
+    - ../../../.venv-ambient/bin/python -m pytest tests -ra --junitxml=../../../dist/ambient-source/agent.xml
+  artifacts:
+    when: always
+    paths: [dist/ambient-source/]
+    reports:
+      junit: dist/ambient-source/*.xml
+    expire_in: 14 days
+
+ambient-frontend:
+  stage: verify
+  image: node:22.14.0-bookworm
+  timeout: 15m
+  script:
+    - cd upstream/ambient/frontend
+    - npm ci
+    - npm run lint
+    - npm run build
+    - cd ../../../contracts/browser
+    - npm ci
+    - npx --no-install playwright install --with-deps chromium
+    - npm test
+  artifacts:
+    when: always
+    paths: [upstream/ambient/frontend/dist/]
+    expire_in: 14 days

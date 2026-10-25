@@ -1,0 +1,174 @@
+"""Offline CDK contracts: no credentials, AWS lookups, or deployment required."""
+
+import csv
+import json
+from pathlib import Path
+
+import aws_cdk as cdk
+import pytest
+from aws_cdk import assertions
+from aws_cdk import aws_s3_deployment as s3deploy
+from cdk_nag import AwsSolutionsChecks
+from infrastructure.config import AppConfig, CognitoConfig, MonitoringConfig
+from infrastructure.infrastructure_stack import InfrastructureStack
+from infrastructure.multi_agent_stack import MultiAgentStack
+
+
+@pytest.fixture(scope="module", params=[True, False], ids=["partition-literal", "partition-token"])
+def platform(tmp_path_factory, request):
+    backend = Path(__file__).resolve().parents[2]
+    temporary = tmp_path_factory.mktemp("offline-cdk")
+    frontend = temporary / "frontend"
+    frontend.mkdir()
+    (frontend / "index.html").write_text("offline synthesis fixture")
+    context = json.loads((backend / "cdk.json").read_text())["context"]
+    context["@aws-cdk/core:enablePartitionLiterals"] = request.param
+    app = cdk.App(outdir=str(temporary / "out"), context=context)
+    cdk.Aspects.of(app).add(AwsSolutionsChecks(verbose=True))
+    config = AppConfig(
+        stack_name="react-starter",
+        region="us-east-1",
+        account="111111111111",
+        monitoring=MonitoringConfig(alert_email="offline@example.com"),
+        cognito=CognitoConfig(users=["offline@example.com"]),
+    )
+    environment = cdk.Environment(account=config.account, region=config.region)
+    # Assets are packaged locally; substitute only the independently built UI.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.chdir(backend)
+        original_asset = s3deploy.Source.asset
+        patch.setattr(
+            s3deploy.Source,
+            "asset",
+            lambda path, **kwargs: original_asset(
+                str(frontend) if path == "../frontend/dist" else path, **kwargs
+            ),
+        )
+        base = InfrastructureStack(app, config.stack_name, app_config=config, env=environment)
+        stack = MultiAgentStack(
+            app,
+            f"{config.stack_name}-MultiAgent",
+            app_config=config,
+            user_pool=base.user_pool,
+            user_pool_client=base.user_pool_client,
+            identity_pool=base.identity_pool,
+            alerts_topic=base.alerts_topic,
+            env=environment,
+        )
+        template = assertions.Template.from_stack(stack)
+        app.synth()
+    return template, temporary / "out"
+
+
+def test_platform_resources_and_queue_retry_contract(platform):
+    template, _ = platform
+    for kind, count in {
+        "AWS::DynamoDB::Table": 6,
+        "AWS::SQS::Queue": 3,
+        "AWS::Bedrock::Guardrail": 1,
+        "AWS::Lambda::EventSourceMapping": 1,
+        "AWS::ApiGateway::Authorizer": 1,
+    }.items():
+        template.resource_count_is(kind, count)
+    template.has_resource_properties(
+        "AWS::SQS::Queue",
+        {
+            "VisibilityTimeout": 900,
+            "SqsManagedSseEnabled": True,
+            "RedrivePolicy": assertions.Match.object_like({"maxReceiveCount": 3}),
+        },
+    )
+    template.has_resource_properties(
+        "AWS::Lambda::EventSourceMapping",
+        {
+            "FunctionResponseTypes": ["ReportBatchItemFailures"],
+            "BatchSize": 1,
+        },
+    )
+    for policy in template.find_resources("AWS::SQS::QueuePolicy").values():
+        assert any(
+            s["Effect"] == "Deny" and s["Condition"]["Bool"]["aws:SecureTransport"] == "false"
+            for s in policy["Properties"]["PolicyDocument"]["Statement"]
+        )
+
+
+def test_human_conversation_state_is_retained_with_expiry(platform):
+    template, _ = platform
+    tables = template.find_resources("AWS::DynamoDB::Table")
+    for suffix in ["ConversationStoreTable2E465338", "ChatThreadsTableDDAA57CD"]:
+        table = next(value for key, value in tables.items() if key.endswith(suffix))
+        assert table["Properties"]["TimeToLiveSpecification"] == {
+            "AttributeName": "ttl",
+            "Enabled": True,
+        }
+    template.has_resource_properties(
+        "AWS::DynamoDB::Table",
+        {
+            "TimeToLiveSpecification": {"AttributeName": "expiration", "Enabled": True},
+        },
+    )
+
+
+def test_bootstrap_permission_and_suppression_are_exact(platform):
+    template, _ = platform
+    policies = template.find_resources("AWS::IAM::Policy")
+    provider = next(p for key, p in policies.items() if key.startswith("CustomCDKBucketDeployment"))
+    statement = provider["Properties"]["PolicyDocument"]["Statement"][0]
+    assert set(statement["Action"]) == {"s3:GetObject*", "s3:GetBucket*", "s3:List*"}
+    expected_tokens = [
+        {
+            "Fn::Join": [
+                "",
+                [
+                    "arn:",
+                    {"Ref": "AWS::Partition"},
+                    ":s3:::cdk-hnb659fds-assets-111111111111-us-east-1" + suffix,
+                ],
+            ]
+        }
+        for suffix in ["", "/*"]
+    ]
+    expected_literals = [
+        "arn:aws:s3:::cdk-hnb659fds-assets-111111111111-us-east-1" + suffix for suffix in ["", "/*"]
+    ]
+    assert statement["Resource"] in [expected_tokens, expected_literals]
+    suppressions = provider["Metadata"]["cdk_nag"]["rules_to_suppress"]
+    asset_rule = next(
+        s for s in suppressions if any("cdk-hnb659fds" in a for a in s.get("applies_to", []))
+    )
+    assert set(asset_rule["applies_to"]) == {
+        "Resource::arn:<AWS::Partition>:s3:::cdk-hnb659fds-assets-111111111111-us-east-1/*",
+        "Resource::arn:aws:s3:::cdk-hnb659fds-assets-111111111111-us-east-1/*",
+    }
+
+
+def test_nag_has_no_unsuppressed_errors(platform):
+    _, output = platform
+    errors = []
+    for report in output.glob("*NagReport.csv"):
+        errors.extend(
+            row
+            for row in csv.DictReader(report.open())
+            if row["Compliance"] == "Non-Compliant" and row["Rule Level"] == "Error"
+        )
+    assert not errors
+
+
+def test_runtime_invocation_is_region_and_account_scoped(platform):
+    template, _ = platform
+    invokes = []
+    for policy in template.find_resources("AWS::IAM::Policy").values():
+        for statement in policy["Properties"]["PolicyDocument"]["Statement"]:
+            if statement["Action"] == "bedrock-agentcore:InvokeAgentRuntime":
+                invokes.append(statement)
+    assert len(invokes) == 2
+    for statement in invokes:
+        assert statement["Resource"] == [
+            "arn:aws:bedrock-agentcore:us-east-1:111111111111:runtime/*",
+            "arn:aws:bedrock-agentcore:us-east-1:111111111111:runtime/*/runtime-endpoint/*",
+        ]
+    for method in template.find_resources("AWS::ApiGateway::Method").values():
+        properties = method["Properties"]
+        if properties["HttpMethod"] != "OPTIONS":
+            assert properties["AuthorizationType"] == "COGNITO_USER_POOLS"
+            assert "AuthorizerId" in properties

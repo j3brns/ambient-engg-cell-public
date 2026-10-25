@@ -8,3 +8,10 @@ dist/
 .env
 .env.*
 !.env.example
+
+.venv-*/
+
+node_modules/
+
+# Floci local emulator state
+/data/resourceexplorer2-*.json*

@@ -10,16 +10,17 @@ sync:
 check: lint format-check size-check test docs-check knowledge-check package ubs-check
 
 lint:
-	$(RUFF) check src scripts tests
+	$(RUFF) check src scripts tests contracts upstream/ambient
 
 format:
-	$(RUFF) format src scripts tests
+	$(RUFF) format src scripts tests contracts upstream/ambient
 
 format-check:
-	$(RUFF) format --check src scripts tests
+	$(RUFF) format --check src scripts tests contracts upstream/ambient
 
 size-check:
 	$(PYTHON) scripts/check_size.py
+	$(PYTHON) scripts/check_size.py --root upstream/ambient
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v

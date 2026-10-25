@@ -39,3 +39,30 @@ Keep this scaffold current on every tooling, build or gate change, rather than w
 ## Delivery adapter sequence
 
 Pre-PoC GitHub bootstrapping uses gh. The GitLab PoC uses glab for MR/pipeline/review operations. Native Git handles repository transport and branches in both phases. This is a separate application adapter from the CI configuration above; no working adapter is claimed yet. See [ADR 0010](adr/0010-git-provider-cli.md).
+
+The ambient-mocked job uses the same pinned Floci image and pytest contracts as GitHub. Its internal service alias is floci rather than loopback; the test SDK guard accepts only those explicit local/CI destinations. Service-container logs depend on the installed runner; JUnit is retained. No live AWS credentials or integration tests are used. Target GitLab execution remains unverified.
+
+## Ambient source verification parity
+
+The Ambient mocked GitHub workflow and GitLab adapter both run three independent
+checks: the existing Floci contract job; source backend contracts, offline CDK
+assertions and agent tests; and frontend `npm ci`, lint and production build.
+Source tests use Python 3.11.14 and `config/ambient-python.lock`. Backend and agent
+suites execute in separate pytest processes so parser boto3 stubs cannot leak into
+agent or CDK tests. The guardrail SDK contract uses botocore Stubber and explicit dummy credentials; the inherited live test has been replaced in the derived source. Fixed dummy credentials, null SDK config files,
+disabled metadata discovery and a closed loopback SDK endpoint prevent ambient
+AWS credentials/configuration discovery or live SDK calls in the source job.
+These checks establish mocked/emulated behavior, not deployed AWS behavior.
+
+Both adapters select Node 22.14.0. GitHub uses the pinned setup-node action;
+GitLab's Python image bootstraps the versioned official Node archive and verifies
+it against the release's HTTPS-served checksums. That checksum source is not a
+repository-pinned digest. The GitLab frontend image has an exact version tag,
+without an immutable image digest. Bootstrap inputs and runner packages are not
+fully hermetic. JUnit source reports and frontend builds are retained for 14 days;
+GitLab also publishes the JUnit reports to its test UI. Existing Floci image,
+contract commands, and capture behavior are preserved.
+
+Local validation covers YAML parsing, embedded Bash syntax and equality of the
+existing Floci job definitions. GitHub execution, GitLab CI Lint and runner
+execution of these additions remain unverified until their respective CI runs.

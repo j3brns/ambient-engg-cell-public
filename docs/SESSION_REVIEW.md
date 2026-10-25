@@ -30,6 +30,9 @@ This is an agent close-out procedure. There is no automatic session-end hook, se
 | L03 | Session learning was being appended as repeated rules | AGENTS.md and this procedure | Applied: one close-out routing instruction; documentation/staged knowledge and 47-test suite checked locally |
 | L04 | Independent trial noted weaker material-change wording in receipt procedure | WORK_PACKAGES.md | Applied: aligned with changed-candidate acceptance; housekeeping review and checks recorded in PR |
 
+| L05 | Independent review found old checkpoint replay could overwrite a newer job result | Worker ownership and mocked regression tests | Applied: conditional turn ownership and atomic publication; independent re-review and 38 focused tests pass. Full candidate acceptance remains separately tracked |
+| L06 | Local mocked success cannot establish managed AWS delivery or IAM behaviour | ADR 0013 and evidence receipts | Applied: separate mocked claims from deployment claims; all live tests excluded from this work |
+
 ## Source
 
 Adapted from OpenAI's [Iterating Development Workflows with Codex](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex), especially improvement ownership and materiality. Its example distinguishes repository rules, phase records, skills, references, validators, tests and no change. We retain this repository's filenames and authorised workflow rather than importing the example's full harness or approval process.
