@@ -79,7 +79,7 @@ multi_agent_stack = MultiAgentStack(
 )
 
 # Multi-agent stack depends on base stack for Cognito user pool
-multi_agent_stack.add_dependency(base_stack)
+multi_agent_stack.add_stack_dependency(base_stack)
 
 if config.disable_agent_execution:
     restrict_rehearsal_roles(base_stack)

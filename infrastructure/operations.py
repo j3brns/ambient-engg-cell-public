@@ -21,6 +21,19 @@ from cdk_nag import NagSuppressions
 from . import runtime_permissions
 
 
+def application_log_group(stack, function_name: str):
+    """Explicit application log lifecycle, without a retention custom resource."""
+    return logs.LogGroup(
+        stack,
+        f"{stack.config.stack_name}-{function_name}-Logs",
+        log_group_name=f"/aws/lambda/{stack.config.stack_name}-{function_name}",
+        retention=logs.RetentionDays.TWO_WEEKS,
+        removal_policy=RemovalPolicy.RETAIN
+        if stack.config.retain_data_on_delete
+        else RemovalPolicy.DESTROY,
+    )
+
+
 def create_scheduler_rule(stack):
     """Create CloudWatch Events rule for job scheduling"""
     rule = events.Rule(
@@ -37,7 +50,7 @@ def configure_helper_logs(stack):
     """Bound log retention for the two low-level CDK helper Lambda providers.
 
     BucketDeployment uses CustomResourceConfig; application functions already
-    configure log_retention. Low-level auto-delete/log-retention providers need
+    use explicit log_group resources. Low-level auto-delete/log-retention providers need
     explicit LoggingConfig because they do not honour CustomResourceConfig.
     """
     for resource in list(stack.node.find_all()):

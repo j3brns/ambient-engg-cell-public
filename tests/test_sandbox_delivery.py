@@ -38,7 +38,11 @@ class DeliveryTests(unittest.TestCase):
             artifacts[stack] = {
                 "type": "aws:cloudformation:stack",
                 "environment": f"aws://{sandbox.ACCOUNT}/{sandbox.REGION}",
-                "properties": {"templateFile": filename},
+                "properties": {
+                    "templateFile": filename,
+                    "assumeRoleArn": os.environ["CDK_DEPLOY_ROLE_ARN"],
+                    "cloudFormationExecutionRoleArn": os.environ["CDK_EXECUTION_ROLE_ARN"],
+                },
             }
             deny = {
                 "PolicyName": "rehearsal",
@@ -280,3 +284,14 @@ class DeliveryTests(unittest.TestCase):
                 sandbox.wait_for_stack(
                     Mock(), "id", "DELETE_COMPLETE", sandbox.time.monotonic() + 30
                 )
+
+    def test_delegated_roles_must_match_assembly(self):
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            self.assembly(directory)
+            digest = sandbox.seal(directory, REVISION)
+            with patch.dict(
+                os.environ, {"CDK_DEPLOY_ROLE_ARN": f"arn:aws:iam::{sandbox.ACCOUNT}:role/other"}
+            ):
+                with self.assertRaises(ValueError):
+                    sandbox.verify(directory, REVISION, digest)

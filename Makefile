@@ -61,7 +61,7 @@ runtime-check:
 	$(RUNTIME_PYTHON) scripts/check_runtime_entrypoints.py
 
 frontend-check:
-	cd frontend && npm ci && npm run format:check && npm run lint && npm run build
+	cd frontend && npm ci && npm audit --audit-level=moderate && npm run format:check && npm run lint && npm run build
 	cd contracts/browser && npm ci && npm test
 
 # Requires a ready local Floci service; this target never starts or contacts AWS.
