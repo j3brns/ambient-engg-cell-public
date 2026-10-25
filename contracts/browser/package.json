@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node chat.mjs && node jobs.mjs && node signals.mjs"
+    "test": "node version.mjs && node chat.mjs && node jobs.mjs && node signals.mjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"

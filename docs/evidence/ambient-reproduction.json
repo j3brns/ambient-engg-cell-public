@@ -1,5 +1,5 @@
 {
-  "candidate_inputs_sha256": "918b35693d0ab1c3888d22f92853c040f0a99600f59dce94acd2faad13263b37",
+  "candidate_inputs_sha256": "39beca9f33b00cc652ecb2c715a0276feb56963bc61b72054d7dd24ed9f44c0b",
   "environment": {
     "floci": "2.3.0",
     "floci_index_digest": "sha256:e0b292df4dc9559b7b1bf4f51bdda4bb8e269276236438cd03cae661260ea8a9",
@@ -19,8 +19,9 @@
     "contracts/browser/chat.mjs": "8a6d9f4cf762709cc238cd2239f9593e628b98defeabcb8e74bd301dcfda4985",
     "contracts/browser/jobs.mjs": "29c3302ab2870e2e97afb4ccd6f40156d6cbb50f0f5453f5ff52826c22695469",
     "contracts/browser/package-lock.json": "831a6e6e10088f6fe6f2130c821ba35d20552818fe657cb14303660a73f91197",
-    "contracts/browser/package.json": "604a7dd6686e9d6e17efb086d63ec70b5b400c4e8343b39dee09f60b0f658b1e",
+    "contracts/browser/package.json": "93b1da43cfbd8813becf7daafa43ce5d16aa3e06b32eeb16c561df52eef9a252",
     "contracts/browser/signals.mjs": "65af766cf5a6167ccba90734e888e96db44edb522ce4022244ec07644a359958",
+    "contracts/browser/version.mjs": "6d3c9974e1cf949bd0bc6df91b546a5c139e33206aa3a7e2964930493e0bd174",
     "upstream/ambient/.ash.yaml": "aad6b6e2ed704856e15ad26dd309a43964e3403f168005468cb53977ea8a797a",
     "upstream/ambient/.devsecops/.ferret-scan-suppressions.yaml": "2ce889f815aadcb5a4f3270909d0b796a143f24a9c4ce6d6612e6ff74afd158d",
     "upstream/ambient/.devsecops/eslintignore": "c117577b8f73eca5dd56c9768548e4470f5c1510788590e56bd9054ecc530cba",
@@ -127,11 +128,9 @@
     "upstream/ambient/frontend/eslint.config.js": "6b4f788345b4d5378aafd83b0a34f20b7b1e1cab927fb90929404d3fa2554c6f",
     "upstream/ambient/frontend/index.html": "1f45ce856ba23d5dddbdc1563007bfa953cb9fc1197c57d14c766c03e250015e",
     "upstream/ambient/frontend/package-lock.json": "b11e55b8de22eefcad5957acdfa47d8df19f72759f65dbd401b31607a47f5e6a",
-    "upstream/ambient/frontend/package.json": "0dc43ea31e5e02943dde27461c64bbf2dd3e1216411f750189664f157f5bc6a9",
+    "upstream/ambient/frontend/package.json": "53ef7b14620c6911f7a9390b210114de0a3182808c4c04e223a6bd9e8b81e1a2",
     "upstream/ambient/frontend/postcss.config.js": "29179771a40487e0cbf401aacfc5f2b07cae2e93e0c083297011be5e3818eca8",
     "upstream/ambient/frontend/prettier.config.cjs": "b4f191a3404e1d1cf68c03292c7e8483eeacdecf0a747670fbce54b137d5c655",
-    "upstream/ambient/frontend/public/version.json": "774f01fd9fabe4ea1fdcb9b13a7d851da8869f6125107cc60fd4d810c3c002bb",
-    "upstream/ambient/frontend/scripts/update-version.js": "3e8666711726fc400a90e09085021fab3942f880f23e26e7670022cd334872cb",
     "upstream/ambient/frontend/src/app.tsx": "da0f43c2fc5d4ae360809edbe28e7204918a74457990b989ca207675a84a5a59",
     "upstream/ambient/frontend/src/common/api-client/api-client-base.ts": "f66e9c2dc829df75abbf5e74cb20f9c74793803f3ace6959901cec6057296986",
     "upstream/ambient/frontend/src/common/api-client/api-clients.ts": "60a2c01a2425d799d7e5c79ffffb7050cd54485ad4fef9dfe58d4b77a6738166",
@@ -185,7 +184,7 @@
     "upstream/ambient/frontend/src/types/scss.d.ts": "d1e5d293a790836db74243d6b3e35ed99d2d525f20fb25c3d12136f522af8873",
     "upstream/ambient/frontend/tsconfig.json": "50460866424b1f005dfb89519b5bf50da25b4dd5edc9e494c7957f26fc06ce04",
     "upstream/ambient/frontend/tsconfig.node.json": "bb9fd8592a9e364641441219f10d84daae9ba2ca5cc85db798efad6913bb8257",
-    "upstream/ambient/frontend/vite.config.ts": "0bc0ce71453443cdbe4743b68c6fcf3fde52046bb511dfadb75f036f21606c74",
+    "upstream/ambient/frontend/vite.config.ts": "14550491099a899ff919f1264bb7a3b080953026cb46f07d4ce42b648f6bb70c",
     "upstream/ambient/licensecheck.toml": "c9a9c6ddede953ff2e265a520163ec0186300eec18d7f05b8b6c44d5cf5f260f",
     "upstream/ambient/readme_assets/react-starter-pack-arch-diagram.png": "7e844c057df8cf43c46b12072ae8e396cd13930c9d61d00e75a8ef94e02292d0"
   },
@@ -201,6 +200,14 @@
     "ambient-integrated-agent311.log": "1606d5a3e23d27a8308bac4fba677954e00652d96e6591f2a9db6a6aa4df0c25",
     "ambient-integrated-backend311.log": "1656c3b1972a8357fc15a61885a4b610fe4cb73e538b77f8b948d961062dce63"
   },
+  "prior_candidate": {
+    "github_mocked_run": 40149053010,
+    "github_quality_run": 40149130013,
+    "independent_reproduction": "root49/backend87/infra10/agent23/browser3 passed; inherited build metadata finding repaired in follow-up",
+    "local_commit": "0f2614b39829bddb16c659782a675f090225adb9",
+    "remote_commit": "72cc86d3d51a71872b2a6917ee2f036c777258fa",
+    "tree": "5833b2ae79ff71354ae123b4fd0822f517a0d67e"
+  },
   "results": {
     "agent_passed": 23,
     "agent_skipped": 0,
@@ -211,7 +218,7 @@
     "frontend_build": "passed",
     "frontend_lint": "passed"
   },
-  "review": "Independent focused review detected stale checkpoint replay; repair re-reviewed with no concrete blocker within stated scope. Combined candidate CI and independent clean reproduction pending.",
+  "review": "Original stale-turn P1 repaired and independently re-reviewed. Fresh full source reproduction passed; version metadata follow-up awaiting exact-candidate CI.",
   "schema": "ambient-mocked-reproduction/1",
   "source_import_commit": "eecd3a80f856a176d050ae7fef56ad3fe5111d6d",
   "source_pin": "7b9e0f1b7d45ac4c704e6f40090d029323e43c79"
