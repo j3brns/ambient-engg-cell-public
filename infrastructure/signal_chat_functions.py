@@ -9,9 +9,8 @@ logical IDs stable while the orchestrator controls dependency ordering.
 from aws_cdk import Duration
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as _lambda
-from aws_cdk import aws_logs as logs
 
-from . import runtime_permissions
+from . import operations, runtime_permissions
 from .assets import lambda_source_code
 
 
@@ -72,7 +71,7 @@ def create_signal_management_function(stack) -> _lambda.Function:
         runtime=_lambda.Runtime.PYTHON_3_13,
         handler="ambient_cell.platform.signal_management.handler",
         code=lambda_source_code(),
-        log_retention=logs.RetentionDays.TWO_WEEKS,
+        log_group=operations.application_log_group(stack, "signal-management"),
         timeout=Duration.seconds(30),
         memory_size=256,
         role=lambda_role,
@@ -139,7 +138,7 @@ def create_signal_processor_function(stack) -> _lambda.Function:
         runtime=_lambda.Runtime.PYTHON_3_13,
         handler="ambient_cell.platform.signal_processor.handler",
         code=lambda_source_code(),
-        log_retention=logs.RetentionDays.TWO_WEEKS,
+        log_group=operations.application_log_group(stack, "signal-processor"),
         timeout=Duration.seconds(60),
         memory_size=256,
         role=lambda_role,
@@ -197,7 +196,7 @@ def create_chat_execution_function(stack) -> _lambda.Function:
         runtime=_lambda.Runtime.PYTHON_3_13,
         handler="ambient_cell.platform.chat_execution.handler",
         code=lambda_source_code(),
-        log_retention=logs.RetentionDays.TWO_WEEKS,
+        log_group=operations.application_log_group(stack, "chat-execution"),
         timeout=Duration.minutes(10),
         memory_size=512,
         role=lambda_role,
@@ -242,7 +241,7 @@ def create_chat_management_function(stack) -> _lambda.Function:
         runtime=_lambda.Runtime.PYTHON_3_13,
         handler="ambient_cell.platform.chat_management.handler",
         code=lambda_source_code(),
-        log_retention=logs.RetentionDays.TWO_WEEKS,
+        log_group=operations.application_log_group(stack, "chat-management"),
         timeout=Duration.seconds(30),
         memory_size=256,
         role=lambda_role,

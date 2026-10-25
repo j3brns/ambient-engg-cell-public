@@ -164,7 +164,9 @@ def create_agent_registry_table(stack) -> dynamodb.Table:
         partition_key=dynamodb.Attribute(name="agentId", type=dynamodb.AttributeType.STRING),
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
-        point_in_time_recovery=True,
+        point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+            point_in_time_recovery_enabled=True,
+        ),
         deletion_protection=stack.config.retain_data_on_delete,
         removal_policy=RemovalPolicy.RETAIN
         if stack.config.retain_data_on_delete
@@ -190,7 +192,9 @@ def create_task_registry_table(stack) -> dynamodb.Table:
         partition_key=dynamodb.Attribute(name="jobId", type=dynamodb.AttributeType.STRING),
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
-        point_in_time_recovery=True,
+        point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+            point_in_time_recovery_enabled=True,
+        ),
         deletion_protection=stack.config.retain_data_on_delete,
         removal_policy=RemovalPolicy.RETAIN
         if stack.config.retain_data_on_delete
@@ -230,7 +234,9 @@ def create_conversation_store_table(stack) -> dynamodb.Table:
         partition_key=dynamodb.Attribute(name="sessionId", type=dynamodb.AttributeType.STRING),
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
-        point_in_time_recovery=True,
+        point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+            point_in_time_recovery_enabled=True,
+        ),
         deletion_protection=stack.config.retain_data_on_delete,
         time_to_live_attribute="ttl",
         removal_policy=RemovalPolicy.RETAIN
@@ -257,7 +263,9 @@ def create_ambient_signals_table(stack) -> dynamodb.Table:
         partition_key=dynamodb.Attribute(name="signalId", type=dynamodb.AttributeType.STRING),
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
-        point_in_time_recovery=True,
+        point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+            point_in_time_recovery_enabled=True,
+        ),
         deletion_protection=stack.config.retain_data_on_delete,
         removal_policy=RemovalPolicy.RETAIN
         if stack.config.retain_data_on_delete
@@ -300,7 +308,9 @@ def create_idempotency_table(stack) -> dynamodb.Table:
         partition_key=dynamodb.Attribute(name="id", type=dynamodb.AttributeType.STRING),
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
-        point_in_time_recovery=True,
+        point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+            point_in_time_recovery_enabled=True,
+        ),
         deletion_protection=stack.config.retain_data_on_delete,
         time_to_live_attribute="expiration",
         removal_policy=RemovalPolicy.RETAIN
@@ -323,7 +333,9 @@ def create_chat_threads_table(stack) -> dynamodb.Table:
         partition_key=dynamodb.Attribute(name="threadId", type=dynamodb.AttributeType.STRING),
         billing_mode=dynamodb.BillingMode.PAY_PER_REQUEST,
         encryption=dynamodb.TableEncryption.AWS_MANAGED,
-        point_in_time_recovery=True,
+        point_in_time_recovery_specification=dynamodb.PointInTimeRecoverySpecification(
+            point_in_time_recovery_enabled=True,
+        ),
         deletion_protection=stack.config.retain_data_on_delete,
         time_to_live_attribute="ttl",
         removal_policy=RemovalPolicy.RETAIN

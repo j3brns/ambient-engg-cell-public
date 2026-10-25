@@ -87,3 +87,5 @@ Deployment smoke preparation now includes a shared read-only harness with GitHub
 Sandbox first-deployment and teardown workflow preparation is in progress through one shared delivery script and GitHub/GitLab adapters. Model/runtime denies are explicit for rehearsal. Live IAM/bootstrap commissioning remains blocked; see docs/IMPLEMENTATION_PLAN.md.
 
 Delivery target account and role identities are injected provider configuration rather than workflow literals.
+
+Preparation findings are being remediated in maintained frontend/CDK owners. Known dependency audit findings are patched; live bootstrap/CloudFormation permissions remain unverified. Follow docs/IMPLEMENTATION_PLAN.md, not historical assembly approvals.

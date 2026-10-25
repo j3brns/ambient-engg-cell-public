@@ -75,3 +75,7 @@ Sandbox delivery uses scripts/sandbox_delivery.py for offline assembly preparati
 Target account and caller/delegated role identities now come from provider variables, with missing/wrong-account configuration rejected. Workflow literals have been removed at the user's request; templates and receipts still identify the actual target at execution.
 
 GitHub delivery selects the raw action-specific ARN into a step output after requiring it; missing destroy configuration cannot fall back to the deploy identity.
+
+Frontend security maintenance moves react-router-dom to7.18.4 (React18 retained), Vite to7.3.7 and the locked source-map-js to1.2.2. Stale router overrides are removed; the navigation hook imports its declared package. npm audit --audit-level=moderate now runs in both native frontend CI adapters, make frontend-check and sandbox preparation, so known moderate/high findings fail those gates. Registry availability remains a network prerequisite and a zero report covers known advisories, not all vulnerabilities.
+
+Deployment verification now checks that injected CDK_DEPLOY_ROLE_ARN and CDK_EXECUTION_ROLE_ARN equal both stacks' sealed manifest roles, resolving the standard AWS partition token before comparison. Configure both in the deployment environment as well as the execution-role variable in destroy. No AWS policy is changed by this validation.

@@ -129,6 +129,21 @@ def seal(directory: Path, revision: str) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def validate_delegated_roles(directory: Path) -> None:
+    expected = {
+        "assumeRoleArn": role("CDK_DEPLOY_ROLE_ARN"),
+        "cloudFormationExecutionRoleArn": role("CDK_EXECUTION_ROLE_ARN"),
+    }
+    artifacts = json.loads((directory / "manifest.json").read_text())["artifacts"]
+    for artifact in artifacts.values():
+        if artifact["type"] == "aws:cloudformation:stack":
+            properties = artifact["properties"]
+            for name, arn in expected.items():
+                actual = properties.get(name, "").replace("${AWS::Partition}", "aws")
+                if actual != arn:
+                    raise ValueError("Configured delegated role differs from reviewed assembly")
+
+
 def verify(directory: Path, revision: str, approved: str) -> None:
     if not re.fullmatch(r"[0-9a-f]{64}", approved):
         raise ValueError("Set the reviewed assembly SHA256 in the protected environment")
@@ -145,6 +160,7 @@ def verify(directory: Path, revision: str, approved: str) -> None:
     if inventory(directory) != review["files"]:
         raise ValueError("Assembly files changed since review")
     validate_templates(directory)
+    validate_delegated_roles(directory)
 
 
 def prepare(revision: str) -> None:
@@ -170,6 +186,7 @@ def prepare(revision: str) -> None:
     )
     try:
         run(["npm", "--prefix", "frontend", "ci"])
+        run(["npm", "--prefix", "frontend", "audit", "--audit-level=moderate"])
         run(["npm", "--prefix", "frontend", "run", "build"])
         run(
             [

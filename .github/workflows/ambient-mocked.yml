@@ -126,6 +126,8 @@ jobs:
       working-directory: frontend
       run: 'npm ci
 
+        npm audit --audit-level=moderate
+
         npm run format:check
 
         npm run lint

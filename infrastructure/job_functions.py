@@ -10,9 +10,8 @@ from aws_cdk import Duration
 from aws_cdk import aws_iam as iam
 from aws_cdk import aws_lambda as _lambda
 from aws_cdk import aws_lambda_event_sources as lambda_event_sources
-from aws_cdk import aws_logs as logs
 
-from . import runtime_permissions
+from . import operations, runtime_permissions
 from .assets import lambda_source_code
 
 
@@ -57,7 +56,7 @@ def create_agent_management_function(stack) -> _lambda.Function:
         code=lambda_source_code(),
         # Two weeks is enough for debugging without letting each of
         # this stack's 9 Lambda log groups grow forever.
-        log_retention=logs.RetentionDays.TWO_WEEKS,
+        log_group=operations.application_log_group(stack, "agent-management"),
         timeout=Duration.seconds(30),
         memory_size=256,
         role=lambda_role,
@@ -95,7 +94,7 @@ def create_task_management_function(stack) -> _lambda.Function:
         runtime=_lambda.Runtime.PYTHON_3_13,
         handler="ambient_cell.platform.job_management.handler",
         code=lambda_source_code(),
-        log_retention=logs.RetentionDays.TWO_WEEKS,
+        log_group=operations.application_log_group(stack, "job-management"),
         timeout=Duration.seconds(30),
         memory_size=256,
         role=lambda_role,
@@ -190,7 +189,7 @@ def create_task_execution_function(stack) -> _lambda.Function:
         runtime=_lambda.Runtime.PYTHON_3_13,
         handler="ambient_cell.platform.job_execution.handler",
         code=lambda_source_code(),
-        log_retention=logs.RetentionDays.TWO_WEEKS,
+        log_group=operations.application_log_group(stack, "job-execution"),
         timeout=Duration.minutes(15),
         memory_size=512,
         role=lambda_role,
@@ -248,7 +247,7 @@ def create_scheduler_function(stack) -> _lambda.Function:
         runtime=_lambda.Runtime.PYTHON_3_13,
         handler="ambient_cell.platform.scheduler.handler",
         code=lambda_source_code(),
-        log_retention=logs.RetentionDays.TWO_WEEKS,
+        log_group=operations.application_log_group(stack, "scheduler"),
         timeout=Duration.minutes(5),
         memory_size=256,
         role=lambda_role,
@@ -298,7 +297,7 @@ def create_conversation_management_function(stack) -> _lambda.Function:
         runtime=_lambda.Runtime.PYTHON_3_13,
         handler="ambient_cell.platform.conversation_management.handler",
         code=lambda_source_code(),
-        log_retention=logs.RetentionDays.TWO_WEEKS,
+        log_group=operations.application_log_group(stack, "conversation-management"),
         timeout=Duration.seconds(30),
         memory_size=256,
         role=lambda_role,

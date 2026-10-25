@@ -287,3 +287,27 @@ def test_rehearsal_denies_are_present_at_role_creation(platform, request):
                 and "Condition" not in statement
             ]
             assert bool(denies) == rehearsal
+
+
+def test_application_log_groups_have_explicit_lifecycle(platform):
+    template, _ = platform
+    resources = template.to_json()["Resources"]
+    retained = next(item for item in resources.values() if item["Type"] == "AWS::DynamoDB::Table")[
+        "Properties"
+    ]["DeletionProtectionEnabled"]
+    count = 0
+    for function in resources.values():
+        props = function.get("Properties", {})
+        if function["Type"] != "AWS::Lambda::Function" or not props.get("Handler", "").startswith(
+            "ambient_cell."
+        ):
+            continue
+        count += 1
+        reference = props["LoggingConfig"]["LogGroup"]["Ref"]
+        group = resources[reference]
+        assert group["Type"] == "AWS::Logs::LogGroup"
+        assert group["Properties"]["LogGroupName"] == f"/aws/lambda/{props['FunctionName']}"
+        assert group["Properties"]["RetentionInDays"] == 14
+        assert group["DeletionPolicy"] == ("Retain" if retained else "Delete")
+        assert group["UpdateReplacePolicy"] == ("Retain" if retained else "Delete")
+    assert count == 9

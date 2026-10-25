@@ -299,3 +299,17 @@ For teardown select destroy with exact confirmation DELETE amb-sandbox 619827396
 Provider-local concurrency serialises delivery, but GitHub and GitLab locks do not coordinate. Enable one delivery provider at a time during migration. Observation is bounded to50 minutes per operation against one-hour credentials; deadline, cancellation or credential expiry means inspect AWS state before retrying, not success. The operation JSON records completion/error class; CloudFormation events and workflow logs remain necessary for diagnosis. No automatic rollback cleanup, live smoke invocation, residual inventory or delayed billing review is claimed. Keep the existing manual acceptance gates.
 
 Target configuration is injected: AWS_ACCOUNT_ID supplies the expected12-digit account; AWS_ROLE_ARN, AWS_SMOKE_ROLE_ARN and AWS_DESTROY_ROLE_ARN select the isolated caller identities. CDK_DEPLOY_ROLE_ARN and CDK_EXECUTION_ROLE_ARN name the reviewed delegated roles. Put these in the appropriate protected environment/provider variables; preparation needs AWS_ACCOUNT_ID and SANDBOX_TEST_EMAIL at repository/project scope. Workflow source and shared checks contain no literal target account or caller role names. Keep account/role values out of committed config; do not replace them with CI secrets pretending they are authentication credentials. Existing policy examples above describe prior commissioning, not workflow constants.
+
+### Read-only bootstrap inventory before permission approval
+
+Preparation does not create CDKToolkit. From the human SSO profile, first run:
+
+```powershell
+aws cloudformation describe-stacks --stack-name CDKToolkit --region us-east-1 --profile ambient-sandbox
+```
+
+If the stack does not exist, leave IAM approval unset; bootstrap ownership/execution policy must be commissioned before deployment. If it exists, inspect its original template and version parameter, then the deploy/file-publishing/CloudFormation execution roles' trust, boundaries and attached/inline policies. list-role-policies and list-attached-role-policies show policy names; get-role-policy and get-policy-version provide their actual documents. get-role alone does not establish effective permissions. Keep the scope fixed to the intended sandbox, and do not attach the proposed caller policy until the delegated roles are reviewed.
+
+Both CDK_DEPLOY_ROLE_ARN and CDK_EXECUTION_ROLE_ARN are now required during deployment verification and must equal the prepared manifest's roles. The old assembly from preparation run40188455137 remains historical evidence; source/dependency/template changes require a fresh prepare run and new approval digest after merge. Do not approve its previous digest for the corrected source.
+
+The default CloudFront certificate does not enforce the removed TLS1.2 setting. A strict viewer TLS requirement needs a custom domain and ACM certificate; no such resource was commissioned by this maintenance. WAF and geographic restrictions remain explicit sandbox choices, and bundle-size optimisation remains separate from dependency remediation.

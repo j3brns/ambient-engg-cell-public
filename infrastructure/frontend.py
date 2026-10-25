@@ -149,7 +149,6 @@ def create_cloudfront_distribution(stack) -> cloudfront.Distribution:
         stack,
         f"{stack.config.stack_name}-Distribution",
         default_root_object="index.html",
-        minimum_protocol_version=cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
         default_behavior=cloudfront.BehaviorOptions(
             origin=s3_origin,
             viewer_protocol_policy=cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
