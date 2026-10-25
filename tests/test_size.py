@@ -32,3 +32,22 @@ class SizeTests(unittest.TestCase):
             errors = module.violations(root)
             self.assertEqual(len(errors), 1)
             self.assertIn("frontend/src", errors[0])
+
+    def test_maintained_application_and_check_roots_are_bounded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            names = [
+                "src/ambient_cell/platform/service.py",
+                "src/ambient_cell/domain/model.py",
+                "src/ambient_cell/agent/worker.py",
+                "infrastructure/stacks/api.py",
+                "checks/platform/test_api.py",
+                "checks/agent/test_worker.py",
+                "checks/infrastructure/test_stack.py",
+                "tests/test_guard.py",
+            ]
+            for name in names:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("# comment\n" * 501)
+            self.assertEqual(len(module.violations(root)), len(names))

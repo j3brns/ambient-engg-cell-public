@@ -1,7 +1,7 @@
 ---
 {
   "type": "Context",
-  "title": "Working context during ambient ingestion",
+  "title": "Working context during maintained architecture refactor",
   "description": "A dated handover, not a claim of completed runtime implementation.",
   "status": "draft",
   "generated": {
@@ -28,7 +28,7 @@ The product is the baseline ambient application plus Kiro engineering. Preserve 
 
 ## Active milestone
 
-Foundation PRs #1 and #3 are merged. The complete pinned ambient source is imported and local extraction is under verification. See the authoritative [implementation ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for candidate results and blockers; this page is a handover, not a second task list. No AWS deployment or runtime acceptance is claimed.
+Foundation PRs #1 and #3 are merged. PR #5 merged the complete pinned ambient source and accepted local ingestion baseline. Phase R now refactors maintained package boundaries. See the authoritative [implementation ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for candidate results and blockers; this page is a handover, not a second task list. No AWS deployment or runtime acceptance is claimed.
 
 PoC access: AWS profile/helper then MVP corporate IdP. Notifications: SES then Teams. Repository operations use native Git; gh bootstraps pre-PoC GitHub delivery and glab serves the GitLab PoC behind explicit adapters. Both application adapters remain planned.[^provider]
 
@@ -51,4 +51,8 @@ Contributor policy and scaffold tooling govern development and ongoing maintenan
 
 ## Ingestion direction — 25 October 2026
 
-The full upstream pin `7b9e0f1b7d45ac4c704e6f40090d029323e43c79` is imported at `eecd3a80f856a176d050ae7fef56ad3fe5111d6d`; a normal clone verifies authentic ancestry. Floci 2.3.0 native contracts and local extraction checks have run with mocks/emulation. The [ingestion plan](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/AMBIENT_INGESTION_PLAN.md) defines the gates: G2/G3/G4 have local and fresh independent reproduction evidence; G5 acceptance requires final-head CI on PR #5, and G6 is outside the authorised no-AWS run. A reviewed stale-checkpoint replay defect is repaired, with independent re-review and mocked regressions. Kiro remains a separate later feature.
+The full upstream pin `7b9e0f1b7d45ac4c704e6f40090d029323e43c79` is imported with authentic ancestry. G5 was accepted for merged PR #5: final head `83059e102ac0bc2a64407f1bc78e0d00d043c537` passed Quality `40149416374` and mocked reproduction `40149416424`. Phase R now maintains src/ambient_cell domain/platform/agent packages, root frontend/infrastructure and a single Python lock. Its gates include installed-package and dependency checks, actual-source UBS with independent disposition, baseline-preservation CI and fresh reproduction. The [plan](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/AMBIENT_INGESTION_PLAN.md) owns closure; the maintained-refactor receipt and current pull-request checks govern acceptance separately from historical G5. G6 remains unexecuted and outside the no-AWS run. Kiro remains later.
+
+## Source reconciliation
+
+All three supplied attachments were read in full and reconciled in [the coverage matrix](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/reviews/maintained-source-reconciliation.md). Symphonic informs contributor isolation, inspectable evidence and learning; its orchestration runtime is not adopted. The ambient article supplies the baseline contract. Coding-agent hosting claims guide later feasibility and do not prove current APIs, attachment behaviour or Kiro authentication. Curated source pages remain draft rather than live-verified capability records.

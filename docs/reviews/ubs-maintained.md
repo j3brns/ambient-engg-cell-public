@@ -1,0 +1,113 @@
+# Maintained Python UBS disposition
+
+The initial review below is historical. The final 68-file review and current dispositions appear in the final section; old findings and open items are retained to explain the changes.
+
+## Initial 67-file snapshot (historical)
+
+Reviewed 25 October 2026. This review applies to the 67-file maintained Python inventory in `dist/quality/source.json`, using UBS v5.3.13 at `0af10c926d6fbb14a1f589326d75c03f610207f0` and ast-grep 0.40.1. The completed scan returned findings exit code 1: **12 critical, 21 warning, 273 info**. These raw findings remain retained; this is not a zero-finding or security approval claim.
+
+Evidence binding:
+
+- `ubs.json` SHA-256: `f029558f53788c9ce07896687b5d61739e8fd3ec57281cc09bc07037f3a9bdf7`.
+- `source.json` SHA-256: `29e323620dd84cdd785f4b9166dc6ac374be8ee32a2343938d484e13363e3115`.
+- All 67 copied review files matched the inventory's individual SHA-256 values. Paths and line numbers below refer to those exact bytes, before subsequent fixes.
+- Scope: recursively selected Python under `src`, `scripts`, `infrastructure`, and `agent`; tests/checks, frontend JavaScript/TypeScript and optional analyzers are excluded. Frontend lint and tests provide separate evidence.
+
+The review reran the pinned scanner's complete `run_constant_time_compare_checks` embedded Python detector against that exact inventory, reproducing all eleven findings, rather than extrapolating from three JSON samples. The pinned `json-loads-no-try.yml` rule was also rerun with ast-grep against the same files, reproducing all twelve AST warnings. No detector, scanner exit handling, source inventory, or source names were changed to erase findings.
+
+## All twelve critical findings
+
+| Maintained path and line | Compared/evaluated value | Disposition and invariant |
+| --- | --- | --- |
+| `src/ambient_cell/agent/tools/calculator.py:58` | `s.eval(expression)` | `s` is `simpleeval.EvalWithCompoundTypes`, not Python's builtin `eval`. The builtin-code-execution diagnosis is inapplicable. This does not establish resource safety: explicitly exposed builtin `pow` at line 43 needs a bounded exponent/resource policy; expression size and compound allocations also need owner review. Keep this concern open until that separate review/fix is verified. Do not rename `eval` merely to hide the matcher. |
+| `scripts/check_ambient_import.py:60` | SHA-256 of public licence notice versus public manifest digest | Public integrity metadata, not a password, MAC authentication secret, or bearer token. Ordinary equality is appropriate. |
+| `src/ambient_cell/platform/signal_api_service.py:52` | Configured bucket name versus allowed platform bucket | Public resource identifier allowlist. Rejects another bucket; no credential bytes compared. Keep allowlist rejection. |
+| `src/ambient_cell/platform/signal_api_service.py:151` | `signalType` versus `s3_file_upload` | Public enum routing. No secret. |
+| `src/ambient_cell/platform/signal_api_service.py:207` | `signalType` versus caller's type filter | Public enum filtering. No secret. |
+| `src/ambient_cell/platform/signal_api_service.py:250` | Stored `userId` versus authenticated caller ID | Necessary ownership rejection before returning a signal. Cognito subject identifier is not the signed JWT, signature, or credential. Keep authorization equality; do not suppress the check. |
+| `src/ambient_cell/platform/signal_api_service.py:293` | Requested `enabled` versus existing `enabled` | Trigger state change detection. Boolean/public state, not secret material. |
+| `src/ambient_cell/platform/signal_api_service.py:316` | Stored `userId` versus authenticated caller ID | Ownership rejection before signal update. Same identifier/credential distinction; retain check. |
+| `src/ambient_cell/platform/signal_api_service.py:386` | Stored `userId` versus authenticated caller ID | Ownership rejection before signal deletion. Same distinction; retain check. |
+| `src/ambient_cell/platform/signal_notifications.py:34` | `signalType` versus `s3_file_upload` | Public enum selecting trigger configuration. No secret. |
+| `src/ambient_cell/platform/signal_processor.py:227` | `signalType` versus `s3_file_upload` | Public enum selecting execution parameters. No secret. |
+| `src/ambient_cell/platform/job_execution/api.py:137` | Job `userId` versus authenticated caller ID | Ownership rejection before status mutation/enqueue. Caller comes from API Gateway authorizer claims. It is not a comparison of raw token/signature bytes. Retain authorization check. |
+
+The timing detector treats substrings such as `sig`, `auth`, and `digest` as sensitive and propagates that classification through expressions. This explains `signal` names and public hash matches. None of the eleven reproduced sites compares an actual authentication secret. This is a scoped finding disposition, not proof that every authentication path is secure. Authenticity of API Gateway authorizer claims remains a deployment boundary.
+
+## All twelve JSON AST warning sites
+
+The structural rule matches a narrow `try/except` shape and misses existing handlers, including handlers that catch `ValueError` (the superclass of `JSONDecodeError`) and larger/multiple-handler blocks. Inspecting the actual enclosing AST and function gives these boundaries:
+
+| Maintained path and line | Actual boundary | Disposition |
+| --- | --- | --- |
+| `src/ambient_cell/domain/agent_response.py:35` | `decode_agent_response`, catches `(TypeError, ValueError)` at 36 | Malformed reply becomes explicit error status; no successful fallback. |
+| `scripts/check_ambient_import.py:39` | CLI `main`, no JSON catch | Malformed local receipt raises and exits nonzero with traceback. Does not silently certify import. Contextual diagnostics are an improvement opportunity, not an absent failure boundary. |
+| `src/ambient_cell/platform/signal_api_service.py:111` | `create_signal`, catches `JSONDecodeError` at 166 | Returns HTTP 400 for malformed client JSON. Structural false positive. |
+| `src/ambient_cell/platform/signal_api_service.py:306` | `update_signal`, catches `JSONDecodeError` at 358 | Returns HTTP 400 for malformed client JSON. Structural false positive. |
+| `scripts/check_knowledge.py:34` | `frontmatter`, catches `JSONDecodeError` at 35 | Raises contextual `ValueError`; CLI fails. Structural false positive. |
+| `src/ambient_cell/platform/chat_management.py:64` | `handler`, catches `Exception` at 81 | Failure returns HTTP 500. Handled, but malformed client JSON should receive 400; follow-up below. |
+| `src/ambient_cell/platform/agent_management.py:48` | `handler`, catches `Exception` at 72 | Same client-error classification issue. |
+| `src/ambient_cell/platform/job_execution/api.py:125` | `handle_api_enqueue`, catches `Exception` at 165 | Same classification issue; parsing precedes mutations. |
+| `src/ambient_cell/platform/conversation_management.py:42` | `handler`, catches `Exception` at 62 | Same client-error classification issue. |
+| `src/ambient_cell/platform/conversation_management.py:141` | `get_conversation_context`, catches `Exception` at 191 | Parses internally produced history body; unexpected invalid internal JSON correctly fails as server error, without successful fabricated context. |
+| `src/ambient_cell/platform/job_management.py:48` | `handler`, catches `Exception` at 72 | Same client-error classification issue. |
+| `src/ambient_cell/platform/chat_execution.py:201` | `_parse_agent_response`, catches `(TypeError, ValueError)` at 202 | Malformed upstream response returns text with success flag false. No fabricated successful agent reply. |
+
+The five malformed-client-JSON cases are a concrete response-contract improvement: add an explicit `JSONDecodeError` to HTTP 400 boundary and tests asserting no side effects before parsing succeeds. The warning does not establish an uncaught runtime exception or an authorization bypass. No code change is made by this review.
+
+## Remaining nine warnings and informational scope
+
+- **Two strict type checks**, `scripts/check_ubs.py:44,63`: intentional rejection of boolean JSON counts, since `bool` subclasses `int`. Replacing with `isinstance(value, int)` weakens report validation; retain checks.
+- **Three textual JSON warnings**, `scripts/check_ubs.py:130,185` and `scripts/check_ambient_import.py:39`: wrapper config/report errors reach the CLI's `ValueError` failure boundary; import receipt behavior is documented above. Do not count these as three new independent vulnerabilities on top of the AST sites.
+- **Two outbound-timeout warnings**, `src/ambient_cell/platform/frontend_config_handler.py:114,115`: a single real owning-client defect, `urllib3.PoolManager()` and its request lack explicit bounded connect/read deadlines in the reviewed bytes. Fix the owner with bounded timeouts and a failed-response path; parent is addressing it. This review does not claim that later fix passed or rescan counts stayed unchanged.
+- **Two deprecation warnings**: `scripts/check_runtime_entrypoints.py:56` and `scripts/check_package.py:39` contain `import importlib` in subprocess program strings. The pinned regex `^import[[:space:]]+imp` lacks an identifier boundary and matches `importlib`. Neither site imports deprecated `imp` or calls `asyncio.get_event_loop()`.
+
+The 273 informational findings are retained scanner observations, not individually certified harmless by this critical/warning review. They include syntactic/path/string notices and require ordinary review alongside Ruff, tests, dependency checks, and deployment evidence. Optional tool names appearing in UBS JSON do not prove those tools ran. A complete UBS run checks execution and inventory; it does not waive concrete defects merely because the wrapper accepts a findings exit.
+
+## Integration requirements
+
+Rescan the final maintained candidate after timeout/resource-boundary fixes and any other source change; retain updated JSON, logs, inventory hashes and changed finding dispositions. The review above remains historical evidence bound to its recorded digests. Do not assert these counts or line numbers describe a later candidate without rechecking it. Preserve authentication ownership checks, fail-closed parsing, exact source inventory, and strict scanner summary validation.
+
+
+## Final 68-file maintained candidate review
+
+Reviewed 25 October 2026 after the calculator, HTTP response delivery and ingress fixes. The actual completed pinned scan reports **68 files, 12 critical, 15 warning, 277 info**, with scanner findings exit code 1. The execution/completeness gate passed without changing these raw findings or suppressing rules. All 68 current source files were independently checked against their individual inventory SHA-256 values: **zero mismatches**.
+
+Final evidence binding:
+
+- `dist/quality/ubs.json` SHA-256: `3f991e467cf5b0a217fba6a6a408cf8d42857a1bd236fd3609b57a007e263a40`.
+- `dist/quality/source.json` SHA-256: `ecc57a9309410945210659202887616fccee3d0ca3f9ee23d5a97c42dedcf6f6`.
+- Scanner revision and scope roots remain those recorded above. The new maintained module `src/ambient_cell/platform/ingress.py` is included in the source inventory.
+
+### Final critical disposition
+
+All twelve critical findings have been independently triaged. Replaying the exact pinned timing detector against the final inventory reproduces eleven matches: all eleven locations and expressions in the historical table remain unchanged except `src/ambient_cell/platform/job_execution/api.py`, whose ownership comparison is now **line 138**. Their public-integrity, resource-identifier, enum/state and authenticated-user-identifier dispositions remain valid; no actual password, bearer-token or signature-secret equality was found among these eleven sites. The authorization checks remain present.
+
+The twelfth finding is now `src/ambient_cell/agent/tools/calculator.py:59`, still the actual `EvalWithCompoundTypes.eval` method, not Python builtin execution. The exposed `pow` function now maps to imported `simpleeval.safe_power` at line 44, matching the exponent policy used for `**`. The previous builtin-power bypass is repaired. The method name was not obscured. Independent source tests passed normal math, policy bounds, blocked system-command/file-write expressions, and existing sequence/comprehension limits. These are bounded regression checks, not proof of a universal CPU/memory or process isolation boundary for every possible compound expression. No critical finding is left untriaged; twelve retained heuristic classifications do not mean twelve confirmed vulnerabilities or a clean security audit.
+
+### Final fifteen warning disposition
+
+The pinned JSON AST rule was independently replayed against the final inventory and reproduced exactly eight sites:
+
+| Maintained path and final line | Final failure boundary / disposition |
+| --- | --- |
+| `src/ambient_cell/domain/agent_response.py:35` | `(TypeError, ValueError)` at 36 returns explicit error status; historical disposition unchanged. |
+| `src/ambient_cell/platform/ingress.py:18` | `(ValueError, TypeError)` at 19 raises `InvalidRequestBody`; also rejects decoded non-object JSON. The five ingress owners catch that error and return HTTP 400. Structural false positive, not missing handling. |
+| `scripts/check_ambient_import.py:39` | Malformed receipt still fails CLI execution nonzero with a traceback. Better contextual diagnostics remain an improvement opportunity; no silent import certification. |
+| `scripts/check_knowledge.py:34` | JSON error is contextualized at 35 and fails CLI validation. |
+| `src/ambient_cell/platform/chat_execution.py:201` | `(TypeError, ValueError)` at 202 returns explicit unsuccessful parse result. |
+| `src/ambient_cell/platform/conversation_management.py:145` | Internal history-body decoding is guarded by `Exception` at 195 and returns HTTP 500 for unexpected internal corruption. |
+| `src/ambient_cell/platform/signal_api_service.py:111` | Explicit `JSONDecodeError` at 166 returns HTTP 400; unchanged. |
+| `src/ambient_cell/platform/signal_api_service.py:306` | Explicit `JSONDecodeError` at 358 returns HTTP 400; unchanged. |
+
+The five historical client-JSON classification issues are repaired through `decode_json_object`: `agent_management`, `chat_management`, `conversation_management`, `job_management`, and `job_execution/api` catch `InvalidRequestBody` before their generic server-error handlers. Source regression tests exercise eight routes with malformed/non-object bodies and assert HTTP 400 before SDK side effects.
+
+The remaining seven warnings are unchanged: two intentional exact-type checks rejecting boolean counts (`scripts/check_ubs.py:44,63`), three textual JSON warnings with nonzero failure boundaries (`scripts/check_ubs.py:130,185`, `scripts/check_ambient_import.py:39`), and two `import importlib` false positives from the pinned deprecation regex (`scripts/check_runtime_entrypoints.py:56`, `scripts/check_package.py:39`). No deprecation fix or scanner suppression is needed at those sites.
+
+The two historical outbound-timeout findings are absent from the actual final report after the owning fix: `frontend_config_handler.py` configures `urllib3.Timeout(connect=3, read=7, total=10)` for its pool and request, disables retries and redirects, and raises on non-2xx responses. Independent mocked delivery tests verify these options and response rejection. This establishes the configured deadline/error contract, not real CloudFormation delivery or deployed network timing.
+
+### Independent verification and residual limits
+
+Independent command against maintained source: `PYTHONPATH=src .venv/bin/python -m pytest -q checks/agent/test_calculator_policy.py checks/platform/test_frontend_config_response.py checks/platform/test_ingress_body_contract.py` — **98 passed** (22 calculator, four delivery, 72 ingress cases). These use mocks where appropriate and do not establish deployed AWS behavior. The deliberately separate development `.venv` contains an older installed wheel and is not runtime acceptance evidence. A second independent command using the intended installed environment, `.venv-runtime/bin/python -m pytest -q` with the same three test paths and no `PYTHONPATH`, also passed **98 tests**. An explicit import-location check resolved the calculator under `.venv-runtime/lib/python3.11/site-packages/ambient_cell/`, establishing that this second run exercised the installed candidate. No environment was synchronized or changed by this review.
+
+All critical and warning groups in this final report are dispositioned. The 277 informational observations remain retained and are not individually certified harmless by this review. The remaining known limits are the receipt diagnostic quality, absence of a demonstrated general calculator process resource sandbox, and the usual distinction between mocked checks/source review and deployed authentication, SDK compatibility and end-to-end behavior. None is hidden by renaming source symbols or accepting fabricated successful responses. Any later maintained-Python change invalidates this final source-hash binding and requires a fresh scan/disposition check; documentation, CI and JavaScript edits alone do not alter this Python inventory.

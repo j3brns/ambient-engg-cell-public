@@ -1,25 +1,13 @@
 # Agent handover
 
-## Start here
+Use [AGENTS.md](../AGENTS.md), [the plan](AMBIENT_INGESTION_PLAN.md#phase-r--maintained-application-architecture) and [the ledger](IMPLEMENTATION_PLAN.md). This file is resumption state, not another policy source.
 
-Use [AGENTS.md](../AGENTS.md) for rules and task-specific reading; [session review](SESSION_REVIEW.md) for pending learning. This file records current state, not a second policy source.
+PR #5 is merged at3416636fa9a96e20359063050ac210e22646e1e8. Phase R follows on refactor/maintained-application. Runtime code has one maintained implementation under src/ambient_cell; frontend, infrastructure and agent deployment assets have root owners. Historical source and MIT-0 notices remain verifiable through UPSTREAM.md. Kiro and live AWS are not part of this phase.
 
-## Current work
+Use uv0.11.33 and Python3.11.14. make check uses the development environment; make runtime-check builds/reinstalls into a separate non-editable .venv-runtime so tooling sync cannot replace the tested package. Runtime suites execute in separate processes. make frontend-check requires an installed Chromium; make contract-check requires ready pinned Floci. See DEVELOPMENT.md for exact setup and network restrictions.
 
-The complete pinned ambient source is imported; local extraction and mocked/emulated verification are in progress. See [the ingestion plan](AMBIENT_INGESTION_PLAN.md) for gates and [the implementation ledger](IMPLEMENTATION_PLAN.md) for current evidence and blockers. Kiro remains a separate later feature. Continue on the ingestion branch with isolated writers and candidate-specific receipts. No live AWS execution is authorised.
+The integrated local runtime passes platform194, infrastructure13 and agent57 tests, installed Lambda/agent cold imports and the core coverage floors. UBS is now application-scoped, not six scaffold files; read its retained raw report and independent maintained disposition. Source/scan/candidate identities and limitations belong to the maintained-refactor receipt. The current pull request’s independent reproduction and Quality/runtime/image checks decide R5 acceptance; check them before resuming, publishing or claiming deployment. No old badge accepts a changed candidate.
 
-## Verification
+The code corrects eager STS/import-order effects, malformed input500s, cached retry state mutation, unowned direct execution, calculator power bounds, HTTP deadlines and generated-asset contamination. No invocation lease, initial-message ordering, exactly-once effects, notification rollback or managed AWS delivery guarantee has been added. The existing signal row may persist if later notification setup fails. GitLab runner and live AgentCore/CLI deployment are unverified; inspect GITLAB.md and agent/README.md before their separate gates.
 
-Use uv 0.11.33 and Python 3.11.14, locked setup and make check as documented in DEVELOPMENT.md. Stage source, owning docs and generated graph together; run the staged knowledge check as well as working-tree checks. Record the current remote head's CI result, not only a historical run.
-
-## Repository context
-
-The source of record is main in j3brns/ambient-engg-cell-public; foundation PRs #1 and #3 are merged and issue #2 tracks the implementation ledger. A normal clone verifies remote import commit `eecd3a80f856a176d050ae7fef56ad3fe5111d6d`. The earlier unborn-checkout blocker is resolved. Preserve uncommitted work and verify the exact candidate before publishing.
-
-## Evidence limits
-
-README diagrams were rendered and inspected. RC3.1a now has Chromium layout checks at 1280, 1440, 1920 and 768 pixels across six chapters and five implementation topics, plus smoke checks for navigation, inspectors, zoom, flows, lifecycle/reset and contract examples. No page-level overflow or JavaScript errors were observed. This supersedes the earlier browser-installation blocker; it does not establish cross-browser/print accessibility or runtime deployment. See [layout review](reviews/rc31a-layout.md).
-
-## Current candidate handover
-
-PR #5 contains the imported and decomposed source. Remote72cc86d/tree5833b2a passed GitHub Quality and mocked reproduction, with fresh independent local reproduction. Remote0958ddd/tree265d428 repairs the reviewer’s inherited version-generation finding; local lint/build, metadata and mocked browser contracts pass. Final-head CI is the remaining acceptance source; inspect PR #5 before resuming or claiming G5. All tests remain mocked/emulated. No merge, live AWS or Kiro execution is authorised by these results.
+Before final handover parse pending learning in SESSION_REVIEW.md. Preserve another agent’s workspace and uncommitted work. The maintained branch is for review; human acceptance and merge remain separate from agent evidence.

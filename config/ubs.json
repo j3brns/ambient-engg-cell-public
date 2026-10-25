@@ -3,7 +3,12 @@
   "revision": "0af10c926d6fbb14a1f589326d75c03f610207f0",
   "tag": "v5.3.13",
   "ast_grep_version": "0.40.1",
-  "roots": ["src", "scripts"],
+  "roots": [
+    "src",
+    "scripts",
+    "infrastructure",
+    "agent"
+  ],
   "language": "python",
   "timeout_seconds": 300
 }

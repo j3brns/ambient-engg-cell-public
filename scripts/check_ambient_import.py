@@ -49,20 +49,17 @@ def main() -> None:
         "import_commit": git("rev-parse", baseline).decode().strip(),
         "source_tree": git("rev-parse", f"{PIN}^{{tree}}").decode().strip(),
         "files": source,
-        "licence_sha256": hashlib.sha256(Path(PREFIX, "LICENSE").read_bytes()).hexdigest(),
+        "licence_sha256": hashlib.sha256(git("show", f"{baseline}:{PREFIX}/LICENSE")).hexdigest(),
         "claim": "Exact source blobs/modes and reachable source history; no runtime verification",
     }
     if args.write:
         args.write.parent.mkdir(parents=True, exist_ok=True)
         args.write.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     print(f"Verified {len(source)} original upstream files, modes and history at {PIN}")
-    current = inventory(f"HEAD:{PREFIX}")
-    changed = sorted(
-        path for path in source.keys() | current.keys() if source.get(path) != current.get(path)
-    )
-    print(
-        f"Committed HEAD derived tree differs in {len(changed)} files; original import remains immutable"
-    )
+    notice = Path("LICENSES/ambient-MIT-0.txt").read_bytes()
+    if hashlib.sha256(notice).hexdigest() != manifest["licence_sha256"]:
+        raise ValueError("Maintained upstream licence notice differs from original")
+    print("Original import remains immutable; maintained runtime layout is recorded in UPSTREAM.md")
 
 
 if __name__ == "__main__":

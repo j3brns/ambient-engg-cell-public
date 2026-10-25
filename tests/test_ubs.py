@@ -2,6 +2,7 @@
 
 import copy
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -68,3 +69,33 @@ class ScannerTests(unittest.TestCase):
     def test_nonobject_scanner_is_rejected(self):
         with self.assertRaises(ValueError):
             ubs.validate_scan({"scanners": ["failed"]}, 2, 0)
+
+    def test_inventory_includes_every_nested_application_module(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = {"roots": ["src", "scripts", "infrastructure"]}
+            names = [
+                "src/ambient_cell/platform/api.py",
+                "src/ambient_cell/platform/adapters/storage.py",
+                "src/ambient_cell/domain/model.py",
+                "src/ambient_cell/agent/runner.py",
+                "infrastructure/stacks/application.py",
+                "scripts/check.py",
+            ]
+            for name in names + ["checks/test_api.py", "frontend/src/main.ts"]:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("# source\n")
+            actual = [
+                path.relative_to(root).as_posix() for path in ubs.selected_files(root, config)
+            ]
+            self.assertEqual(actual, sorted(names))
+
+    def test_inventory_rejects_symlink_in_application(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "src").mkdir()
+            (root / "target.py").write_text("value = 1\n")
+            (root / "src/link.py").symlink_to(root / "target.py")
+            with self.assertRaisesRegex(ValueError, "symbolic links"):
+                ubs.selected_files(root, {"roots": ["src"]})

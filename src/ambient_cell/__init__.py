@@ -1,4 +1,1 @@
-"""Ambient Engineering Cell package.
-
-Runtime capabilities are introduced only with documented contracts and tests.
-"""
+"""Maintained ambient application; AWS and framework dependencies are optional extras."""

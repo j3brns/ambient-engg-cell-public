@@ -4,7 +4,7 @@ These standards explain the code-level expectations. [AGENTS.md](../AGENTS.md) o
 
 ## Python: one consistent baseline
 
-Use Python 3.11-compatible syntax under src/, scripts/ and tests/. Ruff owns formatting and import ordering: 100-character line target, py311 parser target, and E4/E7/E9/F/I/C90/PLR0912/PLR0915/UP032/G/B lint rules. Pin the tool version in pyproject.toml. The initial selection follows Modelo's lint/format approach while retaining this project's existing Python compatibility baseline.
+Use Python 3.11-compatible syntax under the maintained src/, scripts/, infrastructure/, agent/, checks/ and tests/ roots. Ruff owns formatting and import ordering: 100-character line target, py311 parser target, and E4/E7/E9/F/I/C90/PLR0912/PLR0915/UP032/G/B lint rules. Pin the tool version in pyproject.toml. The initial selection follows Modelo's lint/format approach while retaining this project's existing Python compatibility baseline.
 
 Run `ruff check .` and `ruff format --check .`; apply formatter changes with `ruff format .`. The formatter is the authority for layout. Do not add local formatting conventions that fight it. Lint success does not imply type safety, security or correct behaviour.
 
@@ -12,7 +12,7 @@ Run `ruff check .` and `ruff format --check .`; apply formatter changes with `ru
 
 Use descriptive snake_case names for functions/variables and PascalCase for classes. Annotate public function inputs and outputs. Use precise types at external boundaries; validate untrusted runtime data rather than relying on annotations. Use small cohesive modules with one clear owner for each contract. Avoid positional tuples whose meaning is unclear and unstructured dictionaries where a stable domain contract is required.
 
-Why: explicit names and boundaries reduce the context an engineer or agent must reconstruct before changing code. A type checker is not yet configured; review enforces annotation expectations until one is deliberately adopted.
+Why: explicit names and boundaries reduce the context an engineer or agent must reconstruct before changing code. Python annotations are reviewed; no Python static type checker is claimed. Frontend TypeScript checking runs in the native build.
 
 ## Fail where recovery can be decided
 
@@ -54,7 +54,7 @@ Prefer f-strings for ordinary interpolation; UP032 flags eligible format calls. 
 
 Every new behaviour covers its success path, invalid input, relevant boundaries and recoverable/nonrecoverable failure. Durable transitions additionally cover duplicate delivery, stale attempts and uncertain effects. A bug fix includes a regression that fails before the fix. Prefer real temporary Git/filesystem interactions for repository tools; mock external service boundaries deliberately. Tests must not depend on network access unless explicitly marked as integration checks.
 
-Keep unittest for current tooling. At baseline import, retain and run the upstream pytest suites rather than mechanically translating them. Add frontend component/interaction tests and an end-to-end signal → job → human response rehearsal. A test count is inventory, not coverage. Establish a measured branch-coverage baseline for first-party Python and target at least 85% for new runtime code, while explicitly testing every critical authority and recovery branch. That numeric target is not currently enforced: subprocess coverage and the imported runtime need a correct collection configuration first. Report missing coverage rather than claiming tests imply completeness.
+Keep unittest for current tooling. At baseline import, retain and run the upstream pytest suites rather than mechanically translating them. Add frontend component/interaction tests and an end-to-end signal → job → human response rehearsal. A test count is inventory, not coverage. Establish a measured branch-coverage baseline for first-party Python and target at least 85% for new runtime code, while explicitly testing every critical authority and recovery branch. Runtime coverage is now measured through separate installed-package suites; the new domain and job orchestration have an enforced 85% branch-only floor as well as the combined coverage floor. This does not establish equivalent coverage for older AWS adapters, tooling subprocesses or external services.
 
 ## One command interface
 

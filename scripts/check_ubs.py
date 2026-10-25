@@ -171,7 +171,12 @@ def scan(root: Path, source: Path) -> dict:
                 "exit_code": result.returncode,
                 "file_sha256": inventory,
                 "scope": config["roots"],
-                "scope_note": "Python in src and scripts; tests, frontend and optional analyzers excluded",
+                "scope_note": (
+                    "All recursively discovered .py files in configured roots: "
+                    + ", ".join(config["roots"])
+                    + "; tests/checks and frontend JavaScript/TypeScript are outside this Python scan. "
+                    "Optional analyzers are disabled; findings require review, not a clean-code claim."
+                ),
             },
             indent=2,
         )

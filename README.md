@@ -2,14 +2,14 @@
 
 # Ambient Engineering Cell
 
-A team workspace based on the AWS ambient application: signals create durable jobs, agents perform bounded work, and people answer questions or approve consequences. Kiro on Amazon Bedrock AgentCore adds a concurrent engineering route from authorised work to reviewed changes.
+A team workspace based on the AWS ambient application: signals create durable jobs, agents perform bounded work, and people answer questions or approve consequences. The planned Kiro route on Amazon Bedrock AgentCore adds concurrent engineering from authorised work to reviewed changes.
 
-**Current status: design and quality scaffold, v0.1.** The baseline ambient application has been reviewed but not imported; its retained capabilities, Kanban extension, Kiro worker and delivery integrations are planned. There is no deployed engineering cell yet.
+**Current status: maintained ambient application with local mocked/emulated verification.** PR #5 merged the pinned source import and initial repairs. Phase R establishes installed domain/platform/agent packages, explicit effects and root frontend/infrastructure delivery surfaces. Acceptance follows candidate-specific CI and independent review. Kanban, Kiro and delivery integrations remain planned; no AWS deployment is claimed.
 
 ## What can I do today?
 
 - **Explore the design:** read the [brief](docs/BRIEF.md), [technical specification](docs/DESIGN.md) or [interactive RC3.1a blueprint](docs/ambient-engineering-blueprint-rc-3-1a.html). Download the HTML and open it locally to use its interactive views.
-- **Run the checks:** execute the documentation-guard tests and validate the files staged for your next commit.
+- **Run the application checks:** use make check, make runtime-check and the documented frontend/Floci gates. These exercise the maintained package, not only documentation tooling.
 - **Contribute:** work on a topic branch, update the affected documentation and submit a pull request under the [engineering rules](AGENTS.md).
 
 ## Baseline ambient capabilities
@@ -36,7 +36,7 @@ The baseline signal and agent-registration services feed jobs and conversational
 
 *Proposed architecture. Corporate, team and repository guidance is pinned per job. Publication authority and independent acceptance remain outside agent-editable state.*
 
-GitHub hosts development of this service. The target repositories, CI and merge requests are in **on-premises GitLab**. Production release remains a separate authorised process. The proposed foundation is a maintained derivative of the [AWS ambient sample](https://github.com/aws-samples/sample-ambient-agent); that source has been reviewed but not imported.
+GitHub hosts development of this service. The target repositories, CI and merge requests are in **on-premises GitLab**. Production release remains a separate authorised process. The foundation is a maintained derivative of the [AWS ambient sample](https://github.com/aws-samples/sample-ambient-agent); the pinned original remains attributable through Git history and notices.
 
 ## Understand the work
 
@@ -77,11 +77,11 @@ The [quality guide](docs/QUALITY.md) explains why the rules exist. The approach 
 
 ## Current limits and next steps
 
-Implemented: Python package scaffold, staged documentation guard, local tests and GitHub quality workflow. The baseline application import, live Kiro/AgentCore execution, Kanban UI, concurrent integration, GitLab access and corporate identity have not yet been verified or implemented in this repository.
+Implemented and locally checked: the imported baseline application, execution repairs, quality tooling and mocked/emulated reproduction. Phase R separately verifies the maintained layout, package installation, dependency boundaries and source scanning. Live Kiro/AgentCore execution, Kanban UI, concurrent integration, GitLab access and corporate identity remain unverified.
 
 The PoC design uses existing AWS credentials through a local helper and SES notifications where configured. The MVP adds corporate IdP browser sign-in and Teams interaction. Native terminal attachment is lower priority. **KiroCrew hosting is an optional later interactive route**, subject to the same job, identity and acceptance boundaries.
 
-The first implementation milestone imports and verifies the baseline ambient application and records retained capabilities. The engineering feasibility milestone then proves hosted Kiro planning, concurrent isolated assignments, recovery and private GitLab access. The [implementation backlog](docs/DESIGN.md#11-implementation-backlog-and-exit-gates) defines the exit evidence.
+Current maintained-refactor acceptance is governed by [phase R](docs/AMBIENT_INGESTION_PLAN.md#phase-r--maintained-application-architecture) while preserving the accepted local baseline. The later engineering feasibility milestone proves hosted Kiro planning, concurrent isolated assignments, recovery and private GitLab access. The [implementation backlog](docs/DESIGN.md#11-implementation-backlog-and-exit-gates) defines the exit evidence.
 
 ## Architecture decisions
 

@@ -88,6 +88,31 @@ class DocumentationGuardTests(unittest.TestCase):
         self.write("src/example.py", "value = 2\n")
         self.git("add", "src/example.py")
 
+    def test_maintained_layout_routes_to_owning_document(self):
+        cases = {
+            "src/ambient_cell/platform/api.py": "docs/DESIGN.md",
+            "src/ambient_cell/domain/model.py": "docs/DESIGN.md",
+            "src/ambient_cell/agent/worker.py": "docs/DESIGN.md",
+            "frontend/src/App.tsx": "docs/DESIGN.md",
+            "infrastructure/stacks/api.py": "docs/DEVELOPMENT.md",
+            "agent/Dockerfile": "docs/DEVELOPMENT.md",
+            "frontend/package.json": "docs/DEVELOPMENT.md",
+            ".github/workflows/check.yml": "docs/DEVELOPMENT.md",
+            "scripts/check.py": "docs/QUALITY.md",
+            "checks/platform/test_api.py": "docs/QUALITY.md",
+            "checks/agent/test_worker.py": "docs/QUALITY.md",
+            "checks/infrastructure/test_stack.py": "docs/QUALITY.md",
+        }
+        before = {name: b"# Initial documentation\n" for name in documentation_guard.REQUIRED}
+        for name, document in cases.items():
+            with self.subTest(name=name):
+                after = {**before, name: b"new content\n"}
+                self.assertTrue(
+                    any(document in e for e in documentation_guard.validate(before, after))
+                )
+                after[document] = b"# Explanation of changed contract\n"
+                self.assertEqual(documentation_guard.validate(before, after), [])
+
     def test_lockfile_change_requires_setup_documentation(self):
         self.write("uv.lock", "version = 1\n")
         self.git("add", "uv.lock")

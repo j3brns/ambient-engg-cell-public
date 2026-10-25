@@ -15,3 +15,10 @@ node_modules/
 
 # Floci local emulator state
 /data/resourceexplorer2-*.json*
+
+# Local deployment inputs and generated output
+/agent/config.yaml
+/infrastructure/config.yml
+/cdk.out/
+/AmbientAgent/
+/htmlcov/

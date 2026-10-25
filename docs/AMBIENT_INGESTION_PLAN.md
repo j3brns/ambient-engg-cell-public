@@ -1,6 +1,6 @@
 # Ambient ingestion and refactoring plan
 
-Status: imported source; local extraction candidate under verification. Owner: integration coordinator. Updated: 25 October 2026.
+Status: G5 accepted in merged PR #5; phase R architectural refactor active. Owner: integration coordinator. Updated: 25 October 2026.
 
 ## Outcome and scope
 
@@ -97,15 +97,32 @@ For unsupported behaviours, record the baseline limitation and decide whether it
 - Bound repair to two attempted fixes for the same unexplained failure, then return a blocked/needs-decision receipt with logs and hypotheses. Do not spend retries rewriting tests to accept unintended behaviour.
 - Before each branch publication, record its remote SHA and reject a changed expected head. Refresh the integration base from genuine main changes. Reconcile genuine remote changes; never force-push. Preserve the previous accepted commit for rollback. Use a new revert commit for published defects, not rewritten history.
 - A crash after push but before acknowledgement requires reading remote state before retrying. Reconcile CI and artefacts by candidate SHA.
-- Keep untouched upstream files in the import commit. Later refactors modify the owned imported modules in place; avoid shadow copies, import interception and production compatibility shims. Update upstream manifests with explicit derived-file status so original provenance remains available.
+- Keep untouched upstream files in the import commit. Phase R moves maintained modules into the selected application layout; avoid shadow copies, import interception and production compatibility shims. Update upstream manifests with explicit derived-file status so original provenance remains available.
 - Run the same baseline scenarios before and after each extraction. Intentional fixes require separate expected-result changes and independent review. Keep failing known-defect reproducers distinct from the passing acceptance suite until fixed; G2 cannot pass with unresolved required scenarios.
 
 ## Current gate state
 
 The full pinned upstream source is imported at remote `eecd3a80f856a176d050ae7fef56ad3fe5111d6d` via trusted workflow `40146876166`, with normal-clone verification. Local extraction and contract checks have progressed; [the implementation ledger](IMPLEMENTATION_PLAN.md#active-execution) records counts, baseline comparisons and limitations without duplicating package receipts here.
 
-G2/G3/G4 local evidence and fresh independent reproduction are complete; final candidate CI is tracked on PR #5. The P1 stale-checkpoint replay was repaired and independently re-reviewed; combined backend and Floci checks pass. G5 acceptance depends on the final PR head’s Quality and mocked checks; no merge is automatic. G6 is outside this run's authorised scope. Local checks, including pinned Floci 2.3.0 native contracts, do not establish AWS reproduction.
+G2–G5 were accepted for the PR #5 ingestion candidate, now merged. Final head `83059e102ac0bc2a64407f1bc78e0d00d043c537` passed Quality `40149416374` and mocked reproduction `40149416424`; the ledger links the runs. These results do not accept the separate phase R candidate. G6 remains unexecuted and outside this run's authorised scope; mocked/emulated evidence does not establish AWS reproduction.
 
 ## Execution scope update
 
 All tests in the authorised run are mocked/emulated. Do not execute G6 or contact live AWS; retain it as a separately blocked future claim. ADR 0012 selects a trusted branch-scoped runner for source import and a Git bundle for authentic local continuation. Local commit/tree identity has been matched to GitHub, superseding the unborn-checkout blocker; exact combined-candidate CI and independent reproduction remain required.
+
+## Phase R — maintained application architecture
+
+Refactor the accepted baseline into the [maintained layout](DESIGN.md#maintained-baseline-boundaries--phase-r). No Kiro, new scheduler, target delivery adapter or live AWS work is included. Preserve baseline behaviour and document intentional fixes separately. Original source remains in Git history with notices; do not retain a second runtime implementation merely for provenance.
+
+| Package | Scope and dependency | Required closure evidence |
+| --- | --- | --- |
+| R0 — source/design reconciliation | Before structural edits; coordinator owns shared configuration | Three supplied sources reconciled with requirements; source identities and limits retained; fixed baseline candidate and capability matrix recorded |
+| R1 — domain and platform | Isolated writer; depends on R0 | Pure decisions extracted; AWS/service collaborators injected into orchestration; no framework dependency in platform; positive/negative contract and handler checks preserve wire/storage shapes |
+| R2 — baseline agent | Isolated writer; depends on R0 and agreed domain interface | Framework/tools/turn control move coherently; no platform-handler imports; interruption, continuation, replay and error checks preserve accepted baseline |
+| R3 — delivery layout | Frontend, CDK and agent deployment assets; integrate R1/R2 serially | Root delivery surfaces use installed maintained package; clean frontend lint/build; offline CDK resource-identity comparison and packaging/entrypoint checks; no stale old-path assets |
+| R4 — verification integration | Coordinator owns locks, CI, scanners and graph | Both CI adapters run actual maintained-source lint/format/size/tests; pinned UBS scans non-empty actual application sources with retained raw reports and independently dispositioned findings; baseline scenario/Floci contracts remain required |
+| R5 — independent closure | Reviewer did not author candidate; fixed combined SHA | Clean-checkout reproduction; wheel/sdist build and installed import/handler/agent checks outside checkout; dependency-boundary checks; inspect receipts/scan reports and full baseline capability coverage; current combined-candidate CI succeeds |
+
+Go/no-go is explicit: R0 authorises structural work only after its source and boundary review. R1/R2 may integrate only when their contract and negative checks pass. R3/R4 authorise closure review only after the combined candidate passes all required packaging, dependency, source-scanning and baseline checks. R5 accepts phase R only with fresh independent reproduction and exact-candidate CI; missing, skipped, stale or failing required checks leave phase R incomplete. A known scanner finding requires inspectable disposition, not a suppressed or fabricated clean result. New candidate changes invalidate affected evidence and require fresh combined acceptance.
+
+Use the existing work-package receipts and evidence retention rules; no new runtime scheduler is introduced. Record environment, commands, candidate SHA and limitations. Preserve historical G5 evidence separately. G6 and Kiro remain outside phase R.

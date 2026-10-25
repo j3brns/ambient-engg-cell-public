@@ -87,8 +87,9 @@ def surfaces(platform, local_only, monkeypatch):
         "chat_management",
         "chat_execution",
     ]:
-        sys.modules.pop(name, None)
-        p[name] = importlib.import_module(name)
+        qualified = "ambient_cell.platform." + name
+        sys.modules.pop(qualified, None)
+        p[name] = importlib.import_module(qualified)
     yield p
     for t in extra:
         t.delete()

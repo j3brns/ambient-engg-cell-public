@@ -30,3 +30,7 @@ Relevance: Delivery contracts, independent evidence and learning from discrepanc
 See [baseline ambient](../architecture/baseline.md), [engineering delivery](../architecture/engineering.md) and [evidence and learning](../concepts/evidence-learning.md).
 
 [^original]: original
+
+## Maintained-design reconciliation — 25 October 2026
+
+Applied as contributor guidance: isolated work, readiness, inspectable receipts, independent review and learning returned to owning records. Its issue poller and orchestration runtime are not adopted as application behaviour. See [the source coverage matrix](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/reviews/maintained-source-reconciliation.md) for scope and limitations. The complete supplied text was re-read; its recorded digest remains unchanged.

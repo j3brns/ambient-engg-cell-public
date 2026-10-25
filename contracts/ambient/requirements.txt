@@ -1,4 +1,0 @@
-boto3==1.40.61
-aws-lambda-powertools==3.22.0
-pytest==8.4.2
-jmespath==1.0.1

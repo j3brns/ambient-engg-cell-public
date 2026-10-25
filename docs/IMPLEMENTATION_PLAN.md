@@ -6,15 +6,16 @@ This is the implementation ledger. ADRs own design decisions; the OKF corpus exp
 
 | ID | Work | Status | Exit evidence / dependency |
 | --- | --- | --- | --- |
-| F01 | Baseline brief, ADRs, coding standards and both CI adapters | Implemented on review branch | Prior GitHub head 8aca24a passed Quality; current head must pass again |
+| F01 | Baseline brief, ADRs, coding standards and both CI adapters | Merged | Foundation PRs #1/#3; subsequent candidate checks do not establish live runtime |
 | F02 | Curated OKF, AWS blueprint ingestion and deterministic graph | Implemented draft | Profile/freshness tests; no human factual verification asserted |
 | F03 | Staged knowledge validation | Implemented; tested | Regression proves unstaged graph cannot conceal stale staged content |
 | F04 | Locked environment, build and CI toolchain | Implemented; tested locally | Locked sync, reproducible commands, offline package build and immutable references where verified |
 | F05 | Ownership and contributor/security guidance | Files implemented; enforcement pending | CODEOWNERS and guides; branch protection/required-check and target GitLab membership verification outstanding |
 | F06 | Pinned UBS execution and reporting | Implemented; scanned with findings | Real non-empty scan, validated inventory/totals, raw reports and independent disposition; no fake clean claim |
-| F07 | Foundation verification and documentation reconciliation | In progress | Full local checks + current remote CI; independent review of claims |
+| F07 | Foundation verification and documentation reconciliation | Merged | PR #3; application verification is tracked separately |
 | A01 | Pinned intact import | Imported; provenance verified | Complete upstream pin imported at eecd3a8 via trusted workflow 40146876166; normal clone verified |
-| A02 | Reproduce, contract-test and extract baseline | Local candidate provisional | G2/G3/G4 await exact combined CI and fresh independent reproduction; G5 pending; G6 outside authorised run |
+| A02 | Reproduce, contract-test and extract baseline | G5 accepted; PR #5 merged | Final head 83059e1 passed Quality 40149416374 and mocked reproduction 40149416424; G6 unexecuted |
+| R01 | Maintained application architecture | In progress; no acceptance claimed | Phase R gates: installed packaging, dependency boundaries, actual-source UBS, preserved baseline CI and independent reproduction |
 | A03 | Code index evaluation | Queued after import | Pin Graphify, test representative navigation questions and Kiro access; compare accuracy against direct search |
 | K01 | Hosted Kiro feasibility | Queued | Auth/entitlement, planning stop/continue, required tool startup, isolated concurrency and recovery proven live |
 | K02 | Durable engineering execution | Queued | Claims, budgets, callback/cancellation fencing and integration, with independent tests |
@@ -67,6 +68,14 @@ The complete upstream `7b9e0f1b7d45ac4c704e6f40090d029323e43c79` is imported at 
 
 Original baseline observations: backend 12 pass; agent 10 pass/1 live guardrail skip; frontend legacy lint 81 errors; offline CDK synthesis 205 resources with 1 nag error. These are historical characterisation, not current acceptance.
 
-The pending integrated local candidate reports backend 97 pass, agent 23 pass/zero skipped, frontend lint/build pass, and 12 Floci contracts pass against pinned 2.3.0 native execution. Frontend/backend/agent/infra modules meet the 500-line limit; root Ruff passes. Ten offline CDK tests retain the original 205 resource identities. All tests use mocks or emulation; none establishes AWS behaviour.
+The PR #5 candidate reported backend 97 pass, agent 23 pass/zero skipped, frontend lint/build pass, and 12 Floci contracts pass against pinned 2.3.0 native execution. Frontend/backend/agent/infra modules meet the 500-line limit; root Ruff passes. Ten offline CDK tests retain the original 205 resource identities. All tests use mocks or emulation; none establishes AWS behaviour.
 
-Independent review found and then verified repair of a P1 stale-checkpoint replay. Fixed-size turn ownership guards conversation transactions and atomic result publication; 38 focused mocked regressions passed. The combined backend suite and 12 Floci contracts were rerun after integration. G2/G3/G4 local evidence and fresh independent reproduction are complete. GitHub Quality and mocked reproduction passed for remote72cc86d (tree5833b2a). The version-metadata follow-up is locally verified; final candidate CI is linked from PR #5 and must pass before G5 acceptance. G6 is outside the authorised no-AWS scope; Kiro remains later.
+Independent review found and verified repair of the stale-checkpoint replay and version-metadata findings. PR #5 is merged. Its final head `83059e102ac0bc2a64407f1bc78e0d00d043c537` passed [Quality run 40149416374](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/40149416374) and [mocked reproduction run 40149416424](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/40149416424); fresh independent reproduction supported G5 acceptance. These results belong to that ingestion candidate, not phase R. G6 remains unexecuted and outside the authorised no-AWS scope.
+
+## Maintained architecture execution — phase R
+
+Phase R is a separate architectural refactor after merged PR #5. [The plan](AMBIENT_INGESTION_PLAN.md#phase-r--maintained-application-architecture) owns packages and closure gates; [source reconciliation](reviews/maintained-source-reconciliation.md) records the three supplied inputs and their limits. The maintained application now lives in src/ambient_cell with a pure domain, injected job effects, AWS composition and a separate framework agent. Frontend and CDK/deployment assets have root owners; original source remains in history, not a duplicate runtime. Root uv.lock replaces duplicated Python manifests. ADR0015 records the decision and intentional defect corrections.
+
+Local integrated runtime evidence: 194 platform checks, 13 offline CDK checks, 57 agent checks, installed entrypoints with SDK HTTP denied, and the enforced core coverage floors. The last critical-core measurement is 91.67% branch-only and 93% combined; full legacy/runtime coverage is reported separately. Current candidate counts and input hashes belong to the maintained-refactor receipt, not the older ingestion receipt. Native frontend formatting/lint/build and four browser scripts are required, with screenshots retained by CI. Pinned UBS now covers the actual application and deployment Python; all findings require the linked independent disposition rather than a clean claim.
+
+R0–R4 implementation is complete. R5 acceptance is determined by the fixed-candidate independent review and current Quality/runtime/image checks on the maintained-refactor pull request. Missing or failed checks still prevent acceptance; a candidate is not merged automatically. Kiro and live AWS remain separate.
