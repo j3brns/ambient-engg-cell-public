@@ -25,3 +25,8 @@ The candidate adds an accessible **Expand diagram / Restore text wrap** button, 
 Verification performed: unchanged SVG markup comparison, JavaScript syntax check, documentation guard and staged knowledge validation. This is structural verification only. No rendered-candidate, compact-width interaction or print acceptance is claimed.
 
 Browser limitation: the connected extension was unavailable in the originating context. The supported cloud fallback could inspect the live published page, but could not connect to the isolated localhost preview. Browser zoom key commands did not change the observed CSS viewport. A proposed exact-source data-document preview was explicitly rejected by the browser URL security policy, which allows only HTTP/HTTPS and prohibits indirect workarounds; no bypass was attempted. A normal authorised HTTP preview of this candidate is required before closing VIS01. Do not substitute the earlier published-page screenshot for changed-candidate evidence.
+
+
+## Deployed desktop check after PR8 merge
+
+The regular published URL was inspected in the cloud browser after merge. At1363px viewport width, the expanded SVG was1200px with no page-level horizontal overflow; detailed labels were visually readable. Expand/restore labels and aria-expanded tracked the state, and Enter restored wrapped text. This closes the earlier changed-candidate desktop expansion check. Compact/print checks remain unverified because the available browser surface has no supported viewport/print emulation.
