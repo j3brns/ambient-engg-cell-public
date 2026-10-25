@@ -9,3 +9,7 @@ Chromium 153.0.8010.0, Playwright: all six chapters and five implementation topi
 Interactive smoke checks passed: 17 component selections, zoom/fit, four flow scenarios and advancement, lifecycle action/reset, contract examples, tab navigation and disclosure controls. Technical references to runtime sessions and prompts remain because they describe application behaviour.
 
 Limits: local document checks only. No live services invoked, no deployed architecture validated, no cross-browser or print/accessibility certification. Browser packages and check scripts were temporary verification tools, not repository dependencies.
+
+## Opening diagram wrap · 25 October 2026
+
+The opening narrative now wraps around the existing logical-flow SVG on desktop. Below 1100px the text and diagram stack, with the diagram following the introduction. Print uses a full-width diagram. This is a layout-only correction: all reader-facing text tokens and SVG markup were compared with the main baseline and retained unchanged. Documentation and knowledge validation passed. No application code or runtime contract changed; browser rendering of this candidate remains to be verified.
