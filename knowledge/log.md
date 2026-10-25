@@ -10,3 +10,23 @@
 - **Ingestion**: AWS ambient application, coding-agent hosting and agent-assisted SDLC reference pages added separately from local RC blueprints. README-only versus pinned-source review limits recorded.
 
 - **Update**: Shared agent rules now carry actionable session lessons, Claude imports AGENTS.md, and ADR 0008 records the OKF decision. Graphify is a code-index evaluation candidate, not an installed dependency.
+
+- **Update**: Working context reconciled with provider phases, coding/dual-CI decisions and the tracked foundation milestone. Runtime work remains pending, not inferred from tooling checks.
+
+- 24 October 2026: separated development work-package contracts from runtime concurrency; strengthened writer isolation and recorded evidence/verification limits.
+
+- 24 October 2026: made the development/maintenance policy boundary explicit in AGENTS.md; application runtime controls require separate implementation and evidence.
+
+- Clarified the two concerns with a document/implementation map: repository engineering policy persists through maintenance; application behaviour serves running user assignments. Similar receipt mechanisms do not share acceptance evidence.
+
+- Consolidated AGENTS.md into concise agent instructions. Added the founding rule to revise owning rules instead of accumulating policy; removed duplicated runtime prescriptions and linked the application design.
+
+- Added a bounded agent-rule quality gate: size/structure regressions plus independent semantic scoring; structural success alone cannot approve rules.
+
+- Adopted concise/contextual OpenAI instruction guidance; each AGENTS rationale now links failure to outcome. Previous semantic score remains historical pending re-review.
+
+- Added lightweight session-end triage and improvement backlog using OpenAI cookbook ownership categories; no automatic hook/parser claimed.
+
+- 25 October 2026: reduced supporting policy duplication; recorded three fresh-agent decision trials and 19/20 independent editorial review with explicit local/read-only limits.
+
+- 25 October 2026: refreshed RC3.1a source digest after editorial/layout cleanup; Chromium document checks now supersede the earlier browser-installation blocker. Runtime capability remains unverified.

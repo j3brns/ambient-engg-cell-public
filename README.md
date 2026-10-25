@@ -53,32 +53,25 @@ A successful agent execution is not acceptance. **Done provisionally means the m
 
 ## Develop and verify
 
-Use Python 3.11 or later and Git. From an authenticated checkout:
+The locked development/CI baseline is Python 3.11.14 and uv 0.11.33. Use Linux or WSL for the complete scanner gate, with Git, Bash, jq, ripgrep, timeout and GNU Make available.
 
 ```bash
 git clone https://github.com/j3brns/ambient-engg-cell-public.git
 cd ambient-engg-cell-public
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[dev]'
-pre-commit install
-python -m unittest discover -s tests -v
+python -m pip install 'uv==0.11.33'
+uv sync --locked --extra dev
+uv run --locked --extra dev pre-commit install
+# Stage the complete change, then:
+make check
 ```
 
-On Windows PowerShell, activate the environment with `.venv\Scripts\Activate.ps1` instead of `source`.
-
-After staging the complete change:
-
-```bash
-python scripts/check_docs.py
-pre-commit run --all-files
-```
+The full gate includes an offline package build and a pinned UBS scan. Reports are retained for review; scanner findings are not a clean-code attestation. See [setup and platform limits](docs/DEVELOPMENT.md).
 
 The hook reads **staged Git content**. Unstaged documentation cannot satisfy a staged source change. CI validates each commit independently and reruns the tests. It checks required documents, relevant substantive documentation updates and local Markdown targets. A reviewer must still check prose accuracy; editing a timestamp is not documentation completion.
 
 ## Quality and contribution
 
-Fix the component that owns the behaviour and update its callers. Through v1, avoid compatibility shims, monkey patches and duplicate execution paths. Escalate a concrete constraint if the proper fix cannot be made. One writer owns a mutable branch; independent reviews inspect the exact revision being proposed.
+Fix the component that owns the behaviour and update its callers. Before v1, avoid compatibility shims, monkey patches and duplicate execution paths. Escalate a concrete constraint if the proper fix cannot be made. One writer owns a mutable branch; independent reviews inspect the exact revision being proposed.
 
 The [quality guide](docs/QUALITY.md) explains why the rules exist. The approach was checked against [Modelo](https://gitlab.com/julianburns/modelo/-/tree/main), including its emphasis on current documentation, exact-revision evidence and clear capability limits. Catalogue-specific rules are not copied into this project.
 
@@ -94,13 +87,25 @@ The first implementation milestone imports and verifies the baseline ambient app
 
 The [ADR index](docs/adr/README.md) records the reasons, alternatives and consequences behind the foundation, orchestration, concurrency, acceptance, identity and quality choices. Design acceptance is distinguished from implementation and live verification.
 
-## Read more
+## Where things belong
 
-- [Agreed brief and open environment checks](docs/BRIEF.md)
-- [Architecture, contracts and verification matrix](docs/DESIGN.md)
-- [Developer setup and documentation ownership](docs/DEVELOPMENT.md)
-- [Quality rules and review process](docs/QUALITY.md)
-- [Contributor and agent instructions](AGENTS.md)
+This map identifies content responsibility; CODEOWNERS identifies reviewers. Update the owning file and link it from summaries.
+
+| Content | Authoritative location |
+| --- | --- |
+| Agent engineering policy, including maintenance | [AGENTS.md](AGENTS.md) |
+| Product requirements | [BRIEF.md](docs/BRIEF.md) |
+| Application contracts | [DESIGN.md](docs/DESIGN.md) |
+| Design decisions and trade-offs | [ADRs](docs/adr/README.md) |
+| Setup and verification procedures | [DEVELOPMENT.md](docs/DEVELOPMENT.md) and [QUALITY.md](docs/QUALITY.md) |
+| Coding conventions | [CODING_STANDARDS.md](docs/CODING_STANDARDS.md) |
+| Agent assignment and evidence templates | [WORK_PACKAGES.md](docs/WORK_PACKAGES.md) |
+| Work, progress and blockers | [IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) |
+| Session learning and improvement backlog | [SESSION_REVIEW.md](docs/SESSION_REVIEW.md) |
+| Current resumption state | [SESSION_HANDOVER.md](docs/SESSION_HANDOVER.md) |
+| Sourced context and derived graph | [knowledge/index.md](knowledge/index.md) |
+
+Keep the engineering scaffold small: repository policy in AGENTS.md, procedures in their owning documents, deterministic checks in scripts/tests and the same check commands in both CI adapters. Add a repo-local skill only for a demonstrated recurring workflow; keep its detailed references out of the always-loaded rules. This follows OpenAI's [maintenance exemplar](https://developers.openai.com/blog/skills-agents-sdk), adapted to our existing files. No repo-local workflow skills are installed yet.
 
 The repository licence for original project code remains undecided. Public visibility alone does not grant reuse rights; any imported upstream code must retain its own licence notices.
 
@@ -117,3 +122,5 @@ Convenience entry point: `make check` after staging the change (GNU Make require
 GitLab users: [repository scaffold and activation guide](docs/GITLAB.md). Configuration is prepared; target-instance execution remains unverified.
 
 Delivery bootstrap: native Git plus gh on GitHub before the PoC; native Git plus glab for the GitLab PoC. See [the adapter decision](docs/adr/0010-git-provider-cli.md).
+
+Progress and evidence: [implementation ledger](docs/IMPLEMENTATION_PLAN.md). Contributors start at [CONTRIBUTING.md](CONTRIBUTING.md); sensitive reporting limits are in [SECURITY.md](SECURITY.md).

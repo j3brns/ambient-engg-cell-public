@@ -1,12 +1,50 @@
 """Exercise documentation enforcement against real Git index snapshots."""
 
+import contextlib
+import importlib.util
+import io
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check_docs.py"
+
+
+spec = importlib.util.spec_from_file_location("documentation_guard", SCRIPT)
+documentation_guard = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(documentation_guard)
+
+
+class GitDeadlineTests(unittest.TestCase):
+    def test_git_command_has_deadline_and_does_not_swallow_timeout(self):
+        with patch.object(
+            documentation_guard.subprocess,
+            "run",
+            side_effect=subprocess.TimeoutExpired(["git", "status"], 30),
+        ) as run:
+            with self.assertRaises(subprocess.TimeoutExpired):
+                documentation_guard.git("status", check=False)
+        run.assert_called_once_with(["git", "status"], check=False, capture_output=True, timeout=30)
+
+    def test_cli_reports_timeout_as_failure_without_traceback(self):
+        stderr = io.StringIO()
+        with (
+            patch.object(sys, "argv", [str(SCRIPT)]),
+            patch.object(
+                documentation_guard.subprocess,
+                "run",
+                side_effect=subprocess.TimeoutExpired(["git", "rev-parse"], 30),
+            ),
+            contextlib.redirect_stderr(stderr),
+        ):
+            result = documentation_guard.main()
+        self.assertEqual(result, 1)
+        self.assertIn("Documentation check failed:", stderr.getvalue())
+        self.assertIn("timed out", stderr.getvalue())
+        self.assertNotIn("Traceback", stderr.getvalue())
 
 
 class DocumentationGuardTests(unittest.TestCase):
@@ -49,6 +87,14 @@ class DocumentationGuardTests(unittest.TestCase):
     def source_change(self):
         self.write("src/example.py", "value = 2\n")
         self.git("add", "src/example.py")
+
+    def test_lockfile_change_requires_setup_documentation(self):
+        self.write("uv.lock", "version = 1\n")
+        self.git("add", "uv.lock")
+        self.assertEqual(self.check_guard().returncode, 1)
+        self.write("docs/DEVELOPMENT.md", "# Locked tooling setup\n")
+        self.git("add", "docs/DEVELOPMENT.md")
+        self.assertEqual(self.check_guard().returncode, 0)
 
     def test_source_without_staged_docs_fails(self):
         self.source_change()

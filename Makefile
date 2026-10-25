@@ -1,9 +1,13 @@
-PYTHON ?= python
-RUFF ?= ruff
+UV ?= uv
+PYTHON ?= $(UV) run --locked --extra dev python
+RUFF ?= $(UV) run --locked --extra dev ruff
 
-.PHONY: check lint format format-check test docs-check knowledge-check size-check
+.PHONY: sync check lint format format-check test docs-check knowledge-check size-check package ubs-check
 
-check: lint format-check size-check test docs-check knowledge-check
+sync:
+	$(UV) sync --locked --extra dev
+
+check: lint format-check size-check test docs-check knowledge-check package ubs-check
 
 lint:
 	$(RUFF) check src scripts tests
@@ -21,7 +25,17 @@ test:
 	$(PYTHON) -m unittest discover -s tests -v
 
 docs-check:
-	$(PYTHON) scripts/check_docs.py
+	@if [ -n "$${BASE:-}" ]; then \
+	  $(PYTHON) scripts/check_docs.py --base "$$BASE" --head "$$HEAD"; \
+	else \
+	  $(PYTHON) scripts/check_docs.py; \
+	fi
 
 knowledge-check:
 	$(PYTHON) scripts/check_knowledge.py --check
+
+package:
+	$(UV) build --offline --no-sources
+
+ubs-check:
+	$(PYTHON) scripts/check_ubs.py

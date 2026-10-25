@@ -1,0 +1,35 @@
+# Session learning and improvement backlog
+
+Use during repository development and maintenance. This is a triage record, not a second rule source or an application feature.
+
+## Close-out procedure
+
+Before final handover or context transfer, review the session's corrections, findings and verification results. Capture only material lessons with supporting evidence. Parse each pending entry by assigning one primary destination below, then apply authorised improvements or leave a concrete next action. Deduplicate against existing guidance. Record rejected/no-change items with a short reason; do not turn every incident into a rule.
+
+| Learning | Primary destination in this repository |
+| --- | --- |
+| Durable instruction for agents changing the repository | Existing section in AGENTS.md |
+| Phase task, blocker, progress or retained verification | docs/IMPLEMENTATION_PLAN.md or linked review/receipt |
+| Resumption state | docs/SESSION_HANDOVER.md |
+| Product requirement, runtime contract or design trade-off | docs/BRIEF.md, docs/DESIGN.md or an ADR, according to authority |
+| Curated explanation or sourced context | Relevant knowledge page; regenerate graph |
+| Reusable multi-step procedure | Existing skill; detailed examples belong in its references |
+| Mechanically checkable failure | Owning validator and regression test |
+| One-off, non-material or already handled event | No permanent change |
+
+A backlog entry needs: ID, observed problem/evidence, destination, next action and status. Use pending, applied, rejected or blocked. For applied changes, link validation; for blocked changes, name the missing decision/capability. Keep raw conversation private. Existing task authorisation governs changes; do not silently expand scope or alter shared skills.
+
+This is an agent close-out procedure. There is no automatic session-end hook, semantic parser or scheduled process. Abrupt interruption may prevent close-out; the resuming agent should triage pending items before starting new work.
+
+## Backlog
+
+| ID | Problem / evidence | Destination | Next action / status |
+| --- | --- | --- | --- |
+| L01 | Independent rule review deducted points for duplicated supporting instructions; see agent-rule-quality.md | QUALITY.md and SESSION_HANDOVER.md | Applied: QUALITY reduced to verification procedure/limits; HANDOVER policy replaced by links. Independent review 19/20; minor repetition remains, see reviews/agent-behaviour.md |
+| L02 | Editorial scores and structure tests do not demonstrate agent decisions | Rule quality behavioural evaluation | Applied: three fresh-agent read-only decision trials passed fixed criteria; see reviews/agent-behaviour.md. Actual execution trials remain outside this result |
+| L03 | Session learning was being appended as repeated rules | AGENTS.md and this procedure | Applied: one close-out routing instruction; documentation/staged knowledge and 47-test suite checked locally |
+| L04 | Independent trial noted weaker material-change wording in receipt procedure | WORK_PACKAGES.md | Applied: aligned with changed-candidate acceptance; housekeeping review and checks recorded in PR |
+
+## Source
+
+Adapted from OpenAI's [Iterating Development Workflows with Codex](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex), especially improvement ownership and materiality. Its example distinguishes repository rules, phase records, skills, references, validators, tests and no change. We retain this repository's filenames and authorised workflow rather than importing the example's full harness or approval process.

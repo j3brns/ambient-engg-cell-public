@@ -118,6 +118,56 @@ class KnowledgeTests(unittest.TestCase):
             subprocess.run(command + ["--check"], capture_output=True).returncode, 0
         )
 
+    def stage_git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True)
+
+    def staged_cli(self):
+        return subprocess.run(
+            [
+                sys.executable,
+                str(Path(__file__).parents[1] / "scripts/check_knowledge.py"),
+                "--root",
+                str(self.root),
+                "--staged",
+            ],
+            cwd=self.root,
+            capture_output=True,
+        )
+
+    def initial_stage(self):
+        self.stage_git("init", "-q")
+        (self.root / "graph.json").write_text(
+            knowledge.serialise(knowledge.compile_bundle(self.root))
+        )
+        self.stage_git("add", ".")
+
+    def test_unstaged_graph_cannot_hide_stale_staged_graph(self):
+        self.initial_stage()
+        self.write("b.md", "Changed", "New content")
+        self.stage_git("add", "b.md")
+        (self.root / "graph.json").write_text(
+            knowledge.serialise(knowledge.compile_bundle(self.root))
+        )
+        self.assertNotEqual(self.staged_cli().returncode, 0)
+
+    def test_unstaged_edits_do_not_invalidate_current_index(self):
+        self.initial_stage()
+        self.write("b.md", "Changed", "New content")
+        (self.root / "graph.json").write_text("invalid unstaged graph")
+        self.assertEqual(self.staged_cli().returncode, 0)
+
+    def test_staged_deletion_is_not_hidden_by_worktree_copy(self):
+        self.initial_stage()
+        self.stage_git("rm", "--cached", "b.md")
+        self.assertTrue((self.root / "b.md").exists())
+        self.assertNotEqual(self.staged_cli().returncode, 0)
+
+    def test_staged_symlink_is_rejected(self):
+        self.initial_stage()
+        (self.root / "linked.md").symlink_to(self.root / "b.md")
+        self.stage_git("add", "linked.md")
+        self.assertNotEqual(self.staged_cli().returncode, 0)
+
     def test_no_verification_is_invented(self):
         graph = knowledge.compile_bundle(self.root)
         self.assertNotIn("verified", graph["nodes"][0])

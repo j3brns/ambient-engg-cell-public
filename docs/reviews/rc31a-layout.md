@@ -1,0 +1,11 @@
+# RC3.1a editorial and layout review
+
+Date: 25 October 2026. HTML SHA-256: `b8f8eb5bbe8171fb96c5d1b7498941f0edb7cefb7063f5973df26b33f47bb7d0`.
+
+Removed temporary GitHub/gh bootstrapping, repository-progress commentary and drafting-history prose from the reader-facing blueprint. Preserved application architecture, GitLab delivery, plan modes, concurrency and the optional Crew route. Consolidated repeated CSS overrides into the owning layout rules. Main prose uses 72ch, prose callouts 90ch at their smaller type size, and diagrams/tables retain wider canvases. Multi-column layouts stack below 1100px.
+
+Chromium 153.0.8010.0, Playwright: all six chapters and five implementation topics checked at 1280, 1440, 1920 and 768 pixels. No page-level horizontal overflow or page JavaScript errors. At 1440px the purpose and architecture prose columns both measure 733px. Screenshots of purpose, architecture, implementation and reference were visually inspected. Independent editorial review found no visible bootstrap/session-history leakage; its heading, scenario-label and line-length findings were corrected before the final run.
+
+Interactive smoke checks passed: 17 component selections, zoom/fit, four flow scenarios and advancement, lifecycle action/reset, contract examples, tab navigation and disclosure controls. Technical references to runtime sessions and prompts remain because they describe application behaviour.
+
+Limits: local document checks only. No live services invoked, no deployed architecture validated, no cross-browser or print/accessibility certification. Browser packages and check scripts were temporary verification tools, not repository dependencies.

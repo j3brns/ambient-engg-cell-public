@@ -267,8 +267,18 @@
     },
     {
       "from": "context/current",
+      "kind": "source",
+      "to": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/adr/0010-git-provider-cli.md"
+    },
+    {
+      "from": "context/current",
       "kind": "link",
       "to": "project/overview"
+    },
+    {
+      "from": "context/current",
+      "kind": "link",
+      "to": "project/requirements"
     },
     {
       "from": "context/current",
@@ -640,7 +650,7 @@
     {
       "id": "context/current",
       "path": "context/current.md",
-      "sha256": "30304a7c1b1058236b09d4740d3579aa1a5ec6b32c97a0bd0cd01e3529ce1a97",
+      "sha256": "b2a59d76fef666578cbef8cc11b47db38f148d9081ec33826363c956beac9fc3",
       "status": "draft",
       "title": "Working context at initial wiki ingestion",
       "type": "Context"
@@ -679,6 +689,10 @@
     },
     {
       "id": "https://github.com/aws-samples/sample-ambient-agent/tree/7b9e0f1b7d45ac4c704e6f40090d029323e43c79",
+      "type": "External source"
+    },
+    {
+      "id": "https://github.com/j3brns/ambient-engg-cell-public/blob/foundation/scaffold-quality/docs/adr/0010-git-provider-cli.md",
       "type": "External source"
     },
     {
@@ -756,7 +770,7 @@
     {
       "id": "sources/rc31a",
       "path": "sources/rc31a.md",
-      "sha256": "15a649d78ff71079fb5cfb2d9cf17fc35ee6711b94fd829fd9ed1e63007306c9",
+      "sha256": "263e841914dab1cc0984ff09e69a5aacdcb0715a71dc5ec06c66a164d4e9bdb1",
       "status": "draft",
       "title": "Ambient Engineering Blueprint RC3.1a working revision",
       "type": "Source"
@@ -814,10 +828,10 @@
     "blueprints/aws-coding-hosting.md": "c450a1cb9135668937d5f32888ba97e9f0421792974a1565301d9f203cb1fdd3",
     "concepts/curation.md": "51af65ca0bd21baf81991265f0a3bf48dcc4ece3caf84fb745b138c28769cc71",
     "concepts/evidence-learning.md": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
-    "context/current.md": "30304a7c1b1058236b09d4740d3579aa1a5ec6b32c97a0bd0cd01e3529ce1a97",
+    "context/current.md": "b2a59d76fef666578cbef8cc11b47db38f148d9081ec33826363c956beac9fc3",
     "decisions/evolution.md": "4fe0168c9b4752ef086e1369b129cf67464b153720a3e461e6cb1be26bd9c5e8",
     "index.md": "69ba827edb82160cdf032aaed8d0caed5bd7fd6e48518c65e416d20ab174ce55",
-    "log.md": "18320c970daf2820c02cb0d425e03d906987ed1263f1d7eb1d7cc879a9f30787",
+    "log.md": "28419cedc71012e90d5cadc858428ba5b734f0c430b08b65ad8aac5fe0a5600c",
     "project/overview.md": "bc8c62e29f16c670827e2d0e74b444c6b02d26e15a7bd5991c5746bc8e7ebbc7",
     "project/requirements.md": "6100ebe0fddbff3f93cb3987338f2104e084371ac7c4a549b7e3ff3f8b296a1e",
     "sources/ambient-article.md": "6f76fb7487e817ae4b65688529c1a5fec38b18d563df188066d7be70c3262f01",
@@ -826,7 +840,7 @@
     "sources/llm-wiki.md": "4e484b10cd666ac4914ab99e8524dbacefc094c9de0756589613653d41bb3103",
     "sources/okf.md": "7a49b98529555744a1f613e8481e093b41aa64d6d5bd48e698616fc9f00ec6eb",
     "sources/rc31.md": "1e52e1d44cd821430cf0b97f1f715604e2f5ecd9b9d14a73f688bb34d528792d",
-    "sources/rc31a.md": "15a649d78ff71079fb5cfb2d9cf17fc35ee6711b94fd829fd9ed1e63007306c9",
+    "sources/rc31a.md": "263e841914dab1cc0984ff09e69a5aacdcb0715a71dc5ec06c66a164d4e9bdb1",
     "sources/session-2026-10-24.md": "9b5cd87c001bd7987a81f1a1daf2fea2a0c758e32d4717e79d951adeb2fc8957",
     "sources/symphonic.md": "80b53268cf4e14671b018c11661e0905624fbe9574d5e47c7be16b136f1dd6f2"
   },

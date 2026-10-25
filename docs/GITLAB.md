@@ -8,15 +8,15 @@ Status: configuration prepared and locally checked; not rehearsed on your on-pre
 - .gitlab/merge_request_templates/Default.md: problem, outcomes, exact-revision evidence and review.
 - .gitlab/issue_templates/Engineering.md: optional work intake; it does not make GitLab the required queue.
 
-The existing GitHub workflow remains available while this repository is developed on GitHub. CI uses the same Ruff, Make, test, size and knowledge commands; documentation is checked against committed revisions rather than a developer's index. The root image is a specific Python 3.11 patch/distribution tag, not a digest-pinned or rehearsed production toolchain.
+The existing GitHub workflow remains available while this repository is developed on GitHub. CI uses the same Ruff, Make, test, size and knowledge commands; documentation is checked against committed revisions rather than a developer's index. The Python image is pinned by a verified manifest digest. The runner and bootstrap have not been rehearsed on the target instance; apt prerequisites remain mutable.
 
 ## Activate on the target instance
 
 1. Import or mirror the intended repository into your GitLab project; do not change the existing GitHub origin merely to test this scaffold.
-2. Provide a container-capable runner that can pull python:3.11.14-bookworm and obtain pinned Ruff 0.16.6. The job checks Python, Git and Make availability before running. Use approved internal image/package mirrors and corporate CA trust where required.
+2. Provide a container-capable runner that can pull python:3.11.14-bookworm and obtain pinned uv 0.11.33 and the locked development dependencies. The job checks Python, Git and Make availability before running. Use approved internal image/package mirrors and corporate CA trust where required.
 3. Validate the YAML with the installed instance's CI Lint, then run a detached MR pipeline and default-branch pipeline. Confirm complete history is fetched and documentation range selection works, including an initial all-zero before SHA.
 4. Configure branch protection and required successful pipelines. Prevent routine agents from merging or bypassing protected settings. Review edition/version-specific approval capabilities before claiming enforcement.
-5. Pin the reviewed image by verified digest and record the runner/toolchain evidence before production acceptance. No digest or internal hostname is invented here.
+5. Revalidate the pinned image digest and record the runner/toolchain evidence before production acceptance. No internal registry or hostname is invented here.
 
 No AWS credentials, deployment roles, external includes, scheduled deployment or merge automation are supplied. Dependencies are installed into an ephemeral CI job, not the application runtime. An isolated untrusted-change runner must not carry production secrets.
 
