@@ -84,3 +84,6 @@ B01 closes the implementation gap with actual scoped policy documents and bounda
 
 
 Live CloudFormation permission validation differs from IAM syntax validation: resolving an AWS::SSM::Parameter::Value template parameter uses the CloudFormation execution role and may call GetParameters. Check this bootstrap read independently of provisioning-handler schemas and application-prefix SSM permissions; preserve the exact parameter scope. A failed change-set preparation may leave REVIEW_IN_PROGRESS, so inspect before retrying the first-creation-only workflow.
+
+
+Do not equate an allowed IAM simulation with a real service authorisation: manually supplying a context key assumes the value that may be missing or different in the failing request. State this uncertainty. Any condition removal is a security tradeoff requiring narrowly scoped resources, preserved trust/boundary controls, explicit review and live verification rather than a claimed root-cause fix.

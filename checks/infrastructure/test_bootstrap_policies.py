@@ -65,8 +65,9 @@ def test_iam_mutations_cannot_reach_bootstrap_human_or_boundary_policy():
     assert not matching(statements(), "iam:CreatePolicyVersion")
 
 
-def test_passrole_is_bounded_and_excludes_cloudformation():
+def test_service_passrole_is_bounded_and_excludes_cloudformation():
     grants = matching(statements(), "iam:PassRole")
+    grants = [item for item in grants if item["Sid"] == "PassApplicationRoles"]
     assert len(grants) == 1
     assert grants[0]["Resource"] == [
         f"arn:aws:iam::{ACCOUNT}:role{role_path(BOUNDARY)}amb-sandbox-*"
@@ -75,7 +76,6 @@ def test_passrole_is_bounded_and_excludes_cloudformation():
     assert set(services) == {
         "lambda.amazonaws.com",
         "apigateway.amazonaws.com",
-        "cognito-identity.amazonaws.com",
     }
 
 
@@ -174,3 +174,23 @@ def test_cloudformation_can_resolve_only_the_bootstrap_version_parameter():
     bootstrap = next(item for item in statements() if item["Sid"] == "ReadBootstrapVersion")
     assert set(bootstrap["Action"]) == {"ssm:GetParameter", "ssm:GetParameters"}
     assert not matching(application_boundary(ACCOUNT, BOUNDARY)["Statement"], "ssm:GetParameters")
+
+
+def test_cognito_passrole_exception_cannot_reach_other_application_or_bootstrap_roles():
+    grants = matching(statements(), "iam:PassRole")
+    cognito = next(item for item in grants if item["Sid"] == "PassCognitoAuthenticatedRole")
+    prefix = f"arn:aws:iam::{ACCOUNT}:role{role_path(BOUNDARY)}"
+    assert "Condition" not in cognito
+    assert cognito["Action"] == ["iam:PassRole"]
+    assert fnmatch.fnmatchcase(
+        prefix + "amb-sandbox-ambsandboxAuthenticatedRole3108E559-JsWrxlXkq8zd",
+        cognito["Resource"],
+    )
+    for role in (
+        prefix + "amb-sandbox-job-worker",
+        prefix + "amb-sandbox-MultiAgent-AuthenticatedRole",
+        f"arn:aws:iam::{ACCOUNT}:role/amb-sandbox-ambsandboxAuthenticatedRole-other",
+        f"arn:aws:iam::{ACCOUNT}:role/cdk-hnb659fds-cfn-exec-role-{ACCOUNT}-us-east-1",
+        prefix.replace(ACCOUNT, "222222222222") + "amb-sandbox-ambsandboxAuthenticatedRole-other",
+    ):
+        assert not fnmatch.fnmatchcase(role, cognito["Resource"])
