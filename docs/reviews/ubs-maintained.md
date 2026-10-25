@@ -1,6 +1,6 @@
 # Maintained Python UBS disposition
 
-The initial review below is historical. The final 68-file review and current dispositions appear in the final section; old findings and open items are retained to explain the changes.
+Earlier sections are historical snapshots. The current 71-file reconciliation and finding dispositions appear in the final section; retain earlier evidence to explain changes without presenting old counts as current.
 
 ## Initial 67-file snapshot (historical)
 
@@ -120,3 +120,74 @@ Independent fresh reproduction at e2a8e932/tree d888f39d reproduced70 files,12 c
 All11 timing findings still concern public licence integrity, configured bucket/enum/state or authenticated ownership IDs; the moved API ownership comparison is now at145. The remaining critical is SimpleEval’s constrained eval method; safe_power now bounds the formerly exposed builtin power. Three strict-integer warnings intentionally reject bool as count evidence. Twelve overlapping JSON warnings have an explicit error boundary or fail the CLI nonzero; two deprecated-import warnings match importlib inside probe snippets. Added coverage and source-asset gates were inspected. No critical or warning group remains untriaged;271 informational findings remain retained, not silently declared resolved. A general process resource sandbox, live service behaviour and a security certification are not established.
 
 Actual repairs and code/source bindings are in [the maintained review](maintained-refactor.md) and [receipt](../evidence/maintained-refactor.json). The remote Quality job reproduced the same70 / 12 / 17 / 271 totals. No scanner was weakened, renamed away or suppressed to produce these results.
+
+
+## Publication candidate: historical 71-file reconciliation (UBS01)
+
+Reviewed 25 October 2026 against merged main `70a21a1`, independently of the earlier refactor writer. The source scan and inventory were retained locally for detector replay; the scope delta and exact detector-site review are recorded below. Current CI artefacts and subsequent source-bound reviews own continued acceptance. The pinned scanner remains `0af10c926d6fbb14a1f589326d75c03f610207f0` with ast-grep 0.40.1; no rule, exit policy or suppression changed.
+
+The completed current scan reports **71 files, 12 critical-labelled, 17 warnings and 277 informational findings**, with findings exit code 1. All **70** source hashes in the frozen phase R scanner inventory match the current files byte for byte. None was removed. The sole addition is `scripts/build_docs_site.py` at SHA-256 `e532aebd315319cf2f2faac3a5b21613f4b25ae4e87c10a89ccb9f04c52a9bb9`.
+
+This review did not infer equivalence from equal totals. It compared every finding group's severity, title, count and description with the independently reproduced 70-file raw report (SHA-256 `432ec475256cff4dac8ef79cc6e13cf3e6785166efdd81a673f4ded8956f06da`). Exactly one group changed: informational “Division operations found - check divisors” increased from 7 to 13. Temporary scan paths and sampled ordering vary, so those were not mistaken for new findings. The pinned sensitive-comparison detector was extracted and replayed against the complete hash-verified current snapshot: all eleven sites were recovered, including API ownership at line 145. The pinned JSON AST rule was also replayed: all nine sites were recovered, including coverage receipt parsing at `scripts/check_coverage.py:43`. Both detectors were also replayed on a reconstructed hash-verified 70-file baseline: the complete normalized path/line/code lists are identical to the 71-file run (eleven comparisons and nine JSON AST sites). Existing critical/warning dispositions above therefore remain tied to unchanged source and actual detector sites, rather than a count-only assertion.
+
+### Added publication script
+
+The six additional division observations are the pinned AST detector matching overloaded pathlib `/` operations at lines **32, 34, 53, 71, 114 and 128**. Each combines a Path with a name/path; none performs numeric division or has a numeric zero-denominator failure. Reviewed the actual owning code: it stages an explicitly selected document set, rewrites repository-relative links, recreates the generated publication directory, checks required generated assets and reports broken local links. This review found no new critical/warning defect in that added source; that is not a proof of every possible filesystem or publication threat.
+
+A separate one-file scan used the same pinned scanner with optional analyzers disabled and reproduced **0 critical, 0 warnings and 7 info**. Six are those pathlib sites. The extra one-file observation is the scanner's project-wide definition-versus-return count heuristic; intended `None` methods/staging/check routines need no explicit return. It does not add one to the full-project delta because that heuristic is computed over the whole input, not per-file additive totals. Its raw result remains in the original UBS01 worktree/history; no additional active receipt file is required.
+
+**Disposition:** the expanded-scope audit finding is closed for those input hashes. All twelve critical-labelled and seventeen warning observations remain explicitly retained under the existing dispositions; none was suppressed or relabelled in the scanner. The 277 informational observations are retained, not certified harmless as a class. This closes the scanner reconciliation only; it does not sign off repository documentation freshness, visual acceptance, live service behaviour or general security. A later Python change needs fresh scanning and reassessment.
+
+
+## Concrete calculator and receipt remediation
+
+CAL01 source-focused tests reproduce the earlier failures before their fixes: nonfinite real/complex results, oversized integers, expression complexity, output amplification and oversized diagnostics. The final source-focused suite has60 passing tests and100% calculator statement/branch coverage; these are provisional until the integrated installed package is tested. ADR0017 and DESIGN own the application budgets, QUALITY owns verification. CLI01 adds contextual receipt validation with seven real CLI/filesystem regressions. No eval method, legitimate identifier comparison or scanner rule was renamed or suppressed. Fresh integrated scan/disposition follows changed source bytes.
+
+
+## Current owner remediation: 71 files, 16 warnings (UBS02)
+
+Reviewed fixed source candidate `410096cce1a727cc2d2bbadfe88897a35d76f095` on 25 October 2026. The fresh pinned scan completed with **71 files, 12 critical-labelled findings, 16 warnings and 278 informational observations**, findings exit code 1. The scanner revision remains `0af10c926d6fbb14a1f589326d75c03f610207f0`, Python module SHA-256 `71f8293da322c5718a317f9c441fac94906d0714d823c7be3e414ef8754c3d7b`, ast-grep 0.40.1 and optional analysers disabled. No rule, exit policy or suppression changed.
+
+Against UBS01, 68 scanned source files are byte-identical; exactly three changed, with no additions or removals:
+
+| Changed owner | Current SHA-256 |
+| --- | --- |
+| `scripts/check_ambient_import.py` | `c1f685b4fb6854dca013039263392559f5836852c8d1b21dc57be00f679f0b6e` |
+| `src/ambient_cell/agent/tools/calculator.py` | `aeaf5a6bf47be0026fbb1df11acfb5cf170d8579e51c3c9b957e149232567c85` |
+| `scripts/build_docs_site.py` | `20bc81e2491b8ed2125ad09cd0e2b72dbe4373d2d426b4f460b5f76b9a5b3645` |
+
+Each current source byte was checked against the complete scan inventory. Every finding group's severity/title/count/description was compared with UBS01, rather than inferring equivalence from totals. Two groups changed: textual **JSON-without-handling fell from three to two**, and informational **string concatenation increased from 21 to 22**. Other groups are unchanged; sampled ordering and temporary paths are not new findings.
+
+### Repairs and retained labels
+
+- **Calculator method call, line 141:** still the explicit `EvalWithCompoundTypes.eval` method, not Python builtin execution. Input length 4096, AST nodes 512 and depth 64 are checked before evaluator construction, and the validated tree is reused. Existing safe-power and sequence/comprehension policies remain. Numeric results reject nonfinite float or complex components and integers above 4096 bits. Compound formatting checks repeated rendered values and aggregate characters, and final success/error text is capped at 4096 characters. Diagnostics are printable, bounded and do not echo invalid source. These repair the demonstrated finite-result, formatting, complexity and diagnostic failures; the critical heuristic label is retained. The added informational concatenation is line 90's bounded truncation plus literal ellipsis, not untrusted code execution or an accidental numeric/string mix. ADR0017 and DESIGN own the selected limits.
+- **Import receipt, line44:** explicit `JSONDecodeError` yields filename/line/column context. File/encoding errors, non-object JSON, invalid full SHAs and unavailable commit objects also fail contextually before source inventory. Missing receipts are permitted only during explicit generation. Licence verification precedes success output and receipt writing. The textual warning disappeared because handling was repaired; the AST heuristic still flags this visibly handled call.
+- **Publication staging:** the changed source explicitly includes canonical RUNBOOK and maps the existing logo source into its generated asset path. There is no second editorial source. Replaying the pinned division AST pattern finds the same six pathlib operations, now at 33, 35, 55, 73, 116 and 130; none has a numeric denominator.
+
+The exact pinned sensitive-comparison detector was replayed on a complete hash-verified current snapshot. All **eleven file/code sites** equal UBS01; only the public licence-integrity comparison moved from line 60 to 84. No secret comparison or renaming was introduced. The exact pinned JSON AST rule was replayed over the same snapshot: **nine sites** remain. Import receipt parsing changed from `check_ambient_import.py:39` to `:44`, now caught; the other eight path/line/code sites match their prior reviewed boundaries. Current warning accounting is **three intentional strict-int checks, two scanner-CLI textual JSON checks with nonzero failure, nine guarded/contextually failing JSON AST observations and two importlib deprecation-regex false positives = sixteen**. All twelve critical-labelled and sixteen warning observations are dispositioned; no labels were suppressed.
+
+### Independent evidence and limits
+
+A fresh independent run first verified the parent's non-editable installed calculator bytes equal the scanned source hash above, then passed **60 calculator tests**. A separate run passed **seven CLI/filesystem tests**, including actual 134-file historical import and retained-licence verification. Tests exercise complex/real finiteness, errors and successful output budgets, rejection before evaluator construction and ordinary/compound arithmetic. They use small or synthetic boundary cases, not dangerous allocation attempts. Parent full runtime/coverage, packaging and site checks are separate integration evidence.
+
+Exact local evidence SHA-256 bindings:
+
+| Evidence | SHA-256 |
+| --- | --- |
+| `dist/quality/ubs.json` | `5e1f47636469496f47b4fa651a961ab1f5e964a2746d50091b1e98f7921cf3b2` |
+| `dist/quality/source.json` | `c61ae04bbc579136f1fbd619f506109a709efa3c2a34f6582546c20aeb5c8a3f` |
+| Independent calculator log | `4ec47ac4ace25090235b15d09739fbbf184204c0c09ecb2075d36b83a2bf5441` |
+| Independent import-diagnostic log | `7cf73830ce33168be57cf72ca933ae85cfef43346bcb33f72a3d416d87724f08` |
+
+Raw scanner/inventory evidence remains under the coordinator's `dist/quality/`; independent logs remain `/tmp/ubs02-final-calculator-tests.log` and `/tmp/ubs02-final-import-tests.log`. They are local evidence, not invented durable CI artefacts. Final Quality CI must retain its own scanner artefacts under the existing workflow before remote acceptance. No new repository receipt/report file was created for this review.
+
+**Disposition:** the concrete owning fixes and the current scan are reviewed for the exact source hashes above. This closes UBS02 at source-review/boundary-test level, subject to final integrated CI and human acceptance. It is not a zero-vulnerability assertion. Parsing/evaluation remains in-process; result checks cannot retrospectively bound evaluator allocations, and no universal CPU/memory sandbox is established. All 278 informational observations and Python-scope exclusions remain explicit. Live AWS, Kiro and target GitLab remain unverified. Later Python changes require renewed scanning and disposition binding.
+
+
+## Owner-selected example replacement
+
+The owner subsequently retired the calculator instead of adding process isolation. Source15973ec replaces it with a bounded, standard-library text metadata tool and removes SimpleEval, the calculator module/tests and its unmerged standalone policy ADR. The installed cold-import probe was migrated as an affected caller. Earlier calculator hardening results remain historical.
+
+The fresh full scan contains71 Python files:11 critical-labelled public-identifier/integrity comparisons,16 warnings and277 informational observations. The evaluator critical site is absent because the executable tool was actually removed, not renamed or suppressed. The remaining critical and warning owners retain the previously reviewed failure boundaries; the cold-import probe's importlib regex false positive remains the same import statement. Current tool/factory/exports contain no expression evaluator or new secret comparison. Existing strict-count and handled-JSON dispositions remain applicable.
+
+Current raw scan/inventory SHA-256: `972725457a034df1ad38556c02c827041914aec52556ca48470f837ad0284c51` / `7cee11269b37de60b701dba5ed43a6d7f5932ae4619ccc52e83af362d5402efb`. Candidate CI must retain its own raw artefacts; these local bindings do not invent remote acceptance. Independent replacement review passed17 focused inspection/configuration tests. Fresh installed suites passed194 platform,13 infrastructure and46 agent tests; the migrated SDK-denied cold-import probe passed separately after exposing its stale calculator import. No general security or visual certification is asserted.

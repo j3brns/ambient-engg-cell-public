@@ -30,7 +30,7 @@ Draft curated corpus. No human verification is asserted. Raw conversations and a
 
 ## Context
 
-- [Working context at initial wiki ingestion](context/current.md) — A dated handover, not a claim of completed runtime implementation.
+- [Current working context](context/current.md) — A dated handover with candidate-specific acceptance boundaries.
 
 ## Sources
 
@@ -55,6 +55,8 @@ Draft curated corpus. No human verification is asserted. Raw conversations and a
 - [Coding-agent hosting](blueprints/aws-coding-hosting.md) — execution, persistence, terminal and concurrency.
 - [Agent-assisted SDLC](blueprints/aws-assisted-sdlc.md) — issue-driven delivery and adapter boundaries.
 
-## Next curation
+## Lambda reference material
 
-- [Queued source inputs](context/current.md#next-curation-queue) — KQ01: AWS Lambda MicroVM self-hosted sandboxes; not yet ingested.
+- [Lambda execution options](blueprints/aws-lambda-execution-options.md) — Primary-source claim checks and comparison with the cell’s hosting, execution and orchestration contracts.
+
+These are draft design inputs; no runtime selection or live verification is implied.

@@ -38,3 +38,7 @@
 - 25 October 2026: queued KQ01 for the next knowledge curation: [AWS Lambda MicroVM self-hosted sandboxes](https://aws.amazon.com/blogs/compute/running-self-hosted-ai-agent-sandboxes-with-aws-lambda-microvms/). URL/title checked only; synthesis and architectural adjudication remain pending.
 
 - 25 October 2026: selected portable Zensical publication with canonical source selection and separate application/contributor navigation (ADR0016). Reused the maintainer’s Symphonic cinematic media for the requested carousel; these illustrate the design, not deployed capability. Refreshed RC3.1a editorial snapshot with harness rationale and six qualified Kiro modes. Graphify remains a queued bounded evaluation; Lambda MicroVM curation KQ01 remains pending.
+
+- 25 October 2026: reconciled present-tense handover, ingestion plan and working context with merged PRs #6/#7. Historical receipts remain revision-bound; strict-audit sign-off is still withheld pending current closure evidence. Kiro/live AWS/target GitLab remain unverified, and KQ01 remains queued without new ingestion.
+
+- 2026-10-25: OKF01 ingested supplied Lambda evolution commentary and KQ01 sandbox article as draft source records plus a primary-source comparison; retained private input identity, qualified lifecycle/isolation/timeout claims, made no runtime or architecture adoption claim.

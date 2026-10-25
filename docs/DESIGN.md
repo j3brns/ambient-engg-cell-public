@@ -313,3 +313,7 @@ Use native Git for clone, fetch, branch, commit and push. The pre-PoC GitHub del
 ## Baseline reproduction and extraction
 
 [ADR 0011](adr/0011-reproduce-before-extracting.md) selects pinned baseline reproduction, Floci integration contracts and incremental extraction before Kiro as a separate feature. [The execution plan](AMBIENT_INGESTION_PLAN.md) owns engineering packages and go/no-go gates; these do not implement the application scheduler.
+
+## Maintained example tool
+
+The example `inspect_text` accepts supplied text up to65536 Unicode characters and returns bounded JSON metadata: character/UTF-8 byte/whitespace-word/line counts and SHA-256. Empty input has zero lines and a trailing newline adds no line. Invalid types, invalid Unicode and excessive input return explicit errors. It performs no expression evaluation, file access or network activity. A digest identifies exact bytes; it is not authenticity or authorisation evidence. The calculator and its SimpleEval dependency are retired by owner instruction; callers must select `text_inspection`, with no legacy alias.

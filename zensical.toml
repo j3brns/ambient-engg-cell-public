@@ -17,6 +17,7 @@ nav = [
     { "Architecture" = "docs/DESIGN.md" },
     { "Interactive blueprint" = "blueprint.md" },
     { "GitLab integration" = "docs/GITLAB.md" },
+    { "Operations runbook" = "docs/RUNBOOK.md" },
   ] },
   { "Decisions" = "docs/adr/README.md" },
   { "Contribute" = [

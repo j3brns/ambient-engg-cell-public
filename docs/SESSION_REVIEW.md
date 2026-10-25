@@ -45,3 +45,17 @@ Adapted from OpenAI's [Iterating Development Workflows with Codex](https://devel
 ## Blueprint opening wrap · 25 October 2026
 
 The user clarified that the dense opening should wrap with its SVG, rather than be shortened. Retained all prose and diagrams; the opening alone uses a floated diagram at desktop widths and stacks below 1100px. The layout review owns verification and limitations. No architecture or capability decision changed.
+
+## Strict rule audit · 25 October 2026
+
+Reviewed merged main70a21a1 in an isolated worktree. Fresh automated quality and installed runtime checks pass; full compliance sign-off is withheld for stale present-tense records, missing visual acceptance and current scanner disposition reconciliation. Findings and evidence boundaries are owned by reviews/rule-compliance-audit.md, with hashes in evidence/rule-compliance-audit.json. Provenance and licence material are purposeful retained files; no duplicate upstream runtime was found. Historical receipts must remain revision-bound rather than rewritten as current acceptance.
+
+## Audit remediation · 25 October 2026
+
+Assigned SR01, UBS01 and VIS01 to isolated agent worktrees with root integration ownership and a separate read-only reviewer. SR01 reconciles merged PR6/7 current status without rewriting historical evidence. UBS01 compares actual detector sites and complete source inventories; equal counts alone were rejected as insufficient evidence. VIS01 addresses the small labels exposed by desktop browser inspection rather than claiming static lint establishes visual acceptance. Final acceptance is recorded in the implementation ledger and existing maintained-refactor/UBS reviews; runtime, live-service and security-certification boundaries remain unchanged.
+
+## Consolidation and directory retirement
+
+The owner rejected proliferating review/receipt files. Pending assignment notes and calculator outcomes are consolidated into existing plan, quality and UBS records. The imported README’s useful operational material has one RUNBOOK owner; new Lambda source identity, checks and synthesis share one OKF page. DIR01 checked all tracked top-level directories: maintained runtime, deployment assets, infrastructure, frontend, test layers, documentation/presentation and knowledge have distinct current owners. The duplicate authored site logo is retired in favour of generating the site asset from docs/img/logo.svg. No other agent worktree or ignored build output is deleted.
+
+Owner correction: retire the calculator example rather than extend its evaluator isolation. Replaced it with deterministic bounded text metadata, removed dead code/dependency/tests and migrated current callers. No additional ADR or review file is created; existing ownership/design/quality records carry the change.

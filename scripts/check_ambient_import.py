@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -29,15 +30,42 @@ def inventory(ref: str) -> dict[str, dict[str, str]]:
     return result
 
 
+def receipt_commit(path: Path, *, generating: bool) -> str:
+    """Read an immutable baseline, permitting HEAD only for explicit first generation."""
+    try:
+        content = path.read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        if generating:
+            return "HEAD"
+        raise ValueError(f"{path}: receipt is missing; use --write only to generate it") from exc
+    except (OSError, UnicodeError) as exc:
+        raise ValueError(f"{path}: cannot read receipt: {exc}") from exc
+    try:
+        receipt = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"{path}: invalid JSON at line {exc.lineno}, column {exc.colno}") from exc
+    if not isinstance(receipt, dict):
+        raise ValueError(f"{path}: receipt must be a JSON object")
+    revision = receipt.get("import_commit")
+    if not isinstance(revision, str) or re.fullmatch(r"[0-9a-fA-F]{40}", revision) is None:
+        raise ValueError(f"{path}: import_commit must be a full 40-character commit SHA")
+    return revision
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", type=Path)
     args = parser.parse_args()
-    source = inventory(PIN)
     receipt_path = Path("docs/evidence/ambient-import.json")
-    baseline = (
-        json.loads(receipt_path.read_text())["import_commit"] if receipt_path.exists() else "HEAD"
-    )
+    try:
+        baseline = receipt_commit(receipt_path, generating=args.write is not None)
+    except ValueError as exc:
+        parser.error(str(exc))
+    try:
+        git("rev-parse", "--verify", f"{baseline}^{{commit}}")
+    except subprocess.CalledProcessError:
+        parser.error(f"{receipt_path}: import_commit {baseline!r} is not an available commit")
+    source = inventory(PIN)
     imported = inventory(f"{baseline}:{PREFIX}")
     if not source or source != imported:
         raise ValueError("Imported source differs from pinned upstream tree")
@@ -52,13 +80,13 @@ def main() -> None:
         "licence_sha256": hashlib.sha256(git("show", f"{baseline}:{PREFIX}/LICENSE")).hexdigest(),
         "claim": "Exact source blobs/modes and reachable source history; no runtime verification",
     }
+    notice = Path("LICENSES/ambient-MIT-0.txt").read_bytes()
+    if hashlib.sha256(notice).hexdigest() != manifest["licence_sha256"]:
+        raise ValueError("Maintained upstream licence notice differs from original")
     if args.write:
         args.write.parent.mkdir(parents=True, exist_ok=True)
         args.write.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     print(f"Verified {len(source)} original upstream files, modes and history at {PIN}")
-    notice = Path("LICENSES/ambient-MIT-0.txt").read_bytes()
-    if hashlib.sha256(notice).hexdigest() != manifest["licence_sha256"]:
-        raise ValueError("Maintained upstream licence notice differs from original")
     print("Original import remains immutable; maintained runtime layout is recorded in UPSTREAM.md")
 
 

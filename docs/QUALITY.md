@@ -32,3 +32,11 @@ No live AWS calls or Kiro execution are authorised in this phase. The SDK import
 ## Published documentation checks
 
 `make docs-site` validates the generated publication inventory and essential page/assets after a locked clean Zensical build. Publication uses an explicit canonical-document selection, excluding handovers and raw sessions. Browser review separately checks readable layout, local navigation, the cinematic carousel, pause, reduced-motion static rendering and media failure fallback. Static output checks cannot prove visual quality, accessibility completeness or a provider deployment; retain those limitations with the candidate evidence.
+
+## UBS-driven input and diagnostic remediation
+
+The import verifier rejects missing, malformed or incorrectly shaped receipts, invalid full commit identifiers and unavailable commits with contextual nonzero diagnostics before import inventory. A missing receipt may be bootstrapped only through explicit `--write`; licence verification precedes success output and receipt creation. Real CLI/temporary-filesystem regressions exercise these failure paths and the original historical import check remains required.
+
+The example text-inspection tool must cover exact/over-limit input, empty text, Unicode byte counts, newline semantics, invalid types/Unicode, configured Tool invocation and both cold-import orders. The SDK-denied installed-entrypoint probe imports the replacement module rather than the retired example. Code-shaped input remains text and must cause no filesystem effects. Check the installed package and rescan after tool replacement; old calculator test counts and dispositions do not accept the replacement. The calculator-specific suite and SimpleEval dependency are removed rather than preserved as unused scaffolding.
+
+The operations runbook is published from its canonical docs/RUNBOOK.md owner. Site staging derives the logo from docs/img/logo.svg; no second authored logo copy is maintained. Site inventory and local-link checks must pass after either mapping changes.

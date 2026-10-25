@@ -19,6 +19,7 @@ PAGES = (
     "docs/DESIGN.md",
     "docs/GITLAB.md",
     "docs/DEVELOPMENT.md",
+    "docs/RUNBOOK.md",
     "docs/CODING_STANDARDS.md",
     "docs/QUALITY.md",
     "docs/WORK_PACKAGES.md",
@@ -36,6 +37,7 @@ def publication_files() -> dict[Path, Path]:
                 if source.name == "log.md" or "context" in source.parts:
                     continue
                 files[source] = source.relative_to(ROOT)
+    files[ROOT / "docs/img/logo.svg"] = Path("assets/images/logo.svg")
     for source in (ROOT / "documentation").rglob("*"):
         if source.is_file() and "overrides" not in source.parts:
             files[source] = source.relative_to(ROOT / "documentation")

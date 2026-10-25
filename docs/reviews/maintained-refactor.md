@@ -22,3 +22,17 @@ The three supplied inputs are reconciled in [the source matrix](maintained-sourc
 Passing source-candidate CI: [Quality40154223627](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/40154223627), [PR runtime/image40154223597](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/40154223597), [push runtime/image40154184728](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/40154184728). These record the tested source candidate. Documentation close-out does not retroactively rewrite that identity; the current head of [PR #6](https://github.com/j3brns/ambient-engg-cell-public/pull/6) must pass its own checks before acceptance.
 
 No live AWS, Kiro, target GitLab, model-quality or exactly-once effects claim is made. Notification configuration can still fail after its signal row is saved; queue acceptance can remain uncertain. The large frontend bundle warning and minor Respond-label wrapping are baseline presentation limits. Human review/merge remains separate from agent evidence.
+
+
+## Current maintenance integration — 25 October 2026
+
+Fixed code source410096c has fresh integrated local evidence:68 tooling tests;194 platform,13 infrastructure,95 agent and14 Floci contracts; installed calculator100% statement/branch coverage and core domain/worker91.67% branch coverage. Locked packaging, all45 installed runtime modules, SDK-denied cold imports, and canonical documentation-site generation/inventory/link checks pass. Floci used the candidate’s `.venv-runtime` with explicit loopback endpoint4591 and scripted AgentCore. Independent review reproduced60 calculator and7 import-diagnostic regressions and found no remaining concrete code blocker in the reviewed changes.
+
+The calculator now bounds syntax/input, finite real/complex and integer results, compound response size and all diagnostic text. Receipt verification validates input before inventory and delays success/write until licence verification. The same source scan and independently replayed detector sites are dispositioned in [the UBS review](ubs-maintained.md); scanner labels are retained. Current-source and old refactor evidence remain distinct.
+
+Plans share one progress ledger; operational instructions have one RUNBOOK owner, new Lambda material one OKF synthesis, and site staging derives its logo from the canonical asset. Extra pending review/receipt files were consolidated, not replaced with another reporting layer. Final remote CI must accept the published candidate. The changed blueprint expansion still needs regular HTTP browser review; no full visual/security/live-service sign-off is asserted. No live AWS/Kiro/GitLab checks ran.
+
+
+### Example replacement supersedes calculator maintenance
+
+The owner chose a standard-library text-inspection example. Calculator code, policy tests, dependency and its unmerged standalone ADR are removed; factory, example configuration and cold-import callers are migrated. Fresh checks cover68 tooling,194 platform,13 infrastructure,46 agent and14 Floci tests; site generation and packaging pass. The cold-import stage initially found a stale calculator reference; that owner was corrected and the installed SDK-denied probe passed. Independent replacement review passed17 focused cases with no concrete blocker. Full visual acceptance remains open and source-specific CI must accept the new candidate.

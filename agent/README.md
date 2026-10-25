@@ -64,7 +64,9 @@ an authorized deploy. Local wheel/source artifact tests and shell syntax checks
 establish packaging behavior, not AgentCore deployment compatibility or model
 filter effectiveness.
 
-The calculator uses SimpleEval's AST interpreter. Both `**` and the two-argument
-`pow` function use its bounded `safe_power` policy; sequence repetition/addition
-and comprehension limits remain the library's policies. Mathematical evaluation
-is not Python `eval`/`exec`, and unknown/import/file-operation expressions fail.
+The example `inspect_text` tool reports counts and SHA-256 for at most65536
+supplied characters. It uses only the standard library and performs no expression
+execution, filesystem access or network calls. Empty input has zero lines; a
+trailing newline does not add a line. The digest identifies UTF-8 bytes, not
+source authenticity, trust or approval. Existing configurations must replace the
+retired calculator type with `text_inspection`; no compatibility alias is kept.
