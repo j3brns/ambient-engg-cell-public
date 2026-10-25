@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional
 from aws_lambda_powertools import Logger
 from botocore.exceptions import ClientError
 
+from .checkpoint_store import commit_conversation
 from .clients import conversation_table
 
 logger = Logger(service="job-execution", level="INFO", child=True)
@@ -36,12 +37,11 @@ def load_conversation_context(session_id: str, agent_id: str) -> str:
             lines.append(f"{prefix}: {message.get('content', '')}")
         return "\n".join(lines)
     except Exception as exc:  # pylint: disable=broad-except
-        logger.error(
+        logger.exception(
             "Conversation context loading failed",
             extra={"error": str(exc)},
-            exc_info=True,
         )
-        return ""
+        raise
 
 
 def _ensure_conversation_exists(
@@ -80,6 +80,8 @@ def _append_messages_atomic(
     agent_id: str,
     new_messages: List[Dict[str, Any]],
     user_id: Optional[str] = None,
+    turn_id: Optional[str] = None,
+    job_id: Optional[str] = None,
 ) -> None:
     """Atomically append one or more messages to the session's log."""
     if not new_messages:
@@ -87,7 +89,7 @@ def _append_messages_atomic(
     _ensure_conversation_exists(session_id, agent_id, user_id)
     now = datetime.utcnow().isoformat()
     ttl = int((datetime.utcnow() + timedelta(days=30)).timestamp())
-    conversation_table.update_item(
+    request = dict(
         Key={"sessionId": session_id},
         UpdateExpression=(
             "SET messages = list_append(if_not_exists(messages, :empty), :turn), "
@@ -102,6 +104,10 @@ def _append_messages_atomic(
             ":ttl": ttl,
         },
     )
+    if turn_id:
+        commit_conversation(turn_id, request, job_id=job_id)
+    else:
+        conversation_table.update_item(**request)
 
 
 def _last_human_message_content(session_id: str) -> Optional[str]:
@@ -118,6 +124,7 @@ def _last_human_message_content(session_id: str) -> Optional[str]:
             "Last human message read failed",
             extra={"sessionId": session_id, "error": str(exc)},
         )
+        raise
     return None
 
 
@@ -143,11 +150,11 @@ def append_human_turn(
             user_id=user_id,
         )
     except Exception as exc:  # pylint: disable=broad-except
-        logger.error(
+        logger.exception(
             "Human turn pre-persist failed",
             extra={"sessionId": session_id, "error": str(exc)},
-            exc_info=True,
         )
+        raise
 
 
 def save_conversation_turn(
@@ -156,24 +163,26 @@ def save_conversation_turn(
     human_input: str,
     agent_response: str,
     user_id: Optional[str] = None,
+    turn_id: Optional[str] = None,
+    job_id: Optional[str] = None,
 ) -> None:
-    """Persist a full human + AI turn."""
+    """Persist a full human + AI turn.
+
+    A queue turn id commits the append and checkpoint progress atomically.
+    Checkpoint recovery skips an append already committed on an earlier attempt.
+    """
     try:
         now = datetime.utcnow().isoformat()
         new_messages: List[Dict[str, Any]] = []
         if _last_human_message_content(session_id) != human_input:
-            new_messages.append(
-                {"type": "human", "content": human_input, "timestamp": now}
-            )
-        new_messages.append(
-            {"type": "ai", "content": agent_response, "timestamp": now}
-        )
+            new_messages.append({"type": "human", "content": human_input, "timestamp": now})
+        new_messages.append({"type": "ai", "content": agent_response, "timestamp": now})
         _append_messages_atomic(
-            session_id, agent_id, new_messages, user_id=user_id
+            session_id, agent_id, new_messages, user_id=user_id, turn_id=turn_id, job_id=job_id
         )
     except Exception as exc:  # pylint: disable=broad-except
-        logger.error(
+        logger.exception(
             "Conversation save failed",
             extra={"error": str(exc)},
-            exc_info=True,
         )
+        raise

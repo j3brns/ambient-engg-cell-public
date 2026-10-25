@@ -13,14 +13,18 @@ These records explain the selected methods, alternatives and consequences. Accep
 | [0004](0004-exact-revision-acceptance.md) | Protected GitLab checks govern change acceptance | Accepted design; adapter pending |
 | [0005](0005-access-phases.md) | AWS credential helper for PoC; corporate IdP for MVP | Accepted phased requirement; federation configuration pending |
 | [0006](0006-pre-v1-quality.md) | Purpose-led rules and documentation enforced with code | Accepted; initial guard implemented |
-| [0007](0007-baseline-ambient.md) | Retain the baseline ambient application | Accepted scope; import and verification pending |
+| [0007](0007-baseline-ambient.md) | Retain the baseline ambient application | Imported; derived reproduction under review |
 
 | [0008](0008-curated-okf.md) | Curated OKF knowledge with a derived graph | Accepted approach; human content review pending |
 
-| [0009](0009-coding-quality.md) | Complexity, module size and one quality path | Implemented scaffold gate; upstream import pending |
+| [0009](0009-coding-quality.md) | Complexity, module size and one quality path | Implemented scaffold and derived-source gates |
 
 | [0010](0010-git-provider-cli.md) | gh bootstrap, glab GitLab PoC, native Git transport | Accepted direction; adapters pending |
 
-| [0011](0011-reproduce-before-extracting.md) | Pinned reproduction, Floci contracts, incremental extraction before Kiro | Accepted direction; execution pending |
+| [0011](0011-reproduce-before-extracting.md) | Pinned reproduction, Floci contracts, incremental extraction before Kiro | Executing; mocked acceptance pending |
 
-| [0012](0012-authenticated-import-runner.md) | Trusted runner imports upstream history and preserves a local bundle | Selected; import pending |
+| [0012](0012-authenticated-import-runner.md) | Trusted runner imports upstream history and preserves a local bundle | Executed; original source verified |
+
+| [0013](0013-mocked-reproduction.md) | Unit mocks, offline synthesis and pinned Floci; no live AWS tests | Accepted; combined acceptance pending |
+
+| [0014](0014-job-result-recovery.md) | Bounded result checkpoints and conditional turn ownership | Implemented; mocked acceptance under review |

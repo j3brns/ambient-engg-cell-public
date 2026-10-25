@@ -7,14 +7,12 @@ repos:
         language: python
         additional_dependencies: [ruff==0.16.6]
         types: [python]
-        exclude: ^upstream/ambient/
       - id: ruff-format
         name: Ruff format check
         entry: ruff format --check
         language: python
         additional_dependencies: [ruff==0.16.6]
         types: [python]
-        exclude: ^upstream/ambient/
       - id: documentation-contract
         name: Check staged documentation contract
         entry: python scripts/check_docs.py

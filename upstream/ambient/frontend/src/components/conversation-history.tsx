@@ -6,8 +6,6 @@ import {
   Header,
   SpaceBetween,
   Box,
-  StatusIndicator,
-  Alert,
   Spinner,
   Button,
 } from "@cloudscape-design/components";

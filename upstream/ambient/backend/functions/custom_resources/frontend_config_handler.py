@@ -1,9 +1,10 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 import json
-import boto3
 import logging
-from typing import Dict, Any
+from typing import Any, Dict
+
+import boto3
 
 # Configure logging
 logger = logging.getLogger()
@@ -37,12 +38,8 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             _distribution_id = properties["DistributionId"]
 
             # Fetch the multi-agent API endpoint from CloudFormation
-            logger.info(
-                "Fetching stack outputs", extra={"stack_name": multi_agent_stack_name}
-            )
-            stack_response = cfn_client.describe_stacks(
-                StackName=multi_agent_stack_name
-            )
+            logger.info("Fetching stack outputs", extra={"stack_name": multi_agent_stack_name})
+            stack_response = cfn_client.describe_stacks(StackName=multi_agent_stack_name)
             outputs = stack_response["Stacks"][0]["Outputs"]
 
             api_endpoint = None
@@ -89,12 +86,11 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         send_response(event, context, "SUCCESS", response_data, physical_resource_id)
 
     except Exception as e:
-        logger.error(
-            "Frontend config handler failed", extra={"error": str(e)}, exc_info=True
+        logger.exception(
+            "Frontend config handler failed",
+            extra={"error": str(e)},
         )
-        send_response(
-            event, context, "FAILED", {"Message": str(e)}, physical_resource_id
-        )
+        send_response(event, context, "FAILED", {"Message": str(e)}, physical_resource_id)
 
     return response_data
 
@@ -113,9 +109,7 @@ def send_response(event, context, response_status, response_data, physical_resou
         "Data": response_data,
     }
 
-    logger.info(
-        "Sending CloudFormation response", extra={"response_body": response_body}
-    )
+    logger.info("Sending CloudFormation response", extra={"response_body": response_body})
 
     http = urllib3.PoolManager()
     response = http.request(

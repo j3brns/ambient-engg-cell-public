@@ -28,7 +28,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import BaseAppLayout from "../components/base-app-layout";
 import ChatPanel, { ChatPanelStatus } from "../components/chat-panel";
 import { apiClient } from "../common/api-client/api-clients";
-import { ChatThread } from "../types/multi-agent";
+import { ChatThread, ListChatThreadsResponse } from "../types/multi-agent";
 
 
 export default function ChatPage() {
@@ -69,7 +69,7 @@ export default function ChatPage() {
     queryFn: () => apiClient.multiAgentClient.listAgents({ pageSize: 100 }),
   });
 
-  const threads: ChatThread[] = threadsData?.threads ?? [];
+  const threads = useMemo(() => threadsData?.threads ?? [], [threadsData?.threads]);
   const selectedThread = useMemo(
     () => threads.find((t) => t.threadId === threadIdFromUrl),
     [threads, threadIdFromUrl],
@@ -121,7 +121,7 @@ export default function ChatPage() {
     });
     // Optimistically bump the thread's status so the panel locks input while
     // the agent is thinking. The next poll cycle will confirm or correct it.
-    queryClient.setQueryData(["chat-threads"], (old: any) => {
+    queryClient.setQueryData(["chat-threads"], (old: ListChatThreadsResponse | undefined) => {
       if (!old?.threads) return old;
       return {
         ...old,

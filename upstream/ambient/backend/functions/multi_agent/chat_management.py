@@ -30,12 +30,10 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, Optional
 
 import boto3
+from authz import is_owner
 from aws_lambda_powertools import Logger
 from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
-
-from authz import is_owner
-
 
 logger = Logger(service="chat-management", level="INFO")
 
@@ -56,6 +54,7 @@ agent_table = dynamodb.Table(AGENT_REGISTRY_TABLE)
 # Handler
 # ---------------------------------------------------------------------------
 
+
 def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
     try:
         http_method: str = event["httpMethod"]
@@ -74,10 +73,7 @@ def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
             return _get_thread(user_id, thread_id)
         if resource == "/chats/{threadId}" and http_method == "DELETE":
             return _delete_thread(user_id, thread_id)
-        if (
-            resource == "/chats/{threadId}/messages"
-            and http_method == "POST"
-        ):
+        if resource == "/chats/{threadId}/messages" and http_method == "POST":
             return _send_message(user_id, thread_id, body)
 
         return _response(404, {"error": "Route not found"})
@@ -89,6 +85,7 @@ def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Route handlers
 # ---------------------------------------------------------------------------
+
 
 def _list_threads(user_id: str) -> Dict[str, Any]:
     """Return all chat threads owned by `user_id`, newest first."""
@@ -126,7 +123,7 @@ def _create_thread(user_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
     session_id = str(uuid.uuid4())
 
     # Enforce a reasonable thread-title length without trusting client input.
-    title = (body.get("title") or f"Chat with {agent.get('agentName', 'agent')}")
+    title = body.get("title") or f"Chat with {agent.get('agentName', 'agent')}"
     title = title.strip()[:120]
 
     item: Dict[str, Any] = {
@@ -178,9 +175,7 @@ def _delete_thread(user_id: str, thread_id: Optional[str]) -> Dict[str, Any]:
     return _response(200, {"message": "Thread deleted"})
 
 
-def _send_message(
-    user_id: str, thread_id: Optional[str], body: Dict[str, Any]
-) -> Dict[str, Any]:
+def _send_message(user_id: str, thread_id: Optional[str], body: Dict[str, Any]) -> Dict[str, Any]:
     if not thread_id:
         return _response(400, {"error": "threadId is required"})
 
@@ -216,18 +211,14 @@ def _send_message(
 
     # Append the human turn to conversation-store so the UI picks it up
     # immediately on the next poll, before the agent responds.
-    _append_conversation_turn(
-        session_id, thread["agentId"], user_id, "human", message
-    )
-
+    _append_conversation_turn(session_id, thread["agentId"], user_id, "human", message)
 
     # Mark the thread busy and update preview.
     awaiting_human = thread.get("status") == "awaiting_human"
     threads_table.update_item(
         Key={"threadId": thread_id},
         UpdateExpression=(
-            "SET #status = :status, updatedAt = :updatedAt, "
-            "lastMessagePreview = :preview"
+            "SET #status = :status, updatedAt = :updatedAt, lastMessagePreview = :preview"
         ),
         ExpressionAttributeNames={"#status": "status"},
         ExpressionAttributeValues={
@@ -270,6 +261,7 @@ def _send_message(
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _load_owned_thread(user_id: str, thread_id: str) -> Optional[Dict[str, Any]]:
     """Return the thread record only if `user_id` owns it."""
     resp = threads_table.get_item(Key={"threadId": thread_id})
@@ -279,9 +271,7 @@ def _load_owned_thread(user_id: str, thread_id: str) -> Optional[Dict[str, Any]]
     return item
 
 
-def _ensure_conversation_exists(
-    session_id: str, agent_id: str, user_id: str
-) -> None:
+def _ensure_conversation_exists(session_id: str, agent_id: str, user_id: str) -> None:
     """Conditional put so concurrent writers do not overwrite each other."""
     now = datetime.utcnow().isoformat()
     ttl = int((datetime.utcnow() + timedelta(days=30)).timestamp())
@@ -332,13 +322,8 @@ def _append_conversation_turn(
     )
 
 
-
 def _extract_user_id(event: Dict[str, Any]) -> str:
-    claims = (
-        event.get("requestContext", {})
-        .get("authorizer", {})
-        .get("claims", {})
-    )
+    claims = event.get("requestContext", {}).get("authorizer", {}).get("claims", {})
     user_id = claims.get("sub") or claims.get("cognito:username")
     if not user_id:
         raise PermissionError("Unable to determine user identity from request")

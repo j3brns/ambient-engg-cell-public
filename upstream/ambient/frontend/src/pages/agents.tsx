@@ -13,9 +13,8 @@ import {
   Form,
   FormField,
   Input,
+  InputProps,
   Textarea,
-  Select,
-  Multiselect,
   Alert,
   Pagination,
   TextFilter,
@@ -27,7 +26,6 @@ import { apiClient } from "../common/api-client/api-clients";
 import {
   Agent,
   CreateAgentRequest,
-  AgentCapability,
   AgentFormData,
 } from "../types/multi-agent";
 
@@ -54,8 +52,6 @@ export default function AgentsPage() {
   // Fetch agents
   const {
     data: agentsData,
-    isLoading,
-    error,
   } = useQuery({
     queryKey: ["agents", filteringText, currentPageIndex],
     queryFn: () =>
@@ -131,7 +127,7 @@ export default function AgentsPage() {
     });
   };
 
-  const handleKeyDown = (event: any) => {
+  const handleKeyDown = (event: Parameters<NonNullable<InputProps["onKeyDown"]>>[0]) => {
     if (event.detail.key === "Enter") {
       event.preventDefault();
       addCapability();
@@ -160,18 +156,6 @@ export default function AgentsPage() {
   const formatTimestamp = (timestamp: string) => {
     return new Date(timestamp).toLocaleString();
   };
-
-  const capabilityOptions = [
-    { label: "Human Interruption", value: "human_interruption" },
-    { label: "Conversation Continuity", value: "conversation_continuity" },
-    { label: "Scheduled Execution", value: "scheduled_execution" },
-  ];
-
-  const agentTypeOptions = [
-    { label: "User Initiated", value: "user_initiated" },
-    { label: "Scheduled", value: "scheduled" },
-    { label: "Ambient", value: "ambient" },
-  ];
 
   const filteredAgents =
     agentsData?.agents.filter(

@@ -34,7 +34,11 @@ def main() -> None:
     parser.add_argument("--write", type=Path)
     args = parser.parse_args()
     source = inventory(PIN)
-    imported = inventory(f"HEAD:{PREFIX}")
+    receipt_path = Path("docs/evidence/ambient-import.json")
+    baseline = (
+        json.loads(receipt_path.read_text())["import_commit"] if receipt_path.exists() else "HEAD"
+    )
+    imported = inventory(f"{baseline}:{PREFIX}")
     if not source or source != imported:
         raise ValueError("Imported source differs from pinned upstream tree")
     git("merge-base", "--is-ancestor", PIN, "HEAD")
@@ -42,7 +46,7 @@ def main() -> None:
         "source": "https://github.com/aws-samples/sample-ambient-agent",
         "source_sha": PIN,
         "prefix": PREFIX,
-        "import_commit": git("rev-parse", "HEAD").decode().strip(),
+        "import_commit": git("rev-parse", baseline).decode().strip(),
         "source_tree": git("rev-parse", f"{PIN}^{{tree}}").decode().strip(),
         "files": source,
         "licence_sha256": hashlib.sha256(Path(PREFIX, "LICENSE").read_bytes()).hexdigest(),
@@ -51,7 +55,14 @@ def main() -> None:
     if args.write:
         args.write.parent.mkdir(parents=True, exist_ok=True)
         args.write.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
-    print(f"Verified {len(source)} upstream files, modes and history at {PIN}")
+    print(f"Verified {len(source)} original upstream files, modes and history at {PIN}")
+    current = inventory(f"HEAD:{PREFIX}")
+    changed = sorted(
+        path for path in source.keys() | current.keys() if source.get(path) != current.get(path)
+    )
+    print(
+        f"Committed HEAD derived tree differs in {len(changed)} files; original import remains immutable"
+    )
 
 
 if __name__ == "__main__":

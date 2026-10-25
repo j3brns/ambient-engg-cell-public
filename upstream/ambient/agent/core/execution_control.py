@@ -185,10 +185,10 @@ class LoopDetector:
         self.action_history.append(signature)
 
         if len(self.action_history) > self.window_size:
-            self.action_history = self.action_history[-self.window_size:]
+            self.action_history = self.action_history[-self.window_size :]
 
         if len(self.action_history) >= self.max_identical_actions:
-            recent = self.action_history[-self.max_identical_actions:]
+            recent = self.action_history[-self.max_identical_actions :]
             if len(set(recent)) == 1:
                 logger.warning(
                     "Loop detected in action history",

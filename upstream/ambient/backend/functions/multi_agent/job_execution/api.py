@@ -16,11 +16,10 @@ of enqueuing twice. Scoped via the Powertools idempotency utility.
 from __future__ import annotations
 
 import json
-import os
 from typing import Any, Dict, Optional
 
 from aws_lambda_powertools import Logger
-from aws_lambda_powertools.metrics import MetricUnit, Metrics
+from aws_lambda_powertools.metrics import Metrics, MetricUnit
 from aws_lambda_powertools.utilities.idempotency import (
     DynamoDBPersistenceLayer,
     IdempotencyConfig,
@@ -76,6 +75,7 @@ def _enqueue_once(
     while a retry of the same network request (same trace id) is
     deduped.
     """
+
     def _do_enqueue() -> Dict[str, Any]:
         message_body = json.dumps(
             {
@@ -146,9 +146,7 @@ def handle_api_enqueue(event: Dict[str, Any]) -> Dict[str, Any]:
         # Append the human turn immediately so the UI reflects it on the
         # next poll without waiting for the worker to finish.
         if human_response and session_id and agent_id:
-            append_human_turn(
-                session_id, agent_id, human_response, user_id=user_id
-            )
+            append_human_turn(session_id, agent_id, human_response, user_id=user_id)
 
         if not JOB_EXECUTION_QUEUE_URL:
             logger.error("JOB_EXECUTION_QUEUE_URL not configured")
@@ -160,18 +158,10 @@ def handle_api_enqueue(event: Dict[str, Any]) -> Dict[str, Any]:
         # share the same trace id; distinct user actions get distinct
         # ones. We use this as the dedup fingerprint per job.
         headers = event.get("headers") or {}
-        trace_id = (
-            headers.get("X-Amzn-Trace-Id")
-            or headers.get("x-amzn-trace-id")
-            or ""
-        )
+        trace_id = headers.get("X-Amzn-Trace-Id") or headers.get("x-amzn-trace-id") or ""
 
-        result = _enqueue_once(
-            job_id, human_response, user_id, session_id, trace_id
-        )
+        result = _enqueue_once(job_id, human_response, user_id, session_id, trace_id)
         return api_response(202, result)
     except Exception as exc:  # pylint: disable=broad-except
-        logger.exception(
-            "API enqueue failed", extra={"error": str(exc)}
-        )
+        logger.exception("API enqueue failed", extra={"error": str(exc)})
         return api_response(500, {"error": "API execution failed"})

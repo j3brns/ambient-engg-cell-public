@@ -1,0 +1,11 @@
+{
+  "name": "ambient-mocked-browser-contracts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node chat.mjs && node jobs.mjs && node signals.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}

@@ -1,11 +1,15 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 import json
-import boto3
 import os
 from datetime import datetime
-from typing import Dict, Any, List
+from typing import Any, Dict, List
+from uuid import uuid4
+
+import boto3
 from aws_lambda_powertools import Logger
+from botocore.exceptions import ClientError
+from schedule_patterns import dispatched_run
 
 logger = Logger(service="scheduler", level="INFO")
 
@@ -53,9 +57,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                     "Error processing job",
                     extra={"job_id": job["jobId"], "error": str(e)},
                 )
-                results.append(
-                    {"jobId": job["jobId"], "status": "error", "error": str(e)}
-                )
+                results.append({"jobId": job["jobId"], "status": "error", "error": str(e)})
 
         logger.info("Scheduler completed", extra={"processed_count": len(results)})
 
@@ -65,17 +67,17 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         }
 
     except Exception as e:
-        logger.error(
-            "Scheduler execution failed", extra={"error": str(e)}, exc_info=True
-        )
+        logger.exception("Scheduler execution failed", extra={"error": str(e)})
         return {"statusCode": 500, "body": json.dumps({"error": str(e)})}
 
 
 def find_due_tasks(current_time: str) -> List[Dict[str, Any]]:
     """Find scheduled jobs that are due to run"""
-    try:
-        # Query the GSI for scheduled jobs
+    tasks = []
+    start_key = None
+    while True:
         response = task_table.query(
+            **({"ExclusiveStartKey": start_key} if start_key else {}),
             IndexName="jobType-nextRun-index",
             KeyConditionExpression="jobType = :jobType AND nextRun <= :currentTime",
             FilterExpression="#status IN (:idle, :interrupted) AND schedule.enabled = :enabled",
@@ -88,174 +90,83 @@ def find_due_tasks(current_time: str) -> List[Dict[str, Any]]:
                 ":enabled": True,
             },
         )
-
-        return response.get("Items", [])
-
-    except Exception as e:
-        logger.error("Due jobs search failed", extra={"error": str(e)}, exc_info=True)
-        return []
+        tasks.extend(response.get("Items", []))
+        start_key = response.get("LastEvaluatedKey")
+        if not start_key:
+            return tasks
 
 
 def process_due_task(job: Dict[str, Any], current_time: str) -> Dict[str, Any]:
     """Process a single due job"""
     job_id = job["jobId"]
 
+    if not JOB_EXECUTION_QUEUE_URL:
+        raise RuntimeError("JOB_EXECUTION_QUEUE_URL not configured")
+    claim = str(uuid4())
     try:
-        logger.info("Processing due job", extra={"job_id": job_id})
-
-        # Update job status to prevent duplicate execution
-        update_task_status(job_id, "scheduled_for_execution")
-
-        if not JOB_EXECUTION_QUEUE_URL:
-            raise RuntimeError("JOB_EXECUTION_QUEUE_URL not configured")
-
-        # Enqueue onto the job execution queue; the worker Lambda drains it.
-        message_body = json.dumps(
-            {
-                "jobId": job_id,
-                "scheduledExecution": True,
-                "scheduledAt": current_time,
-            }
+        task_table.update_item(
+            Key={"jobId": job_id},
+            UpdateExpression="SET #status = :claimed, schedulerClaim = :claim, updatedAt = :now",
+            ConditionExpression=(
+                "(#status = :idle OR #status = :interrupted) AND "
+                "nextRun = :expected AND nextRun <= :now AND schedule.enabled = :enabled"
+            ),
+            ExpressionAttributeNames={"#status": "status"},
+            ExpressionAttributeValues={
+                ":claimed": "scheduled_for_execution",
+                ":claim": claim,
+                ":idle": "idle",
+                ":interrupted": "interrupted",
+                ":expected": job["nextRun"],
+                ":now": current_time,
+                ":enabled": True,
+            },
         )
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            return {"jobId": job_id, "status": "skipped"}
+        raise
+
+    try:
         response = sqs_client.send_message(
             QueueUrl=JOB_EXECUTION_QUEUE_URL,
-            MessageBody=message_body,
+            MessageBody=json.dumps(
+                {"jobId": job_id, "scheduledExecution": True, "scheduledAt": current_time}
+            ),
         )
+    except Exception:
+        # Only release our own claim. Never overwrite a worker or a newer claimant.
+        task_table.update_item(
+            Key={"jobId": job_id},
+            UpdateExpression="SET #status = :previous REMOVE schedulerClaim",
+            ConditionExpression="schedulerClaim = :claim AND #status = :claimed",
+            ExpressionAttributeNames={"#status": "status"},
+            ExpressionAttributeValues={
+                ":previous": job["status"],
+                ":claim": claim,
+                ":claimed": "scheduled_for_execution",
+            },
+        )
+        raise
 
-
-        # Update next run time for recurring jobs
-        schedule = job.get("schedule", {})
-        if schedule.get("type") == "recurring":
-            next_run = calculate_next_run(schedule)
-            if next_run:
-                update_next_run(job_id, next_run)
-                logger.info(
-                    "Next run updated", extra={"job_id": job_id, "next_run": next_run}
-                )
-            else:
-                # If we can't calculate next run, disable the schedule
-                disable_task_schedule(job_id)
-                logger.warning(
-                    "Schedule disabled - could not calculate next run",
-                    extra={"job_id": job_id},
-                )
+    # Once SQS accepts the message, a metadata failure must not make it eligible
+    # for another enqueue. Delivery and DynamoDB updates are not a transaction.
+    schedule = job.get("schedule", {})
+    if schedule.get("type") == "recurring":
+        next_run = calculate_next_run(schedule)
+        if next_run:
+            update_next_run(job_id, next_run)
         else:
-            # For one-time jobs, mark as completed after scheduling
-            update_task_status(job_id, "scheduled_for_execution")
-
-        return {
-            "jobId": job_id,
-            "status": "scheduled",
-            "messageId": response.get("MessageId"),
-        }
-
-
-    except Exception as e:
-        logger.error("Error processing job", extra={"job_id": job_id, "error": str(e)})
-        # Reset job status on error
-        update_task_status(job_id, "idle")
-        raise e
+            disable_task_schedule(job_id)
+    return {"jobId": job_id, "status": "scheduled", "messageId": response.get("MessageId")}
 
 
 def calculate_next_run(schedule: Dict[str, Any]) -> str:
-    """
-    Calculate the next run time for a recurring job
-
-    This mirrors the logic in task_management.py but focuses on recurring schedules
-    """
+    """Calculate the next run using the shared pattern owner."""
     try:
-        pattern = schedule.get("pattern", "").lower()
-
-        if not schedule.get("enabled", True):
-            return None
-
-        now = datetime.utcnow()
-
-        # Simple recurring patterns
-        if "daily" in pattern:
-            # Extract time if specified (e.g., "daily at 9am")
-            if "at" in pattern:
-                try:
-                    time_part = pattern.split("at")[1].strip()
-                    if "am" in time_part or "pm" in time_part:
-                        # Parse time like "9am" or "2:30pm"
-                        time_str = time_part.replace("am", "").replace("pm", "").strip()
-                        if ":" in time_str:
-                            hour, minute = map(int, time_str.split(":"))
-                        else:
-                            hour, minute = int(time_str), 0
-
-                        if "pm" in time_part and hour != 12:
-                            hour += 12
-                        elif "am" in time_part and hour == 12:
-                            hour = 0
-
-                        # Schedule for next day at the specified time
-                        from datetime import timedelta
-
-                        next_run = now.replace(
-                            hour=hour, minute=minute, second=0, microsecond=0
-                        )
-                        # Always schedule for next day
-                        next_run += timedelta(days=1)
-
-                        return next_run.isoformat()
-                except BaseException:
-                    pass
-
-            # Default to next day at current time
-            from datetime import timedelta
-
-            return (now + timedelta(days=1)).isoformat()
-
-        elif "hourly" in pattern or "hour" in pattern:
-            # Extract interval if specified (e.g., "every 6 hours")
-            hours = 1
-            if "every" in pattern:
-                try:
-                    parts = pattern.split()
-                    for i, part in enumerate(parts):
-                        if part.isdigit():
-                            hours = int(part)
-                            break
-                except BaseException:
-                    pass
-
-            from datetime import timedelta
-
-            return (now + timedelta(hours=hours)).isoformat()
-
-        elif "weekly" in pattern:
-            from datetime import timedelta
-
-            return (now + timedelta(weeks=1)).isoformat()
-
-        elif "minute" in pattern:
-            # For testing - every N minutes
-            minutes = 5  # Default to 5 minutes
-            if "every" in pattern:
-                try:
-                    parts = pattern.split()
-                    for i, part in enumerate(parts):
-                        if part.isdigit():
-                            minutes = int(part)
-                            break
-                except BaseException:
-                    pass
-
-            from datetime import timedelta
-
-            return (now + timedelta(minutes=minutes)).isoformat()
-
-        # Default: schedule for 1 hour from now
-        from datetime import timedelta
-
-        return (now + timedelta(hours=1)).isoformat()
-
+        return dispatched_run(schedule, datetime.utcnow())
     except Exception as e:
-        logger.error(
-            "Next run calculation failed", extra={"error": str(e)}, exc_info=True
-        )
+        logger.exception("Next run calculation failed", extra={"error": str(e)})
         return None
 
 
@@ -272,38 +183,28 @@ def update_task_status(job_id: str, status: str):
             },
         )
     except Exception as e:
-        logger.error("Job status update failed", extra={"error": str(e)}, exc_info=True)
+        logger.exception("Job status update failed", extra={"error": str(e)})
 
 
 def update_next_run(job_id: str, next_run: str):
     """Update the next run time for a job"""
-    try:
-        task_table.update_item(
-            Key={"jobId": job_id},
-            UpdateExpression="SET nextRun = :nextRun, schedule.nextRun = :nextRun, updatedAt = :updatedAt",
-            ExpressionAttributeValues={
-                ":nextRun": next_run,
-                ":updatedAt": datetime.utcnow().isoformat(),
-            },
-        )
-    except Exception as e:
-        logger.error(
-            "Next run time update failed", extra={"error": str(e)}, exc_info=True
-        )
+    task_table.update_item(
+        Key={"jobId": job_id},
+        UpdateExpression="SET nextRun = :nextRun, schedule.nextRun = :nextRun, updatedAt = :updatedAt",
+        ExpressionAttributeValues={
+            ":nextRun": next_run,
+            ":updatedAt": datetime.utcnow().isoformat(),
+        },
+    )
 
 
 def disable_task_schedule(job_id: str):
     """Disable a job's schedule"""
-    try:
-        task_table.update_item(
-            Key={"jobId": job_id},
-            UpdateExpression="SET schedule.enabled = :enabled, updatedAt = :updatedAt",
-            ExpressionAttributeValues={
-                ":enabled": False,
-                ":updatedAt": datetime.utcnow().isoformat(),
-            },
-        )
-    except Exception as e:
-        logger.error(
-            "Job schedule disable failed", extra={"error": str(e)}, exc_info=True
-        )
+    task_table.update_item(
+        Key={"jobId": job_id},
+        UpdateExpression="SET schedule.enabled = :enabled, updatedAt = :updatedAt",
+        ExpressionAttributeValues={
+            ":enabled": False,
+            ":updatedAt": datetime.utcnow().isoformat(),
+        },
+    )

@@ -1,16 +1,25 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
-from constructs import Construct
 from aws_cdk import (
-    Stack,
-    RemovalPolicy,
     CfnOutput,
+    RemovalPolicy,
+    Stack,
+)
+from aws_cdk import (
     aws_cognito as cognito,
+)
+from aws_cdk import (
     aws_iam as iam,
+)
+from aws_cdk import (
     aws_sns as sns,
+)
+from aws_cdk import (
     aws_sns_subscriptions as sns_subscriptions,
 )
 from cdk_nag import NagSuppressions
+from constructs import Construct
+
 from .config import AppConfig
 
 
@@ -23,9 +32,7 @@ class InfrastructureStack(Stack):
 
         self.config = app_config
         self.alerts_topic = self._create_alerts_topic()
-        self.user_pool, self.user_pool_client, self.identity_pool = (
-            self._create_cognito_auth()
-        )
+        self.user_pool, self.user_pool_client, self.identity_pool = self._create_cognito_auth()
 
         self._create_outputs()
         self._add_nag_suppressions()
@@ -66,9 +73,7 @@ class InfrastructureStack(Stack):
             # who haven't enrolled yet are prompted at their next
             # sign-in.
             mfa=cognito.Mfa.REQUIRED,
-            mfa_second_factor=cognito.MfaSecondFactor(
-                sms=False, otp=True, email=False
-            ),
+            mfa_second_factor=cognito.MfaSecondFactor(sms=False, otp=True, email=False),
             # Use the Plus feature plan (replaces the deprecated
             # advanced_security_mode property). Plus tier enables advanced
             # security features such as adaptive authentication, compromised
@@ -191,9 +196,7 @@ class InfrastructureStack(Stack):
                 desired_delivery_mediums=["EMAIL"],
                 force_alias_creation=True,
                 user_attributes=[
-                    cognito.CfnUserPoolUser.AttributeTypeProperty(
-                        name="email", value=email
-                    ),
+                    cognito.CfnUserPoolUser.AttributeTypeProperty(name="email", value=email),
                     cognito.CfnUserPoolUser.AttributeTypeProperty(
                         name="email_verified", value="true"
                     ),

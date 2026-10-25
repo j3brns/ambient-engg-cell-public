@@ -5,7 +5,6 @@ import ReactDOM from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import AppConfigured from "./components/app-configured";
-import { StorageHelper } from "./common/helpers/storage-helper";
 import { initializeCacheHelper } from "./common/helpers/cache-helper";
 import { queryClient } from "./lib/query-client";
 import "@cloudscape-design/global-styles/index.css";

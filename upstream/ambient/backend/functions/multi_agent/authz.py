@@ -14,11 +14,7 @@ from typing import Any, Dict, Optional
 
 def caller_user_id(event: Dict[str, Any]) -> Optional[str]:
     """Return the Cognito `sub` claim from the API Gateway event, if present."""
-    claims = (
-        event.get("requestContext", {})
-        .get("authorizer", {})
-        .get("claims", {})
-    )
+    claims = event.get("requestContext", {}).get("authorizer", {}).get("claims", {})
     return claims.get("sub") or claims.get("cognito:username")
 
 
@@ -29,9 +25,7 @@ def is_owner(item: Optional[Dict[str, Any]], user_id: str) -> bool:
     return item.get("userId") == user_id
 
 
-def require_owner(
-    item: Optional[Dict[str, Any]], user_id: str
-) -> None:
+def require_owner(item: Optional[Dict[str, Any]], user_id: str) -> None:
     """Raise PermissionError when the caller does not own `item`.
 
     Handlers can translate the exception into the 403 response shape

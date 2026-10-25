@@ -11,8 +11,8 @@ without needing the rest of the Lambda in scope.
 
 from __future__ import annotations
 
+import hashlib
 import json
-import uuid
 from datetime import datetime
 from typing import Any, Dict, Tuple
 
@@ -32,9 +32,7 @@ def build_invocation_session_id(session_id: str) -> str:
     """
     if len(session_id) >= 33:
         return session_id
-    padding = "".join(
-        str(uuid.uuid4()).replace("-", "") for _ in range(2)
-    )[: 33 - len(session_id)]
+    padding = hashlib.sha256(session_id.encode("utf-8")).hexdigest()[: 32 - len(session_id)]
     return f"{session_id}-{padding}"
 
 
@@ -66,9 +64,7 @@ def invoke_agent(
     )
 
 
-def parse_agent_response(
-    response: Dict[str, Any], job_id: str
-) -> Tuple[str, str, bool]:
+def parse_agent_response(response: Dict[str, Any], job_id: str) -> Tuple[str, str, bool]:
     """Parse an AgentCore reply into `(text, status, requires_human)`.
 
     The canonical agent-side contract is exactly one of:
@@ -94,19 +90,12 @@ def parse_agent_response(
     status = data.get("status")
     if status == "interrupted":
         question = (
-            data.get("question")
-            or data.get("human_input_question")
-            or data.get("result")
-            or ""
+            data.get("question") or data.get("human_input_question") or data.get("result") or ""
         )
         return str(question), "interrupted", True
 
     if status == "error":
-        text = str(
-            data.get("error")
-            or data.get("result")
-            or "Agent execution failed"
-        )
+        text = str(data.get("error") or data.get("result") or "Agent execution failed")
         return text, "error", False
 
     if status == "completed":

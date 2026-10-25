@@ -1,12 +1,14 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 import json
-import boto3
-import uuid
 import os
-from datetime import datetime, timedelta
-from typing import Dict, Any
+import uuid
+from datetime import datetime
+from typing import Any, Dict
+
+import boto3
 from aws_lambda_powertools import Logger
+from schedule_patterns import initial_run
 
 # Configure logging
 logger = Logger(service="job-management", level="INFO")
@@ -67,9 +69,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return create_response(404, {"error": "Not found"})
 
     except Exception as e:
-        logger.error(
-            "Request processing failed", extra={"error": str(e)}, exc_info=True
-        )
+        logger.exception("Request processing failed", extra={"error": str(e)})
         return create_response(500, {"error": "Internal server error"})
 
 
@@ -124,13 +124,9 @@ def list_tasks(user_id: str, query_params: Dict[str, str]) -> Dict[str, Any]:
         # Apply additional filters if any
         if filter_parts:
             query_params_ddb["FilterExpression"] = " AND ".join(filter_parts)
-            query_params_ddb["ExpressionAttributeValues"].update(
-                expression_attribute_values
-            )
+            query_params_ddb["ExpressionAttributeValues"].update(expression_attribute_values)
 
-        logger.info(
-            "DynamoDB query parameters", extra={"query_params": query_params_ddb}
-        )
+        logger.info("DynamoDB query parameters", extra={"query_params": query_params_ddb})
 
         response = task_table.query(**query_params_ddb)
 
@@ -156,7 +152,7 @@ def list_tasks(user_id: str, query_params: Dict[str, str]) -> Dict[str, Any]:
         )
 
     except Exception as e:
-        logger.error("Job listing failed", extra={"error": str(e)}, exc_info=True)
+        logger.exception("Job listing failed", extra={"error": str(e)})
         return create_response(500, {"error": "Failed to list jobs"})
 
 
@@ -167,9 +163,7 @@ def create_task(user_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
         required_fields = ["agentId", "jobName", "prompt", "jobType"]
         for field in required_fields:
             if field not in body:
-                return create_response(
-                    400, {"error": f"Missing required field: {field}"}
-                )
+                return create_response(400, {"error": f"Missing required field: {field}"})
 
         # Validate job type
         valid_types = ["user_initiated", "scheduled"]
@@ -237,7 +231,7 @@ def create_task(user_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
         return create_response(201, job)
 
     except Exception as e:
-        logger.error("Job creation failed", extra={"error": str(e)}, exc_info=True)
+        logger.exception("Job creation failed", extra={"error": str(e)})
         return create_response(500, {"error": "Failed to create job"})
 
 
@@ -258,7 +252,7 @@ def get_task(user_id: str, job_id: str) -> Dict[str, Any]:
         return create_response(200, job)
 
     except Exception as e:
-        logger.error("Job retrieval failed", extra={"error": str(e)}, exc_info=True)
+        logger.exception("Job retrieval failed", extra={"error": str(e)})
         return create_response(500, {"error": "Failed to get job"})
 
 
@@ -307,13 +301,11 @@ def update_task(user_id: str, job_id: str, body: Dict[str, Any]) -> Dict[str, An
         updated_response = task_table.get_item(Key={"jobId": job_id})
         updated_task = updated_response["Item"]
 
-        logger.info(
-            "Job updated successfully", extra={"job_id": job_id, "user_id": user_id}
-        )
+        logger.info("Job updated successfully", extra={"job_id": job_id, "user_id": user_id})
         return create_response(200, updated_task)
 
     except Exception as e:
-        logger.error("Job update failed", extra={"error": str(e)}, exc_info=True)
+        logger.exception("Job update failed", extra={"error": str(e)})
         return create_response(500, {"error": "Failed to update job"})
 
 
@@ -335,102 +327,20 @@ def delete_task(user_id: str, job_id: str) -> Dict[str, Any]:
         # Delete from DynamoDB
         task_table.delete_item(Key={"jobId": job_id})
 
-        logger.info(
-            "Job deleted successfully", extra={"job_id": job_id, "user_id": user_id}
-        )
+        logger.info("Job deleted successfully", extra={"job_id": job_id, "user_id": user_id})
         return create_response(200, {"message": "Job deleted successfully"})
 
     except Exception as e:
-        logger.error("Job deletion failed", extra={"error": str(e)}, exc_info=True)
+        logger.exception("Job deletion failed", extra={"error": str(e)})
         return create_response(500, {"error": "Failed to delete job"})
 
 
 def calculate_next_run(schedule: Dict[str, Any]) -> str:
-    """
-    Calculate the next run time for a scheduled job
-
-    This is a simplified implementation. In production, you might want to use
-    a more sophisticated scheduling library like croniter.
-    """
+    """Calculate the next run using the shared pattern owner."""
     try:
-        schedule_type = schedule.get("type")
-        pattern = schedule.get("pattern", "").lower()
-
-        if not schedule.get("enabled", True):
-            return None
-
-        now = datetime.utcnow()
-
-        if schedule_type == "one_time":
-            # For one-time jobs, pattern should be an ISO datetime string
-            try:
-                return datetime.fromisoformat(
-                    pattern.replace("Z", "+00:00")
-                ).isoformat()
-            except BaseException:
-                return None
-
-        elif schedule_type == "recurring":
-            # Simple recurring patterns
-            if "daily" in pattern:
-                # Extract time if specified (e.g., "daily at 9am")
-                if "at" in pattern:
-                    try:
-                        time_part = pattern.split("at")[1].strip()
-                        if "am" in time_part or "pm" in time_part:
-                            # Parse time like "9am" or "2:30pm"
-                            time_str = (
-                                time_part.replace("am", "").replace("pm", "").strip()
-                            )
-                            if ":" in time_str:
-                                hour, minute = map(int, time_str.split(":"))
-                            else:
-                                hour, minute = int(time_str), 0
-
-                            if "pm" in time_part and hour != 12:
-                                hour += 12
-                            elif "am" in time_part and hour == 12:
-                                hour = 0
-
-                            # Schedule for next occurrence
-                            next_run = now.replace(
-                                hour=hour, minute=minute, second=0, microsecond=0
-                            )
-                            if next_run <= now:
-                                next_run += timedelta(days=1)
-
-                            return next_run.isoformat()
-                    except BaseException:
-                        pass
-
-                # Default to next day at current time
-                return (now + timedelta(days=1)).isoformat()
-
-            elif "hourly" in pattern or "hour" in pattern:
-                # Extract interval if specified (e.g., "every 6 hours")
-                hours = 1
-                if "every" in pattern:
-                    try:
-                        parts = pattern.split()
-                        for i, part in enumerate(parts):
-                            if part.isdigit():
-                                hours = int(part)
-                                break
-                    except BaseException:
-                        pass
-
-                return (now + timedelta(hours=hours)).isoformat()
-
-            elif "weekly" in pattern:
-                return (now + timedelta(weeks=1)).isoformat()
-
-        # Default: schedule for 1 hour from now
-        return (now + timedelta(hours=1)).isoformat()
-
+        return initial_run(schedule, datetime.utcnow())
     except Exception as e:
-        logger.error(
-            "Next run calculation failed", extra={"error": str(e)}, exc_info=True
-        )
+        logger.exception("Next run calculation failed", extra={"error": str(e)})
         return None
 
 

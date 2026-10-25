@@ -1,12 +1,13 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 import json
-import re
-import boto3
-import uuid
 import os
+import re
+import uuid
 from datetime import datetime
-from typing import Dict, Any
+from typing import Any, Dict
+
+import boto3
 from aws_lambda_powertools import Logger
 
 # Configure logging
@@ -69,8 +70,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return create_response(404, {"error": "Not found"})
 
     except Exception as e:
-        logger.error(
-            "Request processing failed", extra={"error": str(e)}, exc_info=True
+        logger.exception(
+            "Request processing failed",
+            extra={"error": str(e)},
         )
         return create_response(500, {"error": "Internal server error"})
 
@@ -142,7 +144,10 @@ def list_agents(user_id: str, query_params: Dict[str, str]) -> Dict[str, Any]:
         )
 
     except Exception as e:
-        logger.error("Agent listing failed", extra={"error": str(e)}, exc_info=True)
+        logger.exception(
+            "Agent listing failed",
+            extra={"error": str(e)},
+        )
         return create_response(500, {"error": "Failed to list agents"})
 
 
@@ -153,9 +158,7 @@ def register_agent(user_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
         required_fields = ["agentName", "agentArn", "agentType"]
         for field in required_fields:
             if field not in body:
-                return create_response(
-                    400, {"error": f"Missing required field: {field}"}
-                )
+                return create_response(400, {"error": f"Missing required field: {field}"})
 
         # Validate agent type
         valid_types = ["user_initiated", "scheduled", "ambient"]
@@ -217,8 +220,9 @@ def register_agent(user_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
         return create_response(201, agent)
 
     except Exception as e:
-        logger.error(
-            "Agent registration failed", extra={"error": str(e)}, exc_info=True
+        logger.exception(
+            "Agent registration failed",
+            extra={"error": str(e)},
         )
         return create_response(500, {"error": "Failed to register agent"})
 
@@ -240,7 +244,10 @@ def get_agent(user_id: str, agent_id: str) -> Dict[str, Any]:
         return create_response(200, agent)
 
     except Exception as e:
-        logger.error("Agent retrieval failed", extra={"error": str(e)}, exc_info=True)
+        logger.exception(
+            "Agent retrieval failed",
+            extra={"error": str(e)},
+        )
         return create_response(500, {"error": "Failed to get agent"})
 
 
@@ -293,7 +300,10 @@ def update_agent(user_id: str, agent_id: str, body: Dict[str, Any]) -> Dict[str,
         return create_response(200, updated_agent)
 
     except Exception as e:
-        logger.error("Agent update failed", extra={"error": str(e)}, exc_info=True)
+        logger.exception(
+            "Agent update failed",
+            extra={"error": str(e)},
+        )
         return create_response(500, {"error": "Failed to update agent"})
 
 
@@ -322,8 +332,12 @@ def delete_agent(user_id: str, agent_id: str) -> Dict[str, Any]:
         return create_response(200, {"message": "Agent deleted successfully"})
 
     except Exception as e:
-        logger.error("Agent deletion failed", extra={"error": str(e)}, exc_info=True)
+        logger.exception(
+            "Agent deletion failed",
+            extra={"error": str(e)},
+        )
         return create_response(500, {"error": "Failed to delete agent"})
+
 
 def create_response(status_code: int, body: Dict[str, Any]) -> Dict[str, Any]:
     """Create standardized API response"""

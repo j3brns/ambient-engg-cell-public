@@ -4,10 +4,11 @@
 S3 file reader tool - Reads and processes files from S3 buckets
 """
 
-import os
-import boto3
 import logging
-from typing import Dict, Any
+import os
+from typing import Any, Dict
+
+import boto3
 
 logger = logging.getLogger(__name__)
 
@@ -23,9 +24,7 @@ def _load_allowed_buckets() -> set:
     IAM policy is scoped to) if unset. An empty allowlist means every
     request is refused rather than silently permitted.
     """
-    raw = os.environ.get("ALLOWED_S3_BUCKETS", "") or os.environ.get(
-        "AGENT_S3_BUCKET_NAME", ""
-    )
+    raw = os.environ.get("ALLOWED_S3_BUCKETS", "") or os.environ.get("AGENT_S3_BUCKET_NAME", "")
     return {b.strip() for b in raw.split(",") if b.strip()}
 
 
@@ -45,8 +44,7 @@ class S3FileReader:
             return {
                 "error": "No S3 buckets are configured for this agent.",
                 "suggestion": (
-                    "Set ALLOWED_S3_BUCKETS or AGENT_S3_BUCKET_NAME in the "
-                    "agent's environment."
+                    "Set ALLOWED_S3_BUCKETS or AGENT_S3_BUCKET_NAME in the agent's environment."
                 ),
             }
         if bucket_name not in ALLOWED_BUCKETS:
@@ -59,9 +57,7 @@ class S3FileReader:
             }
         return {}
 
-    def list_files(
-        self, bucket_name: str, prefix: str = "", max_keys: int = 100
-    ) -> Dict[str, Any]:
+    def list_files(self, bucket_name: str, prefix: str = "", max_keys: int = 100) -> Dict[str, Any]:
         """
         List files in an S3 bucket with optional prefix filter.
 
@@ -121,10 +117,9 @@ class S3FileReader:
                 "suggestion": "Check that the bucket name is correct and you have access to it",
             }
         except Exception as e:
-            logger.error(
+            logger.exception(
                 "S3 file listing failed",
                 extra={"error": str(e), "bucket": bucket_name, "prefix": prefix},
-                exc_info=True,
             )
             return {
                 "error": f"Failed to list S3 files: {str(e)}",
@@ -167,9 +162,7 @@ class S3FileReader:
                 return denial
 
             # Get the object from S3
-            logger.info(
-                "Reading S3 file", extra={"bucket": bucket_name, "key": object_key}
-            )
+            logger.info("Reading S3 file", extra={"bucket": bucket_name, "key": object_key})
             response = self.s3_client.get_object(Bucket=bucket_name, Key=object_key)
 
             # Read the content
@@ -200,9 +193,7 @@ class S3FileReader:
                 "content_type": content_type,
                 "metadata": metadata,
                 "preview": (
-                    text_content[:500] + "..."
-                    if len(text_content) > 500
-                    else text_content
+                    text_content[:500] + "..." if len(text_content) > 500 else text_content
                 ),
             }
 
@@ -217,10 +208,9 @@ class S3FileReader:
                 "suggestion": "Check that the file path is correct",
             }
         except Exception as e:
-            logger.error(
+            logger.exception(
                 "S3 file read failed",
                 extra={"error": str(e), "s3_uri": s3_uri},
-                exc_info=True,
             )
             return {"error": f"Failed to read S3 file: {str(e)}", "s3_uri": s3_uri}
 
@@ -281,9 +271,7 @@ Prefix: {result["prefix"] or "(root)"}
         )
 
         truncated_msg = (
-            "\n\nNote: Results truncated. More files may exist."
-            if result["is_truncated"]
-            else ""
+            "\n\nNote: Results truncated. More files may exist." if result["is_truncated"] else ""
         )
 
         return f"""Files found in S3:

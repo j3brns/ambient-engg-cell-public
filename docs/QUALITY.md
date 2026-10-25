@@ -37,3 +37,5 @@ The initial approach was compared with Modelo at `5ed75c2e42651c70101be77ebb1555
 ## Untouched upstream baseline
 
 The pinned subtree is compared byte-for-byte and mode-for-mode with its source. Root pre-commit Ruff hooks exclude that unchanged snapshot; baseline backend/agent tests, frontend checks and explicit defect disposition run separately. This is a bounded import state, not a clean-code claim or a permanent exemption for extracted owned modules. The import workflow verifies provenance and preserves an authenticated Git bundle; its success does not establish application behaviour.
+
+The separate ambient mocked workflow exercises real boto3/Powertools against Floci, with AgentCore scripted and SDK network access restricted to the local emulator. Strict expected failures identify known source defects; they do not satisfy G2. The first execution must validate the selected image digest; registry resolution alone is not execution proof.

@@ -1,0 +1,210 @@
+import json
+
+import pytest
+from botocore.exceptions import ClientError
+
+
+def seed(p):
+    job = dict(
+        jobId="job",
+        agentId="agent",
+        sessionId="session-123456789012345678901234567890",
+        userId="owner",
+        prompt="Plan a trip",
+        status="ready",
+    )
+    p["tables"]["TASK_REGISTRY_TABLE"].put_item(Item=job)
+    p["tables"]["AGENT_REGISTRY_TABLE"].put_item(
+        Item={
+            "agentId": "agent",
+            "agentArn": "arn:aws:bedrock-agentcore:us-east-1:000000000000:runtime/test",
+            "agentName": "Test",
+        }
+    )
+    return job
+
+
+def event(human=None, trace="same-request"):
+    return {
+        "pathParameters": {"jobId": "job"},
+        "body": json.dumps({"humanResponse": human}),
+        "headers": {"X-Amzn-Trace-Id": trace},
+        "requestContext": {"authorizer": {"claims": {"sub": "owner"}}},
+    }
+
+
+def receive(p):
+    return (
+        p["sqs"]
+        .receive_message(QueueUrl=p["queue"], MaxNumberOfMessages=10, WaitTimeSeconds=0)
+        .get("Messages", [])
+    )
+
+
+def item(p, role, key):
+    return p["tables"][role].get_item(Key=key, ConsistentRead=True)["Item"]
+
+
+def test_real_powertools_persistence_deduplicates_after_cache_clear(platform):
+    p = platform
+    seed(p)
+    first = p["api"].handle_api_enqueue(event())
+    assert first["statusCode"] == 202
+    # Prove DynamoDB, rather than the in-process cache, handles the retry.
+    p["api"]._idempotency_config.use_local_cache = False
+    p["api"]._idempotency_layer.use_local_cache = False
+    duplicate = p["api"].handle_api_enqueue(event())
+    assert duplicate["statusCode"] == first["statusCode"]
+    assert json.loads(duplicate["body"]) == json.loads(first["body"])
+    messages = receive(p)
+    assert len(messages) == 1
+    assert json.loads(messages[0]["Body"]) == {
+        "jobId": "job",
+        "humanResponse": None,
+        "userId": "owner",
+    }
+    records = p["tables"]["IDEMPOTENCY_TABLE"].scan(ConsistentRead=True)["Items"]
+    assert len(records) == 1
+    assert records[0]["status"] == "COMPLETED"
+    assert "expiration" in records[0]
+    assert p["api"].handle_api_enqueue(event(trace="distinct-request"))["statusCode"] == 202
+    assert len(receive(p)) == 1
+
+
+def test_conditional_create_preserves_existing_and_atomic_append(platform):
+    p = platform
+    s = p["store"]
+    s._ensure_conversation_exists("s", "agent", "owner")
+    table = p["tables"]["CONVERSATION_STORE_TABLE"]
+    with pytest.raises(ClientError) as error:
+        table.put_item(
+            Item={"sessionId": "s"}, ConditionExpression="attribute_not_exists(sessionId)"
+        )
+    assert error.value.response["Error"]["Code"] == "ConditionalCheckFailedException"
+    s._ensure_conversation_exists("s", "other", "intruder")
+    s.append_human_turn("s", "agent", "hello", "owner")
+    s.save_conversation_turn("s", "agent", "hello", "reply", "owner")
+    conversation = item(p, "CONVERSATION_STORE_TABLE", {"sessionId": "s"})
+    assert conversation["agentId"] == "agent"
+    assert conversation["userId"] == "owner"
+    assert [(m["type"], m["content"]) for m in conversation["messages"]] == [
+        ("human", "hello"),
+        ("ai", "reply"),
+    ]
+    assert s.load_conversation_context("s", "other") == ""
+
+
+def test_sqs_to_interruption_to_conversation_continuation(platform):
+    p = platform
+    job = seed(p)
+    p["replies"].extend(
+        [
+            {"status": "interrupted", "question": "Which city?"},
+            {"status": "completed", "result": {"text": "Paris trip"}},
+        ]
+    )
+    for human in [None, "Paris"]:
+        assert p["api"].handle_api_enqueue(event(human, str(human)))["statusCode"] == 202
+        messages = receive(p)
+        assert len(messages) == 1
+        result = p["worker"].handle_sqs_batch(
+            {"Records": [{"messageId": m["MessageId"], "body": m["Body"]} for m in messages]}, None
+        )
+        assert result == {"batchItemFailures": []}
+        for m in messages:
+            p["sqs"].delete_message(QueueUrl=p["queue"], ReceiptHandle=m["ReceiptHandle"])
+        stored = item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"})
+        assert stored["status"] == ("interrupted" if human is None else "completed")
+        assert stored["requiresAction"] == (human is None)
+    assert stored["finalResult"] == "Paris trip"
+    prompt = json.loads(p["calls"][1]["payload"])["prompt"]
+    assert "Human: Plan a trip" in prompt and "Assistant: Which city?" in prompt
+    assert "HUMAN RESPONSE: Paris" in prompt
+    conversation = item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]})
+    assert [m["content"] for m in conversation["messages"]] == [
+        "Plan a trip",
+        "Which city?",
+        "Paris",
+        "Paris trip",
+    ]
+
+
+def test_partial_batch_reports_parse_and_shape_failures(platform):
+    p = platform
+    seed(p)
+    p["replies"].append({"status": "completed", "result": "ok"})
+    records = [
+        {"messageId": "parse", "body": "{"},
+        {"messageId": "shape", "body": "[]"},
+        {"messageId": "good", "body": json.dumps({"jobId": "job"})},
+    ]
+    assert p["worker"].handle_sqs_batch({"Records": records}, None) == {
+        "batchItemFailures": [{"itemIdentifier": "parse"}, {"itemIdentifier": "shape"}]
+    }
+    assert item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"})["status"] == "completed"
+
+
+def test_agentcore_transport_failure_is_retried(platform):
+    p = platform
+    seed(p)
+    p["replies"].append(RuntimeError("scripted AgentCore transport outage"))
+    assert p["worker"].handle_sqs_batch(
+        {"Records": [{"messageId": "retry-me", "body": '{"jobId":"job"}'}]}, None
+    ) == {"batchItemFailures": [{"itemIdentifier": "retry-me"}]}
+
+
+def test_known_result_recovery_reuses_checkpoint(platform, monkeypatch):
+    p = platform
+    job = seed(p)
+    p["replies"].append({"status": "completed", "result": "persisted answer"})
+    original = p["worker"].publish_execution
+    failures = []
+
+    def fail_once(job_id, message_id, status, *args):
+        if status == "completed" and not failures:
+            failures.append(status)
+            raise RuntimeError("scripted status-store outage after conversation commit")
+        return original(job_id, message_id, status, *args)
+
+    monkeypatch.setattr(p["worker"], "publish_execution", fail_once)
+    record = {"messageId": "recover-known-result", "body": json.dumps({"jobId": "job"})}
+    batch = {"Records": [record]}
+    assert p["worker"].handle_sqs_batch(batch, None) == {
+        "batchItemFailures": [{"itemIdentifier": "recover-known-result"}]
+    }
+    assert p["worker"].handle_sqs_batch(batch, None) == {"batchItemFailures": []}
+    assert len(p["calls"]) == 1
+    assert item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"})["status"] == "completed"
+    messages = item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]})["messages"]
+    assert [message["content"] for message in messages] == ["Plan a trip", "persisted answer"]
+    checkpoint = p["tables"]["IDEMPOTENCY_TABLE"].scan(ConsistentRead=True)["Items"]
+    assert len(checkpoint) == 1 and checkpoint[0]["conversationSaved"] is True
+    assert checkpoint[0]["id"].startswith("job-result#")
+    assert "expiration" in checkpoint[0]
+
+
+def test_old_interrupted_delivery_cannot_overwrite_newer_completion(platform):
+    p = platform
+    job = seed(p)
+    p["replies"].extend(
+        [
+            {"status": "interrupted", "question": "Which city?"},
+            {"status": "completed", "result": "Paris trip"},
+        ]
+    )
+    first = {"messageId": "old-turn", "body": json.dumps({"jobId": "job"})}
+    newer = {
+        "messageId": "new-turn",
+        "body": json.dumps({"jobId": "job", "humanResponse": "Paris"}),
+    }
+    for record in [first, newer]:
+        assert p["worker"].handle_sqs_batch({"Records": [record]}, None) == {
+            "batchItemFailures": []
+        }
+    before = item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"})
+    conversation = item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]})
+    assert p["worker"].handle_sqs_batch({"Records": [first]}, None) == {"batchItemFailures": []}
+    assert item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"}) == before
+    assert before["status"] == "completed" and before["requiresAction"] is False
+    assert item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]}) == conversation
+    assert len(p["calls"]) == 2

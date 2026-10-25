@@ -22,7 +22,6 @@ a silent behavioural regression.
 
 from __future__ import annotations
 
-import io
 import json
 from typing import Any, Dict
 
@@ -81,9 +80,7 @@ def test_completed_with_dict_result_unwraps_known_keys():
 def test_interrupted_surfaces_question():
     from job_execution.agent_client import parse_agent_response
 
-    response = _envelope(
-        {"status": "interrupted", "question": "Which vendor should I use?"}
-    )
+    response = _envelope({"status": "interrupted", "question": "Which vendor should I use?"})
     text, status, requires_human = parse_agent_response(response, "job-1")
 
     assert status == "interrupted"

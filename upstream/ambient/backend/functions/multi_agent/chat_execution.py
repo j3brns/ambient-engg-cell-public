@@ -28,7 +28,6 @@ import boto3
 from aws_lambda_powertools import Logger
 from botocore.exceptions import ClientError
 
-
 logger = Logger(service="chat-execution", level="INFO")
 
 dynamodb = boto3.resource("dynamodb")
@@ -51,7 +50,6 @@ def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
     user_message = event.get("message", "")
     is_human_response = bool(event.get("isHumanResponse"))
 
-
     if not (thread_id and session_id and agent_id):
         logger.error("Missing required event fields", extra={"event": event})
         return {"statusCode": 400, "body": "Missing required fields"}
@@ -63,7 +61,6 @@ def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
                 thread_id, session_id, agent_id, "Agent not found", user_id=user_id
             )
             return {"statusCode": 404, "body": "Agent not found"}
-
 
         agent_arn = agent_response["Item"]["agentArn"]
 
@@ -119,7 +116,6 @@ def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
             user_id=user_id,
         )
 
-
         new_status = "awaiting_human" if requires_human_input else "idle"
         _update_thread_status(
             thread_id,
@@ -143,10 +139,10 @@ def handler(event: Dict[str, Any], _context: Any) -> Dict[str, Any]:
         return {"statusCode": 500, "body": "Chat execution failed"}
 
 
-
 # ---------------------------------------------------------------------------
 # Prompt construction
 # ---------------------------------------------------------------------------
+
 
 def _build_prompt(session_id: str, user_message: str, is_human_response: bool) -> str:
     """Construct the prompt sent to the agent for this turn."""
@@ -165,11 +161,7 @@ def _build_prompt(session_id: str, user_message: str, is_human_response: bool) -
         )
 
     if history:
-        return (
-            "CONVERSATION CONTEXT:\n"
-            f"{history}\n\n"
-            f"CURRENT REQUEST: {user_message}"
-        )
+        return f"CONVERSATION CONTEXT:\n{history}\n\nCURRENT REQUEST: {user_message}"
     return user_message
 
 
@@ -191,6 +183,7 @@ def _recent_history_text(session_id: str, limit: int = 10) -> str:
 # ---------------------------------------------------------------------------
 # Response parsing
 # ---------------------------------------------------------------------------
+
 
 def _parse_agent_response(response: Dict[str, Any]) -> tuple[str, bool]:
     """Parse the AgentCore reply into (text, requires_human_input).
@@ -215,10 +208,7 @@ def _parse_agent_response(response: Dict[str, Any]) -> tuple[str, bool]:
     status = data.get("status")
     if status == "interrupted":
         question = (
-            data.get("question")
-            or data.get("human_input_question")
-            or data.get("result")
-            or ""
+            data.get("question") or data.get("human_input_question") or data.get("result") or ""
         )
         return str(question), True
 
@@ -238,10 +228,10 @@ def _parse_agent_response(response: Dict[str, Any]) -> tuple[str, bool]:
     return str(result), False
 
 
-
 # ---------------------------------------------------------------------------
 # DynamoDB helpers
 # ---------------------------------------------------------------------------
+
 
 def _ensure_conversation_exists(
     session_id: str, agent_id: str, user_id: Optional[str] = None
@@ -301,7 +291,6 @@ def _append_conversation_turn(
     )
 
 
-
 def _update_thread_status(thread_id: str, status: str, preview: str = "") -> None:
     now = datetime.utcnow().isoformat()
     update_expr = "SET #status = :status, updatedAt = :updatedAt"
@@ -325,17 +314,15 @@ def _complete_thread_with_error(
     user_id: Optional[str] = None,
 ) -> None:
     try:
-        _append_conversation_turn(
-            session_id, agent_id, "ai", f"Error: {message}", user_id=user_id
-        )
+        _append_conversation_turn(session_id, agent_id, "ai", f"Error: {message}", user_id=user_id)
     finally:
         _update_thread_status(thread_id, "idle", preview=f"Error: {message}")
-
 
 
 # ---------------------------------------------------------------------------
 # AgentCore client builder (shared with job_execution behaviour)
 # ---------------------------------------------------------------------------
+
 
 def _agentcore_client_for_arn(agent_arn: str):
     """Return a bedrock-agentcore client pinned to the region in the agent ARN."""

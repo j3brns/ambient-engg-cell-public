@@ -16,6 +16,7 @@ IDEMPOTENCY_TABLE = os.environ.get("IDEMPOTENCY_TABLE", "")
 
 dynamodb = boto3.resource("dynamodb")
 sqs_client = boto3.client("sqs")
+dynamodb_transaction_client = boto3.client("dynamodb")
 
 task_table = dynamodb.Table(TASK_REGISTRY_TABLE)
 conversation_table = dynamodb.Table(CONVERSATION_STORE_TABLE)

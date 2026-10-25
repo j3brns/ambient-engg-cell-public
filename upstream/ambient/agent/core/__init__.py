@@ -7,6 +7,8 @@ This package contains the platform integration code that rarely needs
 modification. It includes:
 
 - agent_core.py: Main agent orchestrator with BedrockAgentCore integration
+- invocation_context.py: Model-facing execution context and clarification input
+- invocation_result.py: Graph-message trace, interrupt and final-output analysis
 - tool_factory.py: Factory for creating tools from configuration
 - execution_control.py: Execution state management + loop detection + the
   `current_execution_state` ContextVar tools read at invocation time
@@ -27,7 +29,7 @@ to the model, which broke the contract. That's why it is not re-exported
 here any more.
 """
 
-from .agent_core import app, Agent
+from .agent_core import Agent, app
 from .execution_control import (
     ExecutionState,
     LoopDetector,

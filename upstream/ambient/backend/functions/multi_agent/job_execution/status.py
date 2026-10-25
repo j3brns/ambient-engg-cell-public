@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 
 from aws_lambda_powertools import Logger
-from aws_lambda_powertools.metrics import MetricUnit, Metrics
+from aws_lambda_powertools.metrics import Metrics, MetricUnit
 from botocore.exceptions import ClientError
 
 from .clients import task_table
@@ -20,9 +20,7 @@ metrics = Metrics(namespace="AmbientAgents", service="job-execution")
 ALLOWED_TASK_FIELDS = {"finalResult", "requiresAction", "executionLogs"}
 
 
-def update_task_status(
-    job_id: str, status: str, error_message: Optional[str] = None
-) -> None:
+def update_task_status(job_id: str, status: str, error_message: Optional[str] = None) -> None:
     """Set job status (and optionally an error message) atomically."""
     try:
         update_expression = "SET #status = :status, updatedAt = :updatedAt"
@@ -40,11 +38,11 @@ def update_task_status(
             ExpressionAttributeValues=values,
         )
     except Exception as exc:  # pylint: disable=broad-except
-        logger.error(
+        logger.exception(
             "Job status update failed",
             extra={"error": str(exc)},
-            exc_info=True,
         )
+        raise
 
 
 def update_task_field(job_id: str, field_name: str, field_value: Any) -> None:
@@ -62,11 +60,11 @@ def update_task_field(job_id: str, field_name: str, field_value: Any) -> None:
             },
         )
     except Exception as exc:  # pylint: disable=broad-except
-        logger.error(
+        logger.exception(
             "Job field update failed",
             extra={"field_name": field_name, "error": str(exc)},
-            exc_info=True,
         )
+        raise
 
 
 def append_execution_log(job_id: str, level: str, message: str) -> None:
@@ -104,8 +102,63 @@ def append_execution_log(job_id: str, level: str, message: str) -> None:
                 value=1,
             )
         else:
-            logger.error(
+            logger.exception(
                 "Execution log storage failed",
                 extra={"error": str(exc)},
-                exc_info=True,
             )
+            raise
+
+
+def claim_execution(job: Dict[str, Any], message_id: str) -> bool:
+    """Compare-and-set ownership; a stale reader cannot displace a newer turn."""
+    previous = job.get("executionOwner")
+    values = {":owner": message_id, ":busy": "busy", ":now": datetime.utcnow().isoformat()}
+    condition = "attribute_not_exists(executionOwner)"
+    if previous is not None:
+        condition = "executionOwner = :previous"
+        values[":previous"] = previous
+    try:
+        task_table.update_item(
+            Key={"jobId": job["jobId"]},
+            UpdateExpression="SET executionOwner = :owner, #status = :busy, updatedAt = :now",
+            ConditionExpression=condition,
+            ExpressionAttributeNames={"#status": "status"},
+            ExpressionAttributeValues=values,
+        )
+        return True
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise
+
+
+def publish_execution(job_id: str, message_id: str, status: str, text: str) -> bool:
+    """Atomically publish a complete result only for the current execution."""
+    values = {
+        ":owner": message_id,
+        ":status": status,
+        ":action": status == "interrupted",
+        ":text": text,
+        ":now": datetime.utcnow().isoformat(),
+    }
+    expression = "SET #status = :status, requiresAction = :action, updatedAt = :now"
+    if status == "error":
+        expression += ", errorMessage = :text REMOVE finalResult"
+    elif status == "completed":
+        expression += ", finalResult = :text REMOVE errorMessage"
+    else:
+        values.pop(":text")
+        expression += " REMOVE finalResult, errorMessage"
+    try:
+        task_table.update_item(
+            Key={"jobId": job_id},
+            UpdateExpression=expression,
+            ConditionExpression="executionOwner = :owner",
+            ExpressionAttributeNames={"#status": "status"},
+            ExpressionAttributeValues=values,
+        )
+        return True
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise

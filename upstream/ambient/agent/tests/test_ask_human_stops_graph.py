@@ -15,12 +15,11 @@ from __future__ import annotations
 
 from typing import Any, List
 
+from core.tool_factory import ToolFactory
 from langchain.agents import create_agent
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.tools import Tool
-
-from core.tool_factory import ToolFactory
 from tools.human_input import HUMAN_INPUT_SENTINEL
 
 
@@ -56,9 +55,7 @@ def test_ask_human_ends_the_run_before_the_next_model_turn():
     side_effects: List[str] = []
     graph = _build_graph(
         [
-            _tool_call_message(
-                "ask_human", {"question": "Approve the change?"}, "call-1"
-            ),
+            _tool_call_message("ask_human", {"question": "Approve the change?"}, "call-1"),
             # If the graph does not stop, the model gets another turn and
             # acts without waiting for the human.
             _tool_call_message("apply_change", {"arg": "change"}, "call-2"),

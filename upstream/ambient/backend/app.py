@@ -1,12 +1,13 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
-import yaml
 import os
+
 import aws_cdk as cdk
+import yaml
 from cdk_nag import AwsSolutionsChecks
+from infrastructure.config import AppConfig, CognitoConfig, MonitoringConfig
 from infrastructure.infrastructure_stack import InfrastructureStack
 from infrastructure.multi_agent_stack import MultiAgentStack
-from infrastructure.config import AppConfig, MonitoringConfig, CognitoConfig
 
 # Load app configuration
 try:

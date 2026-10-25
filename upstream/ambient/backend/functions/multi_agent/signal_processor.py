@@ -7,27 +7,26 @@ Processes triggered ambient signals and creates jobs for assigned agents.
 """
 
 import json
-import boto3
-import uuid
 import os
+import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
+from urllib.parse import unquote_plus
+
+import boto3
 from aws_lambda_powertools import Logger
-from botocore.exceptions import ClientError
-from aws_lambda_powertools.metrics import MetricUnit, Metrics
+from aws_lambda_powertools.metrics import Metrics, MetricUnit
 from aws_lambda_powertools.utilities.idempotency import (
     DynamoDBPersistenceLayer,
     IdempotencyConfig,
     idempotent_function,
 )
-from boto3.dynamodb.conditions import Key
-
-
+from botocore.exceptions import ClientError
+from signal_event_matching import find_matching_signals
 
 # Configure logging
 logger = Logger(service="signal-processor", level="INFO")
 metrics = Metrics(namespace="AmbientAgents", service="signal-processor")
-
 
 # Initialize AWS clients
 dynamodb = boto3.resource("dynamodb")
@@ -49,10 +48,7 @@ JOB_EXECUTION_QUEUE_URL = os.environ.get("JOB_EXECUTION_QUEUE_URL", "")
 # Minimum gap between auto-executed firings of the same signal. Defends
 # against a burst of uploads turning into an unmetered burst of Bedrock
 # invocations.
-AUTO_EXECUTE_COOLDOWN_SECONDS = int(
-    os.environ.get("AUTO_EXECUTE_COOLDOWN_SECONDS", "60")
-)
-
+AUTO_EXECUTE_COOLDOWN_SECONDS = int(os.environ.get("AUTO_EXECUTE_COOLDOWN_SECONDS", "60"))
 
 # Powertools idempotency persistence layer. Keyed on
 # `(signalId, bucket, key, eventName, eTag)` so an S3 retry of the same
@@ -84,13 +80,14 @@ def process_s3_signal(event: Dict[str, Any]) -> Dict[str, Any]:
         for record in event["Records"]:
             # Verify this is an S3 event
             if record.get("eventSource") != "aws:s3":
-                logger.warning(f"Skipping non-S3 event: {record.get('eventSource')}")
+                logger.warning("Skipping non-S3 event: %s", record.get("eventSource"))
                 continue
 
             # Extract S3 event details
             s3_info = record.get("s3", {})
             bucket_name = s3_info.get("bucket", {}).get("name")
             object_key = s3_info.get("object", {}).get("key")
+            object_key = unquote_plus(object_key) if object_key else object_key
             event_time = record.get("eventTime")
             event_name = record.get("eventName")
 
@@ -112,50 +109,7 @@ def process_s3_signal(event: Dict[str, Any]) -> Dict[str, Any]:
             # table grows; the old scan was O(tableSize).
             signals_table = dynamodb.Table(SIGNALS_TABLE)
 
-            response = signals_table.query(
-                IndexName="bucketName-signalId-index",
-                KeyConditionExpression=Key("bucketName").eq(bucket_name),
-                FilterExpression=(
-                    "signalType = :type AND enabled = :enabled"
-                ),
-                ExpressionAttributeValues={
-                    ":type": "s3_file_upload",
-                    ":enabled": True,
-                },
-            )
-
-            matching_signals = []
-            for signal in response.get("Items", []):
-
-                config = signal.get("configuration", {})
-                signal_bucket = config.get("bucketName")
-                signal_prefix = config.get("prefix", "")
-                signal_suffix = config.get("suffix", "")
-
-                # Defensive strip: pre-refactor signal rows may carry
-                # trailing whitespace. S3 event payloads never do, so
-                # without this trim the equality check below would miss
-                # legitimate matches.
-                if isinstance(signal_bucket, str):
-                    signal_bucket = signal_bucket.strip()
-                if isinstance(signal_prefix, str):
-                    signal_prefix = signal_prefix.strip()
-                if isinstance(signal_suffix, str):
-                    signal_suffix = signal_suffix.strip()
-
-                # Check if this signal matches the event
-                if signal_bucket == bucket_name:
-                    # Check prefix match
-                    prefix_match = not signal_prefix or object_key.startswith(
-                        signal_prefix
-                    )
-                    # Check suffix match
-                    suffix_match = not signal_suffix or object_key.endswith(
-                        signal_suffix
-                    )
-
-                    if prefix_match and suffix_match:
-                        matching_signals.append(signal)
+            matching_signals = find_matching_signals(signals_table, bucket_name, object_key)
 
             logger.info(
                 "Matching signals found",
@@ -171,7 +125,6 @@ def process_s3_signal(event: Dict[str, Any]) -> Dict[str, Any]:
                     unit=MetricUnit.Count,
                     value=len(matching_signals),
                 )
-
 
             # Process each matching signal
             for signal in matching_signals:
@@ -190,11 +143,8 @@ def process_s3_signal(event: Dict[str, Any]) -> Dict[str, Any]:
                     )
                     results.append(result)
 
-                    # Update signal trigger count
-                    update_signal_stats(signal["signalId"])
-
                 except Exception as e:
-                    logger.error(f"Error processing signal {signal['signalId']}: {e}")
+                    logger.error("Error processing signal %s: %s", signal["signalId"], e)
                     results.append({"signalId": signal["signalId"], "error": str(e)})
 
         return {
@@ -208,9 +158,7 @@ def process_s3_signal(event: Dict[str, Any]) -> Dict[str, Any]:
         }
 
     except Exception as e:
-        logger.error(
-            "S3 signal processing failed", extra={"error": str(e)}, exc_info=True
-        )
+        logger.exception("S3 signal processing failed", extra={"error": str(e)})
         return {
             "statusCode": 500,
             "body": json.dumps({"error": "Internal server error"}),
@@ -246,8 +194,7 @@ def _try_claim_auto_execute_slot(signal_id: str) -> bool:
             Key={"signalId": signal_id},
             UpdateExpression="SET lastAutoExecuteAt = :now",
             ConditionExpression=(
-                "attribute_not_exists(lastAutoExecuteAt) "
-                "OR lastAutoExecuteAt <= :cutoff"
+                "attribute_not_exists(lastAutoExecuteAt) OR lastAutoExecuteAt <= :cutoff"
             ),
             ExpressionAttributeValues={
                 ":now": now.isoformat(),
@@ -256,17 +203,12 @@ def _try_claim_auto_execute_slot(signal_id: str) -> bool:
         )
         return True
     except ClientError as exc:
-        if (
-            exc.response.get("Error", {}).get("Code")
-            == "ConditionalCheckFailedException"
-        ):
+        if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
             return False
         raise
 
 
-def _create_task_for_signal_impl(
-    signal: Dict[str, Any], payload: Dict[str, Any]
-) -> Dict[str, Any]:
+def _create_task_for_signal_impl(signal: Dict[str, Any], payload: Dict[str, Any]) -> Dict[str, Any]:
     """Create a job for a triggered signal (non-idempotent core)."""
     try:
         job_id = str(uuid.uuid4())
@@ -348,7 +290,6 @@ Payload: {json.dumps(payload, indent=2)}
             },
         }
 
-
         # Store job in DynamoDB
         task_table = dynamodb.Table(TASK_REGISTRY_TABLE)
         task_table.put_item(Item=task_item)
@@ -401,13 +342,12 @@ Payload: {json.dumps(payload, indent=2)}
                         value=1,
                     )
                 except Exception as enqueue_error:  # noqa: BLE001
-                    logger.error(
+                    logger.exception(
                         "Auto-execute enqueue failed; resetting job to idle",
                         extra={
                             "job_id": job_id,
                             "error": str(enqueue_error),
                         },
-                        exc_info=True,
                     )
                     task_table.update_item(
                         Key={"jobId": job_id},
@@ -419,6 +359,8 @@ Payload: {json.dumps(payload, indent=2)}
                         },
                     )
 
+        update_signal_stats(signal["signalId"])
+
         return {
             "signalId": signal["signalId"],
             "jobId": job_id,
@@ -427,15 +369,11 @@ Payload: {json.dumps(payload, indent=2)}
         }
 
     except Exception as e:
-        logger.error(
-            "Job creation for signal failed", extra={"error": str(e)}, exc_info=True
-        )
+        logger.exception("Job creation for signal failed", extra={"error": str(e)})
         raise
 
 
-def create_task_for_signal(
-    signal: Dict[str, Any], payload: Dict[str, Any]
-) -> Dict[str, Any]:
+def create_task_for_signal(signal: Dict[str, Any], payload: Dict[str, Any]) -> Dict[str, Any]:
     """Idempotent wrapper around `_create_task_for_signal_impl`.
 
     When the idempotency table is configured, duplicate deliveries of the
@@ -459,10 +397,7 @@ def create_task_for_signal(
     event_name = payload.get("eventName", "")
     etag = payload.get("eTag", "")
     event_time = payload.get("eventTime", "")
-    idempotency_key = (
-        f"signal:{signal_id}:{bucket}:{key}:"
-        f"{event_name}:{etag}:{event_time}"
-    )
+    idempotency_key = f"signal:{signal_id}:{bucket}:{key}:{event_name}:{etag}:{event_time}"
 
     @idempotent_function(
         data_keyword_argument="request",
@@ -497,16 +432,13 @@ def update_signal_stats(signal_id: str) -> None:
         logger.info("Signal stats updated", extra={"signal_id": signal_id})
 
     except Exception as e:
-        logger.error(
-            "Signal stats update failed", extra={"error": str(e)}, exc_info=True
-        )
+        logger.exception("Signal stats update failed", extra={"error": str(e)})
 
 
 @metrics.log_metrics(capture_cold_start_metric=True)
 def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
     """Main Lambda handler for signal processing"""
     try:
-
         # Log only the event shape at INFO, not the full payload. The
         # full S3 event includes bucket/key names, which are per-user
         # upload activity - logging it verbatim on every invocation
@@ -526,9 +458,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
                 return process_s3_signal(event)
 
         # If not an S3 event, log and return error
-        logger.warning(
-            "Unsupported event type", extra={"event_keys": list(event.keys())}
-        )
+        logger.warning("Unsupported event type", extra={"event_keys": list(event.keys())})
         return {
             "statusCode": 400,
             "body": json.dumps(
@@ -537,11 +467,7 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
         }
 
     except Exception as e:
-        logger.error(
-            "Unhandled error in signal processor",
-            extra={"error": str(e)},
-            exc_info=True,
-        )
+        logger.exception("Unhandled error in signal processor", extra={"error": str(e)})
         return {
             "statusCode": 500,
             "body": json.dumps({"error": "Internal server error"}),

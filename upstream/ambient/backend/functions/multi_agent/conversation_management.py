@@ -1,13 +1,13 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 import json
-import boto3
 import os
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
+
+import boto3
 from aws_lambda_powertools import Logger
 from botocore.exceptions import ClientError
-
 
 # Configure logging
 logger = Logger(service="conversation-management", level="INFO")
@@ -60,8 +60,9 @@ def handler(event: Dict[str, Any], context: Any) -> Dict[str, Any]:
             return create_response(405, {"error": "Method not allowed"})
 
     except Exception as e:
-        logger.error(
-            "Conversation management failed", extra={"error": str(e)}, exc_info=True
+        logger.exception(
+            "Conversation management failed",
+            extra={"error": str(e)},
         )
         return create_response(500, {"error": "Conversation management failed"})
 
@@ -119,10 +120,9 @@ def get_conversation_history(
         )
 
     except Exception as e:
-        logger.error(
+        logger.exception(
             "Conversation history retrieval failed",
             extra={"error": str(e)},
-            exc_info=True,
         )
         return create_response(500, {"error": "Failed to get conversation history"})
 
@@ -165,17 +165,13 @@ def get_conversation_context(
         # Add summary of key information if conversation is long
         if len(messages) > 10:
             context_parts.append("CONVERSATION SUMMARY:")
-            context_parts.append(
-                "This is a continuation of an ongoing conversation. Key context:"
-            )
+            context_parts.append("This is a continuation of an ongoing conversation. Key context:")
 
             # Extract key information from early messages
             early_messages = messages[:5]
             for msg in early_messages:
                 if msg["type"] == "human" and len(msg["content"]) > 20:
-                    context_parts.append(
-                        f"- User initially requested: {msg['content'][:100]}..."
-                    )
+                    context_parts.append(f"- User initially requested: {msg['content'][:100]}...")
                     break
 
             context_parts.append("")
@@ -193,17 +189,14 @@ def get_conversation_context(
         )
 
     except Exception as e:
-        logger.error(
+        logger.exception(
             "Conversation context retrieval failed",
             extra={"error": str(e)},
-            exc_info=True,
         )
         return create_response(500, {"error": "Failed to get conversation context"})
 
 
-def _ensure_conversation_exists(
-    session_id: str, agent_id: Optional[str], user_id: str
-) -> None:
+def _ensure_conversation_exists(session_id: str, agent_id: Optional[str], user_id: str) -> None:
     """Create the conversation item if it does not exist (conditional put)."""
     now = datetime.utcnow().isoformat()
     ttl = int((datetime.utcnow() + timedelta(days=30)).timestamp())
@@ -225,9 +218,7 @@ def _ensure_conversation_exists(
             raise
 
 
-def add_conversation_message(
-    session_id: str, user_id: str, body: Dict[str, Any]
-) -> Dict[str, Any]:
+def add_conversation_message(session_id: str, user_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
     """Append a message to the conversation using atomic list_append."""
     try:
         message_type = body.get("type")
@@ -251,8 +242,7 @@ def add_conversation_message(
                 400,
                 {
                     "error": (
-                        f"content must be a string of {max_message_length} "
-                        "characters or fewer"
+                        f"content must be a string of {max_message_length} characters or fewer"
                     )
                 },
             )
@@ -320,13 +310,11 @@ def add_conversation_message(
         )
 
     except Exception as e:
-        logger.error(
+        logger.exception(
             "Conversation message addition failed",
             extra={"error": str(e)},
-            exc_info=True,
         )
         return create_response(500, {"error": "Failed to add message"})
-
 
 
 def verify_user_access_to_session(user_id: str, session_id: str) -> bool:
@@ -350,11 +338,11 @@ def verify_user_access_to_session(user_id: str, session_id: str) -> bool:
             return True
         return False
     except Exception as e:
-        logger.error(
-            "User access verification failed", extra={"error": str(e)}, exc_info=True
+        logger.exception(
+            "User access verification failed",
+            extra={"error": str(e)},
         )
         return False  # Deny access on error (fail-closed)
-
 
 
 def create_response(status_code: int, body: Dict[str, Any]) -> Dict[str, Any]:

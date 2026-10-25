@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 import { useEffect } from "react";
-import { Authenticator, useTheme } from "@aws-amplify/ui-react";
+import { Authenticator } from "@aws-amplify/ui-react";
 import { APP_NAME } from "../common/constants";
 
 interface CustomLoginLayoutProps {
@@ -11,7 +11,6 @@ interface CustomLoginLayoutProps {
 export default function CustomLoginLayout({
   children,
 }: CustomLoginLayoutProps) {
-  const { tokens } = useTheme();
 
   // Add custom CSS to remove borders and make form seamless
   useEffect(() => {

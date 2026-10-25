@@ -1,6 +1,6 @@
 # 0012: Import upstream history through the trusted repository runner
 
-Date: 25 October 2026 · Status: Selected; execution pending
+Date: 25 October 2026 · Status: Accepted; executed and verified
 
 ## Decision
 
@@ -8,7 +8,7 @@ In the context of **importing a pinned public baseline into a private repository
 
 ## Alternatives and consequences
 
-Copying text through the connector loses binary assets and source ancestry. Recreating local commits is acceptable only when their exact original SHA and tree match; it does not supply absent source history. The local project snapshot has now been verified against its authentic shallow commit. The import runner fetches the fixed upstream SHA, checks all blobs/modes, retains notices and pushes only the named ingestion branch without force. No credentials are exported in the bundle.
+Copying text through the connector loses binary assets and source ancestry. Recreating local commits is acceptable only when their exact original SHA and tree match; it does not supply absent source history. The local project snapshot was verified against its authentic shallow commit; the trusted runner subsequently imported full upstream history and supplied a verified normal clone. The import runner fetches the fixed upstream SHA, checks all blobs/modes, retains notices and pushes only the named ingestion branch without force. No credentials are exported in the bundle.
 
 The documentation guard checks project first-parent history so inherited upstream commits are not incorrectly judged against this project's root documentation rules. The import manifest remains independently inspectable. This is development tooling, not application orchestration.
 

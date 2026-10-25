@@ -217,8 +217,10 @@ Create `tools/my_custom_tool.py`:
 My custom tool description
 """
 
+
 def create_my_tool_func():
     """Create the tool function for LangChain"""
+
     def my_tool_wrapper(input_param: str) -> str:
         """
         Tool description that the agent will see.
@@ -243,7 +245,7 @@ from .my_custom_tool import create_my_tool_func
 
 __all__ = [
     # ... existing tools ...
-    'create_my_tool_func',
+    "create_my_tool_func",
 ]
 ```
 
@@ -259,7 +261,7 @@ def _create_my_custom_tool(self, tool_config: Dict[str, Any]) -> Tool:
     return Tool(
         name=tool_config.get("name", "my_tool"),
         description=tool_config.get("description", "My custom tool"),
-        func=my_func
+        func=my_func,
     )
 ```
 
@@ -354,10 +356,7 @@ tools:
 # test_agent.py
 from agent import agent
 
-result = agent.invoke({
-    "prompt": "Calculate 2 + 2",
-    "session_id": "test-session"
-})
+result = agent.invoke({"prompt": "Calculate 2 + 2", "session_id": "test-session"})
 
 print(result)
 ```
@@ -414,7 +413,7 @@ guardrail - never use this for a real deployment.
 
 ## 📚 Additional Resources
 
-- [Platform Documentation](../docs/README.md)
+- [Platform Documentation](../README.md)
 - [Bedrock AgentCore Docs](https://github.com/awslabs/bedrock-agentcore)
 - [LangChain Documentation](https://python.langchain.com/)
 

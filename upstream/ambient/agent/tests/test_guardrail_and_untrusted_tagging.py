@@ -28,10 +28,9 @@ from typing import Any, Dict
 from unittest import mock
 
 import pytest
-
 from core.agent_core import (
-    ALLOW_UNGUARDED_ENV_VAR,
     ALLOW_UNGUARDED_ENV_VALUE,
+    ALLOW_UNGUARDED_ENV_VAR,
     GuardrailNotConfiguredError,
     resolve_chat_bedrock_kwargs,
 )
@@ -85,21 +84,15 @@ def test_guardrail_configured_is_attached():
 def test_missing_guardrail_fails_closed_by_default(guardrail_id, guardrail_version):
     """No guardrail configured, and no explicit opt-out -> refuse to start."""
     with pytest.raises(GuardrailNotConfiguredError):
-        resolve_chat_bedrock_kwargs(
-            _bedrock_cfg(guardrail_id, guardrail_version), env={}
-        )
+        resolve_chat_bedrock_kwargs(_bedrock_cfg(guardrail_id, guardrail_version), env={})
 
 
 def test_missing_guardrail_with_wrong_opt_out_value_still_fails_closed():
     """Only the exact documented value opts out - typos/blank do not."""
     with pytest.raises(GuardrailNotConfiguredError):
-        resolve_chat_bedrock_kwargs(
-            _bedrock_cfg(), env={ALLOW_UNGUARDED_ENV_VAR: "1"}
-        )
+        resolve_chat_bedrock_kwargs(_bedrock_cfg(), env={ALLOW_UNGUARDED_ENV_VAR: "1"})
     with pytest.raises(GuardrailNotConfiguredError):
-        resolve_chat_bedrock_kwargs(
-            _bedrock_cfg(), env={ALLOW_UNGUARDED_ENV_VAR: ""}
-        )
+        resolve_chat_bedrock_kwargs(_bedrock_cfg(), env={ALLOW_UNGUARDED_ENV_VAR: ""})
 
 
 def test_missing_guardrail_with_explicit_opt_out_runs_unguarded():
@@ -179,13 +172,10 @@ def test_malicious_s3_trigger_metadata_is_wrapped_in_untrusted_tags():
     """A crafted S3 object key (fully attacker-controlled, since the
     uploader names the file) must stay inside the untrusted tag, not
     leak into the surrounding instruction text the agent builds."""
-    from core.agent_core import Agent
+    from core.invocation_context import build_execution_context_block
 
-    agent = Agent.__new__(Agent)  # bypass __init__ (no model/tool setup needed)
-    agent.session_states = {}
-
-    context_block = agent._build_execution_context_block(
-        session_id="test-session",
+    context_block = build_execution_context_block(
+        execution_state=None,
         task_metadata={
             "triggerPayload": {
                 "eventSource": "s3",

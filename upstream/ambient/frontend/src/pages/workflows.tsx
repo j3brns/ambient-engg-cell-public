@@ -1,7 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 import {
-  AppLayout,
   Container,
   Header,
   SpaceBetween,
@@ -12,19 +11,16 @@ import {
   Button,
   Cards,
   Badge,
-  Link,
   ExpandableSection,
 } from "@cloudscape-design/components";
-import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import BaseAppLayout from "../components/base-app-layout";
 import { apiClient } from "../common/api-client/api-clients";
-import { DashboardStats, Job, Agent } from "../types/multi-agent";
+import { Job, Agent } from "../types/multi-agent";
 
 export default function WorkflowsPage() {
   const navigate = useNavigate();
-  const [selectedItems, setSelectedItems] = useState<Job[]>([]);
 
   // Fetch dashboard statistics
   const {
@@ -49,7 +45,7 @@ export default function WorkflowsPage() {
   });
 
   // Fetch agents for context
-  const { data: agentsData, isLoading: agentsLoading } = useQuery({
+  const { data: agentsData } = useQuery({
     queryKey: ["agents-list"],
     queryFn: () => apiClient.multiAgentClient.listAgents({ pageSize: 100 }),
   });
@@ -316,7 +312,7 @@ export default function WorkflowsPage() {
                 <SpaceBetween size="s">
                   {dashboardStats.recentActivity
                     .slice(0, 4)
-                    .map((activity: any) => (
+                    .map((activity) => (
                       <Box key={activity.id}>
                         <Box variant="small" color="text-body-secondary">
                           {formatTimestamp(activity.timestamp)}

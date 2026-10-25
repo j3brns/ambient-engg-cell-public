@@ -6,7 +6,7 @@ Use [AGENTS.md](../AGENTS.md) for rules and task-specific reading; [session revi
 
 ## Current work
 
-Start AMB-00 in [the ingestion plan](AMBIENT_INGESTION_PLAN.md). Ingest and reproduce the ambient baseline, contract-test with pinned Floci, then extract testable responsibilities. Kiro is a separate later feature. Use a clean branch from current main for ingestion work, per the latest owner instruction; the earlier direct-main route is superseded for this work. No source work has started. An authentic local checkout is needed for source work; container readiness gates Floci execution separately.
+The complete pinned ambient source is imported; local extraction and mocked/emulated verification are in progress. See [the ingestion plan](AMBIENT_INGESTION_PLAN.md) for gates and [the implementation ledger](IMPLEMENTATION_PLAN.md) for current evidence and blockers. Kiro remains a separate later feature. Continue on the ingestion branch with isolated writers and candidate-specific receipts. No live AWS execution is authorised.
 
 ## Verification
 
@@ -14,7 +14,7 @@ Use uv 0.11.33 and Python 3.11.14, locked setup and make check as documented in 
 
 ## Repository context
 
-The source of record is main in j3brns/ambient-engg-cell-public; foundation PRs #1 and #3 are merged. Issue #2 tracks the implementation ledger. This session's local repository was materialised through the authenticated GitHub connector and has no committed local ancestry; staged local checks do not establish remote history. A successor should prefer a normal authenticated clone of the review branch. Preserve any uncommitted local changes before replacing this working copy. Do not force-push, invent ancestry or treat the local unborn main as the remote main.
+The source of record is main in j3brns/ambient-engg-cell-public; foundation PRs #1 and #3 are merged and issue #2 tracks the implementation ledger. A normal clone verifies remote import commit `eecd3a80f856a176d050ae7fef56ad3fe5111d6d`. The earlier unborn-checkout blocker is resolved. Preserve uncommitted work and verify the exact candidate before publishing.
 
 ## Evidence limits
 

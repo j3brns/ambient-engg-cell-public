@@ -5,6 +5,12 @@
  * and version checking after deployments
  */
 
+declare global {
+  interface Window {
+    APP_VERSION?: string;
+  }
+}
+
 export interface CacheHelper {
   clearCache(): Promise<void>;
   checkForUpdates(): Promise<boolean>;
@@ -126,7 +132,7 @@ class CacheHelperImpl implements CacheHelper {
   getAppVersion(): string {
     return (
       localStorage.getItem(this.VERSION_KEY) ||
-      (window as any).APP_VERSION ||
+      window.APP_VERSION ||
       "1.0.0"
     );
   }
@@ -136,7 +142,7 @@ class CacheHelperImpl implements CacheHelper {
    */
   setAppVersion(version: string): void {
     localStorage.setItem(this.VERSION_KEY, version);
-    (window as any).APP_VERSION = version;
+    window.APP_VERSION = version;
   }
 
   /**
@@ -226,7 +232,7 @@ export const initializeCacheHelper = async () => {
         serverVersion,
       );
     }
-  } catch (error) {
+  } catch {
     console.log("Could not fetch initial version, using fallback");
     // Set a fallback version
     cacheHelper.setAppVersion("1.0.0");

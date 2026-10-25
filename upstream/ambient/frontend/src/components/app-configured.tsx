@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import {
   ThemeProvider,
   defaultDarkModeOverride,
-  useTheme,
 } from "@aws-amplify/ui-react";
 import { StorageHelper } from "../common/helpers/storage-helper";
 import { Mode } from "@cloudscape-design/global-styles";
@@ -17,7 +16,6 @@ import App from "../app";
 import "@aws-amplify/ui-react/styles.css";
 
 export default function AppConfigured() {
-  const { tokens } = useTheme();
   const [config, setConfig] = useState<ResourcesConfig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [theme, setTheme] = useState(StorageHelper.getTheme());
@@ -44,8 +42,8 @@ export default function AppConfigured() {
 
   // Listen for authentication state changes to force re-mount of login layout
   useEffect(() => {
-    const hubListener = (data: any) => {
-      const { event } = data.payload;
+    const unsubscribe = Hub.listen("auth", (data) => {
+      const event: string = data.payload.event;
 
       if (event === "signedOut" || event === "signOut") {
         console.log(
@@ -53,9 +51,7 @@ export default function AppConfigured() {
         );
         setAuthStateKey((prev) => prev + 1);
       }
-    };
-
-    const unsubscribe = Hub.listen("auth", hubListener);
+    });
 
     return () => {
       unsubscribe();

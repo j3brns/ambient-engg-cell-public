@@ -23,7 +23,6 @@ from unittest import mock
 
 import pytest
 
-
 # ---------------------------------------------------------------------------
 # Path bootstrap - point pytest at the Lambda source tree.
 # ---------------------------------------------------------------------------
@@ -112,6 +111,8 @@ def _stub_boto3():
     """Replace boto3.client / boto3.resource so module import stays offline."""
     import boto3
 
-    with mock.patch.object(boto3, "client", side_effect=_stub_boto3_factory), \
-            mock.patch.object(boto3, "resource", side_effect=_stub_boto3_resource):
+    with (
+        mock.patch.object(boto3, "client", side_effect=_stub_boto3_factory),
+        mock.patch.object(boto3, "resource", side_effect=_stub_boto3_resource),
+    ):
         yield

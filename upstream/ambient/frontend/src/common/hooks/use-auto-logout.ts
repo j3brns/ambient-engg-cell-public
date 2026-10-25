@@ -20,18 +20,16 @@ export const useAutoLogout = ({
 }: UseAutoLogoutOptions = {}) => {
   const queryClient = useQueryClient();
 
-  // If auto-logout is disabled, return early with no-op functions
-  if (!AUTO_LOGOUT_CONFIG.ENABLED) {
-    return {
-      extendSession: () => {},
-      logout: () => {},
-      getRemainingTime: () => 0,
-    };
-  }
   const warningTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastActivityRef = useRef<number>(Date.now());
   const warningTriggeredRef = useRef<boolean>(false);
+
+  // Keep callbacks current without restarting the inactivity countdown on render.
+  const callbacksRef = useRef({ onWarning, onLogout });
+  useEffect(() => {
+    callbacksRef.current = { onWarning, onLogout };
+  }, [onWarning, onLogout]);
 
   const handleLogout = useCallback(async () => {
     try {
@@ -40,7 +38,7 @@ export const useAutoLogout = ({
       console.log("Query cache cleared on logout");
 
       await signOut();
-      onLogout?.();
+      callbacksRef.current.onLogout?.();
       // Reload the page to show the sign-in screen
       window.location.reload();
     } catch (error) {
@@ -48,14 +46,15 @@ export const useAutoLogout = ({
       // Force reload even if signOut fails
       window.location.reload();
     }
-  }, [onLogout, queryClient]);
+  }, [queryClient]);
 
   const handleWarning = useCallback(() => {
     warningTriggeredRef.current = true;
-    onWarning?.();
-  }, [onWarning]);
+    callbacksRef.current.onWarning?.();
+  }, []);
 
   const resetTimer = useCallback(() => {
+    if (!AUTO_LOGOUT_CONFIG.ENABLED) return;
     lastActivityRef.current = Date.now();
     warningTriggeredRef.current = false;
 
@@ -83,6 +82,8 @@ export const useAutoLogout = ({
   }, [resetTimer]);
 
   useEffect(() => {
+    if (!AUTO_LOGOUT_CONFIG.ENABLED) return;
+
     // Activity events to track
     const events = [
       "mousedown",
@@ -96,30 +97,6 @@ export const useAutoLogout = ({
     // Throttle activity tracking to avoid excessive timer resets
     let throttleTimeout: ReturnType<typeof setTimeout> | null = null;
 
-    // Local timer reset function to avoid stale closures
-    const localResetTimer = () => {
-      lastActivityRef.current = Date.now();
-      warningTriggeredRef.current = false;
-
-      // Clear existing timers
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-      }
-      if (warningTimeoutRef.current) {
-        clearTimeout(warningTimeoutRef.current);
-      }
-
-      // Set warning timer
-      const warningTime = (timeoutMinutes - warningMinutes) * 60 * 1000;
-      if (warningTime > 0) {
-        warningTimeoutRef.current = setTimeout(handleWarning, warningTime);
-      }
-
-      // Set single logout timer for total timeout - this will fire regardless of modal state
-      const logoutTime = timeoutMinutes * 60 * 1000;
-      timeoutRef.current = setTimeout(handleLogout, logoutTime);
-    };
-
     const handleActivity = () => {
       // Completely ignore all activity once warning is triggered
       if (throttleTimeout || warningTriggeredRef.current) return;
@@ -127,7 +104,7 @@ export const useAutoLogout = ({
       throttleTimeout = setTimeout(() => {
         // Double check warning state before resetting
         if (!warningTriggeredRef.current) {
-          localResetTimer();
+          resetTimer();
         }
         throttleTimeout = null;
       }, 1000); // Throttle to once per second
@@ -139,7 +116,7 @@ export const useAutoLogout = ({
     });
 
     // Initialize timer
-    localResetTimer();
+    resetTimer();
 
     // Cleanup
     return () => {
@@ -157,23 +134,15 @@ export const useAutoLogout = ({
         clearTimeout(throttleTimeout);
       }
     };
-  }, []); // Remove all dependencies to prevent infinite re-initialization
+  }, [resetTimer]);
 
   return {
     extendSession,
-    logout: handleLogout, // Expose the logout function
+    logout: AUTO_LOGOUT_CONFIG.ENABLED ? handleLogout : () => {},
     getRemainingTime: () => {
-      if (warningTriggeredRef.current) {
-        // If warning is active, return the warning time remaining
-        const elapsed = Date.now() - lastActivityRef.current;
-        const warningStartTime = (timeoutMinutes - warningMinutes) * 60 * 1000;
-        const remaining = timeoutMinutes * 60 * 1000 - elapsed;
-        return Math.max(0, remaining);
-      } else {
-        const elapsed = Date.now() - lastActivityRef.current;
-        const remaining = timeoutMinutes * 60 * 1000 - elapsed;
-        return Math.max(0, remaining);
-      }
+      if (!AUTO_LOGOUT_CONFIG.ENABLED) return 0;
+      const elapsed = Date.now() - lastActivityRef.current;
+      return Math.max(0, timeoutMinutes * 60 * 1000 - elapsed);
     },
   };
 };

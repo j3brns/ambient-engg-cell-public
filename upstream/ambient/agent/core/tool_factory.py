@@ -16,7 +16,6 @@ from typing import Any, Dict, List, Tuple
 
 import yaml
 from langchain_core.tools import Tool
-
 from tools import (
     create_calculator_tool_func,
     create_human_input_tool_func,
@@ -66,9 +65,7 @@ class ToolFactory:
     def _create_calculator_tool(tool_config: Dict[str, Any]) -> Tool:
         return Tool(
             name=tool_config.get("name", "calculator"),
-            description=tool_config.get(
-                "description", "Perform mathematical calculations"
-            ),
+            description=tool_config.get("description", "Perform mathematical calculations"),
             func=create_calculator_tool_func(),
         )
 
@@ -76,9 +73,7 @@ class ToolFactory:
     def _create_human_input_tool(tool_config: Dict[str, Any]) -> Tool:
         return Tool(
             name=tool_config.get("name", "ask_human"),
-            description=tool_config.get(
-                "description", "Ask a human for input or clarification"
-            ),
+            description=tool_config.get("description", "Ask a human for input or clarification"),
             func=create_human_input_tool_func(),
             # End the graph run as soon as the tool returns so the model
             # never gets another turn (and cannot act) before the human
@@ -99,9 +94,7 @@ class ToolFactory:
     def _create_s3_list_tool(tool_config: Dict[str, Any]) -> Tool:
         return Tool(
             name=tool_config.get("name", "list_s3_files"),
-            description=tool_config.get(
-                "description", "List files in Amazon S3 buckets"
-            ),
+            description=tool_config.get("description", "List files in Amazon S3 buckets"),
             func=create_s3_list_tool_func(),
         )
 
@@ -115,9 +108,7 @@ def load_config() -> Dict[str, Any]:
     if not os.path.exists(config_path):
         template_path = os.path.join(agent_dir, "config.template.yaml")
         if os.path.exists(template_path):
-            logger.warning(
-                "Using config template", extra={"template_path": template_path}
-            )
+            logger.warning("Using config template", extra={"template_path": template_path})
             config_path = template_path
         else:
             raise FileNotFoundError(

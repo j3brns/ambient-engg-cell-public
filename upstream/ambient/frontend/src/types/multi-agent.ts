@@ -14,7 +14,7 @@ export interface Agent {
   platformCompatibility: "full" | "limited"; // Platform feature compatibility flag
   createdAt: string;
   updatedAt: string;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 // Deprecated - keeping for backward compatibility, will be replaced with free-form capabilities
@@ -81,7 +81,7 @@ export interface CreateAgentRequest {
   agentType: Agent["agentType"];
   description?: string;
   capabilities?: string; // Changed to string to match Agent interface
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export interface UpdateAgentRequest {
@@ -89,7 +89,7 @@ export interface UpdateAgentRequest {
   description?: string;
   status?: Agent["status"];
   capabilities?: AgentCapability[];
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export interface CreateTaskRequest {
@@ -215,14 +215,14 @@ export interface SignalConfiguration {
   prefix?: string;
   suffix?: string;
   fileTypes?: string[];
-  eventPattern?: Record<string, any>;
+  eventPattern?: Record<string, unknown>;
 }
 
 export interface SignalActivity {
   id: string;
   timestamp: string;
   event: string;
-  payload: Record<string, any>;
+  payload: Record<string, unknown>;
   status: "success" | "error";
   error?: string;
 }

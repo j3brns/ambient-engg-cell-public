@@ -13,8 +13,8 @@ This is the implementation ledger. ADRs own design decisions; the OKF corpus exp
 | F05 | Ownership and contributor/security guidance | Files implemented; enforcement pending | CODEOWNERS and guides; branch protection/required-check and target GitLab membership verification outstanding |
 | F06 | Pinned UBS execution and reporting | Implemented; scanned with findings | Real non-empty scan, validated inventory/totals, raw reports and independent disposition; no fake clean claim |
 | F07 | Foundation verification and documentation reconciliation | In progress | Full local checks + current remote CI; independent review of claims |
-| A01 | Pinned intact import | Queued; G0 pending | AMB-00/01 and G1 in the ingestion plan |
-| A02 | Reproduce, contract-test and extract baseline | Queued | AMB-02–09, G2–G6; Kiro remains separate |
+| A01 | Pinned intact import | Imported; provenance verified | Complete upstream pin imported at eecd3a8 via trusted workflow 40146876166; normal clone verified |
+| A02 | Reproduce, contract-test and extract baseline | Local candidate provisional | G2/G3/G4 await exact combined CI and fresh independent reproduction; G5 pending; G6 outside authorised run |
 | A03 | Code index evaluation | Queued after import | Pin Graphify, test representative navigation questions and Kiro access; compare accuracy against direct search |
 | K01 | Hosted Kiro feasibility | Queued | Auth/entitlement, planning stop/continue, required tool startup, isolated concurrency and recovery proven live |
 | K02 | Durable engineering execution | Queued | Claims, budgets, callback/cancellation fencing and integration, with independent tests |
@@ -33,7 +33,7 @@ This is the implementation ledger. ADRs own design decisions; the OKF corpus exp
 ## Verification record
 
 - Before this milestone: 29 local tests, Ruff lint/format, size, documentation and graph checks passed. These counts describe tooling, not runtime behaviour.
-- Foundation milestone results are recorded below when completed. No baseline application has yet been imported or deployed.
+- Foundation milestone results are recorded below when completed. The baseline source is imported; no AWS deployment is claimed.
 
 ## Foundation evidence update
 
@@ -44,7 +44,7 @@ This is the implementation ledger. ADRs own design decisions; the OKF corpus exp
 - The logo and two README diagrams were rendered and inspected. The concurrency footer overlap was corrected. RC3.1a Chromium layout and interaction smoke checks now pass; see reviews/rc31a-layout.md.
 - Current test and remote-head results are recorded in the PR/issue after the final run. [Tracking issue #2](https://github.com/j3brns/ambient-engg-cell-public/issues/2) links this ledger.
 
-- Fresh-agent review recovered the plan, scope and commands without chat context; authority precedence corrected and SESSION_HANDOVER.md added. Current local connector materialisation has no local commit ancestry, so remote head/CI evidence is checked through GitHub.
+- Fresh-agent review recovered the plan, scope and commands without chat context; authority precedence corrected and SESSION_HANDOVER.md added. A verified normal clone now provides local ancestry; the earlier connector-only checkout limitation is resolved.
 - RC3.1a decisions are merged into their owning chapters; no prepended panel remains. Earlier Chromium archive downloads failed; a subsequent local Chromium rendering/check pass is recorded in reviews/rc31a-layout.md.
 
 ## Development delegation update
@@ -59,8 +59,14 @@ The lightweight [work-package convention](WORK_PACKAGES.md) separates contributo
 
 ## Ambient ingestion execution
 
-[The ingestion plan](AMBIENT_INGESTION_PLAN.md) owns package dependencies, evidence contracts, go/no-go gates and recovery. This ledger owns status. All AMB packages are queued; no source import, Floci execution or AWS reproduction is claimed. G5 completes ingestion; G6 separately establishes live AWS reproduction.
+[The ingestion plan](AMBIENT_INGESTION_PLAN.md) owns package dependencies, evidence contracts, go/no-go gates and recovery. G5 completes ingestion; G6 separately establishes live AWS reproduction.
 
 ## Active execution
 
-AMB-00 in progress: authentic local shallow commit/tree matched to GitHub; source pin/licence inspected. Baseline assessment in isolated checkout: backend 12 pass, agent 10 pass/1 live skip, frontend build passes, default lint fails ESLint config, legacy diagnostic has 81 errors/4 warnings; CDK offline synth succeeds but nag reports 1 error/3 warnings. These are preparation observations, not G2 acceptance. All tests are mocked/emulated; G6 is outside this run. ADR 0012 records the import runner decision.
+The complete upstream `7b9e0f1b7d45ac4c704e6f40090d029323e43c79` is imported at remote commit `eecd3a80f856a176d050ae7fef56ad3fe5111d6d` through trusted workflow `40146876166`; a normal clone verifies the import. ADR 0012 records the import runner decision.
+
+Original baseline observations: backend 12 pass; agent 10 pass/1 live guardrail skip; frontend legacy lint 81 errors; offline CDK synthesis 205 resources with 1 nag error. These are historical characterisation, not current acceptance.
+
+The pending integrated local candidate reports backend 97 pass, agent 23 pass/zero skipped, frontend lint/build pass, and 12 Floci contracts pass against pinned 2.3.0 native execution. Frontend/backend/agent/infra modules meet the 500-line limit; root Ruff passes. Ten offline CDK tests retain the original 205 resource identities. All tests use mocks or emulation; none establishes AWS behaviour.
+
+Independent review found and then verified repair of a P1 stale-checkpoint replay. Fixed-size turn ownership guards conversation transactions and atomic result publication; 38 focused mocked regressions passed. The combined backend suite and 12 Floci contracts were rerun after integration. G2/G3/G4 remain provisional until exact combined-candidate CI and fresh independent reproduction; G5 is pending. No combined-candidate CI acceptance is claimed. G6 is outside the authorised no-AWS scope; Kiro remains later.

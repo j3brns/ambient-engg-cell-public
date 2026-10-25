@@ -1,0 +1,160 @@
+name: Ambient mocked reproduction
+on:
+  push:
+    branches: [ingestion/ambient-reproduction-plan]
+    paths:
+      - upstream/ambient/**
+      - contracts/**
+      - config/ambient-python.lock
+      - .python-version
+      - .github/workflows/ambient-mocked.yml
+  pull_request:
+    paths:
+      - upstream/ambient/**
+      - contracts/**
+      - config/ambient-python.lock
+      - .python-version
+      - .github/workflows/ambient-mocked.yml
+permissions:
+  contents: read
+jobs:
+  mocked-contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      floci:
+        image: floci/floci:2.3.0@sha256:e0b292df4dc9559b7b1bf4f51bdda4bb8e269276236438cd03cae661260ea8a9
+        ports: [4566:4566]
+        env:
+          FLOCI_SERVICES_EC2_MOCK: 'true'
+          FLOCI_SERVICES_ECS_MOCK: 'true'
+          FLOCI_SERVICES_EC2_RECONCILE_CONTAINERS_ON_STARTUP: 'false'
+          FLOCI_SERVICES_ECS_RECONCILE_CONTAINERS_ON_STARTUP: 'false'
+          FLOCI_SERVICES_EC2_VPC_NETWORKS_ENABLED: 'false'
+          FLOCI_SERVICES_EC2_ENABLED: 'false'
+          FLOCI_SERVICES_ECS_ENABLED: 'false'
+          FLOCI_SERVICES_EKS_ENABLED: 'false'
+          FLOCI_SERVICES_UI_ENABLED: 'false'
+          FLOCI_SERVICES_ECR_ENABLED: 'false'
+          FLOCI_SERVICES_IOT_MQTT_ENABLED: 'false'
+          FLOCI_SERVICES_DYNAMODB_BACKEND: native
+    env:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: 'true'
+      AWS_CONFIG_FILE: /dev/null
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      FLOCI_ENDPOINT: http://127.0.0.1:4566
+      GUARDRAIL_INTEGRATION: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version-file: .python-version
+      - run: python -m pip install 'uv==0.11.33'
+      - name: Install locked contract tools
+        run: |
+          uv venv .venv-contract
+          uv pip sync --python .venv-contract/bin/python contracts/ambient/requirements.lock
+      - name: Wait for emulator
+        run: |
+          for attempt in $(seq 1 30); do
+            if .venv-contract/bin/python -c 'import boto3; boto3.client("dynamodb",endpoint_url="http://127.0.0.1:4566").list_tables()'; then exit 0; fi
+            sleep 1
+          done
+          exit 1
+      - name: Exercise application contracts against Floci
+        run: |
+          mkdir -p dist/ambient
+          .venv-contract/bin/python -m pytest contracts/ambient -ra --junitxml=dist/ambient/floci.xml
+      - name: Capture emulator logs and identity
+        if: always()
+        run: |
+          mkdir -p dist/ambient
+          docker logs '${{ job.services.floci.id }}' > dist/ambient/floci.log 2>&1
+          docker inspect '${{ job.services.floci.id }}' --format '{{json .Image}}' > dist/ambient/floci-image.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ambient-mocked-${{ github.sha }}
+          path: dist/ambient/
+          retention-days: 14
+  source-offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: 'true'
+      AWS_CONFIG_FILE: /dev/null
+      AWS_SHARED_CREDENTIALS_FILE: /dev/null
+      AWS_ENDPOINT_URL: http://127.0.0.1:9
+      AWS_MAX_ATTEMPTS: '1'
+      GUARDRAIL_INTEGRATION: ''
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.14.0'
+      - run: python -m pip install 'uv==0.11.33'
+      - name: Install locked source test dependencies
+        run: |
+          uv venv --python 3.11.14 .venv-ambient
+          uv pip sync --python .venv-ambient/bin/python config/ambient-python.lock
+      - name: Run backend parser and durability contracts
+        working-directory: upstream/ambient/backend
+        run: |
+          mkdir -p ../../../dist/ambient-source
+          PYTHONPATH=. ../../../.venv-ambient/bin/python -m pytest tests/contracts -ra --junitxml=../../../dist/ambient-source/backend.xml
+      - name: Synthesize and assert infrastructure offline
+        working-directory: upstream/ambient/backend
+        run: PYTHONPATH=. ../../../.venv-ambient/bin/python -m pytest tests/infrastructure -ra --junitxml=../../../dist/ambient-source/infrastructure.xml
+      - name: Run fully mocked agent contracts
+        working-directory: upstream/ambient/agent
+        run: ../../../.venv-ambient/bin/python -m pytest tests -ra --junitxml=../../../dist/ambient-source/agent.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ambient-source-${{ github.sha }}
+          path: dist/ambient-source/
+          retention-days: 14
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.14.0'
+          cache: npm
+          cache-dependency-path: upstream/ambient/frontend/package-lock.json
+      - name: Install frontend lock and verify source
+        working-directory: upstream/ambient/frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+      - name: Exercise frontend against mocked APIs
+        working-directory: contracts/browser
+        run: |
+          npm ci
+          npx --no-install playwright install --with-deps chromium
+          npm test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ambient-frontend-${{ github.sha }}
+          path: upstream/ambient/frontend/dist/
+          retention-days: 14

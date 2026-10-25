@@ -373,6 +373,7 @@ Create `tools/my_custom_tool.py`:
 ```python
 def create_my_tool_func():
     """Create the tool function"""
+
     def my_tool_wrapper(input_param: str) -> str:
         """
         Tool description for the agent.
@@ -395,7 +396,7 @@ def create_my_tool_func():
 from .my_custom_tool import create_my_tool_func
 
 __all__ = [
-    'create_my_tool_func',
+    "create_my_tool_func",
     # ... other tools
 ]
 ```
@@ -411,7 +412,7 @@ def _create_my_custom_tool(self, tool_config: Dict[str, Any]) -> Tool:
     return Tool(
         name=tool_config.get("name", "my_tool"),
         description=tool_config.get("description", "My custom tool"),
-        func=my_func
+        func=my_func,
     )
 ```
 
