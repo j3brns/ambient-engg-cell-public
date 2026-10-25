@@ -45,7 +45,9 @@ The active branch is the audit/remediation candidate based on merged main70a21a1
 
 ## Verification record
 
-Current local checks on source410096c pass:68 tooling tests,194 platform,13 infrastructure,95 agent and14 Floci contracts. Installed calculator coverage is100% statements/branches; core domain/worker branch coverage is91.67%. Packaging, cold imports with SDK HTTP denied and the locked site build pass. UBS scans71 files and retains12 critical-labelled,16 warning and278 informational observations under independently reviewed dispositions. Current-source results are recorded in the existing maintained-refactor and UBS reviews. Raw working logs are local; published CI artefacts and the checked candidate identity govern durable remote acceptance. Do not copy an old count into a new sign-off. The historical audit in reviews/rule-compliance-audit.md remains an account of main70a21a1, not the current result.
+PR #8 is merged as f6674d8. Its final head efb00f2 passed Quality40162647929, mocked reproduction40162647907 and Documentation40162647917. [The existing maintained review](reviews/maintained-refactor.md#consolidated-audit-and-deployment-checks) links the evidence and limits. Current replacement counts are68 tooling,194 platform,13 infrastructure,46 agent and14 Floci tests;71 scanned files retain11 critical-labelled comparisons,16 reviewed warnings and277 informational findings. The agent image actually builds and responds on /ping with networking disabled. This is not live AWS provisioning.
+
+The published blueprint’s desktop expansion and keyboard restoration were observed at1363px after merge. Compact/print checks remain open. Historical calculator/refactor counts stay in dated source-specific reviews rather than being repeated as current progress.
 
 ## Ambient ingestion execution
 
@@ -61,7 +63,7 @@ See [the maintained review](reviews/maintained-refactor.md), [historical receipt
 
 Owner update: replace the calculator example with bounded text inspection; remove its code, policy suite and SimpleEval dependency. Prior calculator verification remains historical, not replacement acceptance.
 
-Replacement evidence supersedes the earlier calculator counts:68 tooling,194 platform,13 infrastructure,46 agent and14 Floci tests; installed cold imports and site/package checks pass. The fresh scan retains11 critical-labelled comparisons,16 reviewed warnings and277 informational findings. Current-head CI remains required.
+Replacement evidence supersedes the earlier calculator counts:68 tooling,194 platform,13 infrastructure,46 agent and14 Floci tests; installed cold imports and site/package checks pass. The fresh scan retains11 critical-labelled comparisons,16 reviewed warnings and277 informational findings. New changes still require their own current-head CI.
 
 ## Queued A2UI prototype
 

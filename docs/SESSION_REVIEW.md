@@ -48,7 +48,7 @@ The user clarified that the dense opening should wrap with its SVG, rather than 
 
 ## Strict rule audit · 25 October 2026
 
-Reviewed merged main70a21a1 in an isolated worktree. Fresh automated quality and installed runtime checks pass; full compliance sign-off is withheld for stale present-tense records, missing visual acceptance and current scanner disposition reconciliation. Findings and evidence boundaries are owned by reviews/rule-compliance-audit.md, with hashes in evidence/rule-compliance-audit.json. Provenance and licence material are purposeful retained files; no duplicate upstream runtime was found. Historical receipts must remain revision-bound rather than rewritten as current acceptance.
+Reviewed merged main70a21a1 in an isolated worktree. Fresh automated quality and installed runtime checks pass; full compliance sign-off is withheld for stale present-tense records, missing visual acceptance and current scanner disposition reconciliation. Findings and evidence boundaries are owned by reviews/maintained-refactor.md, with hashes in the immutable merged audit receipt in Git history. Provenance and licence material are purposeful retained files; no duplicate upstream runtime was found. Historical receipts must remain revision-bound rather than rewritten as current acceptance.
 
 ## Audit remediation · 25 October 2026
 
