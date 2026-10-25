@@ -36,9 +36,9 @@ def create_agent_management_function(stack) -> _lambda.Function:
         iam.PolicyStatement(
             effect=iam.Effect.ALLOW,
             actions=[
-                "bedrock-agent-runtime:InvokeAgent",
-                "bedrock-agent:GetAgent",
-                "bedrock-agent:GetAgentAlias",
+                "bedrock:InvokeAgent",
+                "bedrock:GetAgent",
+                "bedrock:GetAgentAlias",
             ],
             resources=[
                 f"arn:aws:bedrock:{stack.region}:{stack.account}:agent/*",
@@ -134,9 +134,8 @@ def create_task_execution_function(stack) -> _lambda.Function:
             actions=[
                 "bedrock:InvokeAgent",
                 "bedrock:InvokeModel",
-                "bedrock-agent-runtime:InvokeAgent",
-                "bedrock-agent:GetAgent",
-                "bedrock-agent:GetAgentAlias",
+                "bedrock:GetAgent",
+                "bedrock:GetAgentAlias",
             ],
             resources=[
                 f"arn:aws:bedrock:{stack.region}:{stack.account}:agent/*",

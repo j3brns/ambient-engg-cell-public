@@ -6,9 +6,13 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 import uuid
 from pathlib import Path
+from urllib.request import urlopen
+
+from infrastructure.bootstrap_policies import role_path
 
 ACCOUNT = os.environ.get("AWS_ACCOUNT_ID", "")
 REGION = "us-east-1"
@@ -25,8 +29,43 @@ def role(variable: str) -> str:
     return value
 
 
+def boundary() -> str:
+    value = os.environ.get("APPLICATION_PERMISSIONS_BOUNDARY_ARN", "")
+    if not re.fullmatch(rf"arn:aws:iam::{ACCOUNT}:policy/[A-Za-z0-9_+=,.@/-]+", value):
+        raise ValueError("Configure APPLICATION_PERMISSIONS_BOUNDARY_ARN in the expected account")
+    return value
+
+
 def run(arguments: list[str], timeout: int = 1200, **kwargs) -> None:
     subprocess.run(arguments, cwd=ROOT, check=True, timeout=timeout, **kwargs)
+
+
+def offline_run(arguments: list[str], **kwargs) -> None:
+    environment = dict(kwargs.pop("env", os.environ))
+    for name in (
+        "AWS_ACCESS_KEY_ID",
+        "AWS_SECRET_ACCESS_KEY",
+        "AWS_SESSION_TOKEN",
+        "AWS_PROFILE",
+        "AWS_DEFAULT_PROFILE",
+        "AWS_WEB_IDENTITY_TOKEN_FILE",
+        "AWS_ROLE_ARN",
+        "AWS_CONTAINER_CREDENTIALS_FULL_URI",
+        "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI",
+        "AWS_CONTAINER_AUTHORIZATION_TOKEN",
+        "AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE",
+        "AWS_SECURITY_TOKEN",
+    ):
+        environment.pop(name, None)
+    environment.update(
+        {
+            "AWS_EC2_METADATA_DISABLED": "true",
+            "AWS_CONFIG_FILE": os.devnull,
+            "AWS_SHARED_CREDENTIALS_FILE": os.devnull,
+            "AWS_ENDPOINT_URL": "http://127.0.0.1:9",
+        }
+    )
+    run(arguments, env=environment, **kwargs)
 
 
 def inventory(directory: Path) -> dict[str, str]:
@@ -99,6 +138,10 @@ def validate_templates(directory: Path) -> None:
         resources = json.loads((directory / filename).read_text())["Resources"]
         roles = {key for key, item in resources.items() if item["Type"] == "AWS::IAM::Role"}
         for role in roles:
+            if resources[role].get("Properties", {}).get("PermissionsBoundary") != boundary():
+                raise ValueError("Mandatory application boundary missing or mismatched")
+            if resources[role].get("Properties", {}).get("Path") != role_path(boundary()):
+                raise ValueError("Application role is outside the dedicated boundary namespace")
             policies = resources[role].get("Properties", {}).get("Policies", [])
             statements = [
                 statement
@@ -163,7 +206,46 @@ def verify(directory: Path, revision: str, approved: str) -> None:
     validate_delegated_roles(directory)
 
 
+def prepare_bootstrap_review() -> None:
+    inputs = ROOT / "dist/bootstrap-inputs"
+    inputs.mkdir(parents=True, exist_ok=True)
+    standard = inputs / "standard.yml"
+    with standard.open("w", encoding="utf-8") as output:
+        offline_run(
+            ["npx", "--yes", f"aws-cdk@{CDK_VERSION}", "bootstrap", "--show-template"],
+            stdout=output,
+        )
+    archive = inputs / "schemas.zip"
+    with urlopen(
+        "https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip", timeout=30
+    ) as response:
+        data = response.read(8_000_001)
+    if len(data) > 8_000_000:
+        raise ValueError("Provider schema archive exceeds reviewed input limit")
+    archive.write_bytes(data)
+    offline_run(
+        [
+            sys.executable,
+            "-m",
+            "infrastructure.bootstrap_review",
+            "--assembly",
+            str(ASSEMBLY),
+            "--standard-template",
+            str(standard),
+            "--schemas",
+            str(archive),
+            "--account",
+            ACCOUNT,
+            "--caller-arn",
+            role("BOOTSTRAP_DEPLOY_CALLER_ARN"),
+            "--boundary-arn",
+            boundary(),
+        ]
+    )
+
+
 def prepare(revision: str) -> None:
+    role("BOOTSTRAP_DEPLOY_CALLER_ARN")
     email = os.environ.get("SANDBOX_TEST_EMAIL", "")
     if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
         raise ValueError("Set SANDBOX_TEST_EMAIL to the approved test user's email")
@@ -178,6 +260,8 @@ def prepare(revision: str) -> None:
                 "stack_name": STACKS[0],
                 "cloudfront_cache_disable": False,
                 "disable_agent_execution": True,
+                "enable_api_tracing": False,
+                "application_permissions_boundary_arn": boundary(),
                 "retain_data_on_delete": False,
                 "monitoring": {"alert_email": email, "enable_cloudwatch_alerts": True},
                 "cognito": {"users": [email]},
@@ -185,10 +269,10 @@ def prepare(revision: str) -> None:
         )
     )
     try:
-        run(["npm", "--prefix", "frontend", "ci"])
-        run(["npm", "--prefix", "frontend", "audit", "--audit-level=moderate"])
-        run(["npm", "--prefix", "frontend", "run", "build"])
-        run(
+        offline_run(["npm", "--prefix", "frontend", "ci"])
+        offline_run(["npm", "--prefix", "frontend", "audit", "--audit-level=moderate"])
+        offline_run(["npm", "--prefix", "frontend", "run", "build"])
+        offline_run(
             [
                 "npx",
                 "--yes",
@@ -206,6 +290,7 @@ def prepare(revision: str) -> None:
             },
         )
         print("Reviewed assembly SHA256:", seal(ASSEMBLY, revision))
+        prepare_bootstrap_review()
     finally:
         config.unlink()
 

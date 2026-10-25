@@ -83,6 +83,7 @@ jobs:
 
   prepare:
     if: github.ref == 'refs/heads/main' && inputs.operation == 'prepare'
+    environment: ambient-sandbox
     runs-on: ubuntu-24.04
     env:
       AWS_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
@@ -104,14 +105,23 @@ jobs:
       - name: Build reviewable assembly without AWS credentials
         env:
           SANDBOX_TEST_EMAIL: ${{ vars.SANDBOX_TEST_EMAIL }}
+          BOOTSTRAP_DEPLOY_CALLER_ARN: ${{ vars.AWS_ROLE_ARN }}
+          APPLICATION_PERMISSIONS_BOUNDARY_ARN: ${{ vars.APPLICATION_PERMISSIONS_BOUNDARY_ARN }}
         run: |
           python -m pip install 'uv==0.11.33'
           uv sync --locked --extra platform --extra infrastructure
-          uv run --no-sync python scripts/sandbox_delivery.py prepare --revision "$GITHUB_SHA"
+          uv run --no-sync python -m scripts.sandbox_delivery prepare --revision "$GITHUB_SHA"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: sandbox-assembly
           path: dist/sandbox-assembly/
+          retention-days: 7
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sandbox-bootstrap-review
+          path: dist/bootstrap-review/
           retention-days: 7
           if-no-files-found: error
 
@@ -173,6 +183,7 @@ jobs:
           OPERATION: ${{ inputs.operation }}
           ROLE_ARN: ${{ steps.selected-role.outputs.arn }}
           SANDBOX_APPROVED_ASSEMBLY_SHA256: ${{ vars.SANDBOX_APPROVED_ASSEMBLY_SHA256 }}
+          APPLICATION_PERMISSIONS_BOUNDARY_ARN: ${{ vars.APPLICATION_PERMISSIONS_BOUNDARY_ARN }}
           AWS_REGION: ${{ vars.AWS_REGION }}
           IAM_REVIEWED: ${{ vars.SANDBOX_IAM_REVIEWED }}
           CONFIRMATION: ${{ inputs.confirmation }}
@@ -183,7 +194,7 @@ jobs:
           test -n "$ROLE_ARN"
           case "$ROLE_ARN" in "arn:aws:iam::$AWS_ACCOUNT_ID:role/"*) ;; *) exit 1 ;; esac
           if [ "$OPERATION" = deploy ]; then
-            .venv/bin/python scripts/sandbox_delivery.py verify --revision "$GITHUB_SHA"
+            .venv/bin/python -m scripts.sandbox_delivery verify --revision "$GITHUB_SHA"
           else
             test "$CONFIRMATION" = "DELETE amb-sandbox $AWS_ACCOUNT_ID"
           fi
@@ -199,7 +210,8 @@ jobs:
           OPERATION: ${{ inputs.operation }}
           CONFIRMATION: ${{ inputs.confirmation }}
           SANDBOX_APPROVED_ASSEMBLY_SHA256: ${{ vars.SANDBOX_APPROVED_ASSEMBLY_SHA256 }}
-        run: .venv/bin/python scripts/sandbox_delivery.py "$OPERATION" --revision "$GITHUB_SHA" --confirmation "$CONFIRMATION"
+          APPLICATION_PERMISSIONS_BOUNDARY_ARN: ${{ vars.APPLICATION_PERMISSIONS_BOUNDARY_ARN }}
+        run: .venv/bin/python -m scripts.sandbox_delivery "$OPERATION" --revision "$GITHUB_SHA" --confirmation "$CONFIRMATION"
       - name: Retain operation evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

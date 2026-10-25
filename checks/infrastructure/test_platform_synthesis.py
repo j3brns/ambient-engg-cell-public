@@ -10,10 +10,11 @@ from aws_cdk import assertions
 from aws_cdk import aws_s3_deployment as s3deploy
 from cdk_nag import AwsSolutionsChecks
 
+from infrastructure.bootstrap_policies import role_path
 from infrastructure.config import AppConfig, CognitoConfig, MonitoringConfig
 from infrastructure.infrastructure_stack import InfrastructureStack
 from infrastructure.multi_agent_stack import MultiAgentStack
-from infrastructure.operations import restrict_rehearsal_roles
+from infrastructure.operations import apply_application_role_controls
 from infrastructure.paths import FRONTEND_DIST, PROJECT_ROOT
 
 
@@ -35,6 +36,10 @@ def platform(tmp_path_factory, request):
         stack_name="amb-sandbox" if request.param[2] else "react-starter",
         retain_data_on_delete=request.param[1],
         disable_agent_execution=request.param[2],
+        enable_api_tracing=not request.param[2],
+        application_permissions_boundary_arn=(
+            "arn:aws:iam::111111111111:policy/rehearsal-boundary" if request.param[2] else None
+        ),
         region="us-east-1",
         account="111111111111",
         monitoring=MonitoringConfig(alert_email="offline@example.com"),
@@ -64,8 +69,10 @@ def platform(tmp_path_factory, request):
             env=environment,
         )
         if config.disable_agent_execution:
-            restrict_rehearsal_roles(base)
-            restrict_rehearsal_roles(stack)
+            apply_application_role_controls(base, config.application_permissions_boundary_arn, True)
+            apply_application_role_controls(
+                stack, config.application_permissions_boundary_arn, True
+            )
         template = assertions.Template.from_stack(stack)
         app.synth()
     return template, temporary / "out"
@@ -287,6 +294,10 @@ def test_rehearsal_denies_are_present_at_role_creation(platform, request):
                 and "Condition" not in statement
             ]
             assert bool(denies) == rehearsal
+            expected = "arn:aws:iam::111111111111:policy/rehearsal-boundary" if rehearsal else None
+            assert resource.get("Properties", {}).get("PermissionsBoundary") == expected
+            if expected:
+                assert resource["Properties"]["Path"] == role_path(expected)
 
 
 def test_application_log_groups_have_explicit_lifecycle(platform):
@@ -311,3 +322,46 @@ def test_application_log_groups_have_explicit_lifecycle(platform):
         assert group["DeletionPolicy"] == ("Retain" if retained else "Delete")
         assert group["UpdateReplacePolicy"] == ("Retain" if retained else "Delete")
     assert count == 9
+
+
+def test_configured_boundary_applies_without_disabling_agent_execution(tmp_path):
+    from aws_cdk import aws_iam as iam
+
+    app = cdk.App(outdir=str(tmp_path / "out"))
+    stack = cdk.Stack(
+        app, "bounded", env=cdk.Environment(account="111111111111", region="us-east-1")
+    )
+    iam.Role(stack, "Role", assumed_by=iam.ServicePrincipal("lambda.amazonaws.com"))
+    boundary = "arn:aws:iam::111111111111:policy/approved-boundary"
+    apply_application_role_controls(stack, boundary, False)
+    template = assertions.Template.from_stack(stack)
+    template.has_resource_properties("AWS::IAM::Role", {"PermissionsBoundary": boundary})
+    role = next(iter(template.find_resources("AWS::IAM::Role").values()))
+    assert "Policies" not in role["Properties"]
+
+
+def test_synthesized_iam_actions_use_valid_bedrock_prefix(platform):
+    template, _ = platform
+    serialized = json.dumps(template.to_json())
+    assert "bedrock-agent-runtime:" not in serialized
+    assert "bedrock-agent:" not in serialized
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"disable_agent_execution": True},
+        {"enable_api_tracing": "false"},
+        {"application_permissions_boundary_arn": "arn:aws:iam::222222222222:policy/foreign"},
+    ],
+)
+def test_invalid_execution_controls_fail_before_synthesis(changes):
+    with pytest.raises(ValueError):
+        AppConfig(
+            stack_name="amb-sandbox",
+            account="111111111111",
+            region="us-east-1",
+            monitoring=MonitoringConfig(alert_email="test@example.com"),
+            cognito=CognitoConfig(users=["test@example.com"]),
+            **changes,
+        )

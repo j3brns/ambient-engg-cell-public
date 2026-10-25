@@ -19,6 +19,7 @@ from aws_cdk import aws_ssm as ssm
 from cdk_nag import NagSuppressions
 
 from . import runtime_permissions
+from .bootstrap_policies import role_path
 
 
 def application_log_group(stack, function_name: str):
@@ -347,10 +348,19 @@ def add_nag_suppressions(stack):
 
 
 @jsii.implements(IAspect)
-class RehearsalRoleDeny:
+class ApplicationRoleControls:
     """Apply before role creation, including lazily created CDK helper roles."""
 
+    def __init__(self, boundary_arn: str, deny_agent_execution: bool):
+        self.boundary_arn = boundary_arn
+        self.deny_agent_execution = deny_agent_execution
+
     def visit(self, resource):
+        if isinstance(resource, CfnResource) and resource.cfn_resource_type == "AWS::IAM::Role":
+            resource.add_property_override("PermissionsBoundary", self.boundary_arn)
+            resource.add_property_override("Path", role_path(self.boundary_arn))
+        if not self.deny_agent_execution:
+            return
         if (
             isinstance(resource, CfnResource)
             and not isinstance(resource, iam.CfnRole)
@@ -401,5 +411,5 @@ class RehearsalRoleDeny:
             ]
 
 
-def restrict_rehearsal_roles(stack):
-    Aspects.of(stack).add(RehearsalRoleDeny())
+def apply_application_role_controls(stack, boundary_arn: str, deny_agent_execution: bool):
+    Aspects.of(stack).add(ApplicationRoleControls(boundary_arn, deny_agent_execution))

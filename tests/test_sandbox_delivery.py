@@ -3,6 +3,8 @@
 import importlib.util
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -24,6 +26,7 @@ class DeliveryTests(unittest.TestCase):
         env = patch.dict(
             os.environ,
             {
+                "APPLICATION_PERMISSIONS_BOUNDARY_ARN": f"arn:aws:iam::{account}:policy/rehearsal-boundary",
                 "CDK_DEPLOY_ROLE_ARN": f"arn:aws:iam::{account}:role/deployment-fixture",
                 "CDK_EXECUTION_ROLE_ARN": f"arn:aws:iam::{account}:role/cdk-hnb659fds-cfn-exec-role-{account}-us-east-1",
             },
@@ -60,7 +63,18 @@ class DeliveryTests(unittest.TestCase):
                 json.dumps(
                     {
                         "Resources": {
-                            "Role": {"Type": "AWS::IAM::Role", "Properties": {"Policies": [deny]}}
+                            "Role": {
+                                "Type": "AWS::IAM::Role",
+                                "Properties": {
+                                    "Policies": [deny],
+                                    "Path": sandbox.role_path(
+                                        os.environ["APPLICATION_PERMISSIONS_BOUNDARY_ARN"]
+                                    ),
+                                    "PermissionsBoundary": os.environ[
+                                        "APPLICATION_PERMISSIONS_BOUNDARY_ARN"
+                                    ],
+                                },
+                            }
                         }
                     }
                 )
@@ -295,3 +309,51 @@ class DeliveryTests(unittest.TestCase):
             ):
                 with self.assertRaises(ValueError):
                     sandbox.verify(directory, REVISION, digest)
+
+    def test_missing_or_different_boundary_blocks_assembly(self):
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            self.assembly(directory)
+            for value in ("", f"arn:aws:iam::{sandbox.ACCOUNT}:policy/other-boundary"):
+                with patch.dict(os.environ, {"APPLICATION_PERMISSIONS_BOUNDARY_ARN": value}):
+                    with self.assertRaises(ValueError):
+                        sandbox.seal(directory, REVISION)
+
+    def test_module_cli_help_runs_from_repository_without_path_shims(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "scripts.sandbox_delivery", "--help"],
+            cwd=Path(__file__).parents[1],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("prepare", result.stdout)
+
+    def test_role_outside_dedicated_path_is_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            self.assembly(directory)
+            path = directory / "amb-sandbox.template.json"
+            template = json.loads(path.read_text())
+            template["Resources"]["Role"]["Properties"]["Path"] = "/"
+            path.write_text(json.dumps(template))
+            with self.assertRaises(ValueError):
+                sandbox.seal(directory, REVISION)
+
+    def test_preparation_subprocesses_cannot_inherit_aws_credentials(self):
+        with patch.dict(
+            os.environ,
+            {
+                "AWS_ACCESS_KEY_ID": "sensitive",
+                "AWS_ROLE_ARN": "role",
+                "AWS_WEB_IDENTITY_TOKEN_FILE": "/token",
+            },
+        ):
+            with patch.object(sandbox, "run") as run:
+                sandbox.offline_run(["example"])
+        environment = run.call_args.kwargs["env"]
+        for name in ("AWS_ACCESS_KEY_ID", "AWS_ROLE_ARN", "AWS_WEB_IDENTITY_TOKEN_FILE"):
+            self.assertNotIn(name, environment)
+        self.assertEqual(environment["AWS_EC2_METADATA_DISABLED"], "true")
+        self.assertEqual(environment["AWS_ENDPOINT_URL"], "http://127.0.0.1:9")

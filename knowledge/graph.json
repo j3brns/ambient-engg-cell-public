@@ -733,7 +733,7 @@
     {
       "id": "context/current",
       "path": "context/current.md",
-      "sha256": "3ee86c00704a9bc43d95c187976121ac2b4bf04e314b1c7b8054494085f2b7d7",
+      "sha256": "432901839394894a1394eb54db084b0a04cd3bda6933d59fb318c491d0ca7cb9",
       "status": "draft",
       "title": "Working context after maintained architecture merge",
       "type": "Context"
@@ -960,7 +960,7 @@
     "blueprints/aws-lambda-execution-options.md": "2dd41cbfd95766ccb58605b7bb84c1a1bb8ccaade385149bc989b3cabeb4b011",
     "concepts/curation.md": "3b4602805bd22022f15290df6ddc8498d7e6a34f9f1804ae0a18954d93b3fcd3",
     "concepts/evidence-learning.md": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
-    "context/current.md": "3ee86c00704a9bc43d95c187976121ac2b4bf04e314b1c7b8054494085f2b7d7",
+    "context/current.md": "432901839394894a1394eb54db084b0a04cd3bda6933d59fb318c491d0ca7cb9",
     "decisions/evolution.md": "253acab30e9eee55fe1ffd90f40599d34016f9e3bcf5257001ffea02b9a57a4b",
     "index.md": "106e1ed5ba05b3f26819b309328c634b45b53f5599ee8ad6d897abb340834e55",
     "log.md": "fae9937ffb3b65f80f8f915476b7f03e377ed47f2e0d1c55eb99dcc62606b1a8",

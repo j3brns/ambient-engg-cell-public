@@ -1,5 +1,6 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
+import re
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
@@ -28,8 +29,10 @@ class AppConfig:
     stack_name: str
     region: Optional[str] = None
     account: Optional[str] = None
+    application_permissions_boundary_arn: Optional[str] = None
     disable_agent_execution: bool = False  # Infrastructure-only rehearsal
     retain_data_on_delete: bool = False
+    enable_api_tracing: bool = True
     enable_waf: bool = False
     cloudfront_cache_disable: bool = False  # Disable CloudFront caching when True
     ip_allow_list: Optional[List[str]] = None
@@ -45,10 +48,7 @@ class AppConfig:
     allowed_agent_regions: Optional[List[str]] = None
 
     def __post_init__(self):
-        if not isinstance(self.disable_agent_execution, bool):
-            raise ValueError("disable_agent_execution must be a boolean")
-        if not isinstance(self.retain_data_on_delete, bool):
-            raise ValueError("retain_data_on_delete must be a boolean")
+        self._validate_controls()
         if self.environment_variables is None:
             self.environment_variables = {}
         if not self.stack_name:
@@ -64,3 +64,24 @@ class AppConfig:
 
         if self.allowed_agent_regions is None:
             self.allowed_agent_regions = []
+
+    def _validate_controls(self):
+        for name in (
+            "disable_agent_execution",
+            "retain_data_on_delete",
+            "enable_api_tracing",
+            "enable_waf",
+            "cloudfront_cache_disable",
+        ):
+            if not isinstance(getattr(self, name), bool):
+                raise ValueError(f"{name} must be a boolean")
+        boundary = self.application_permissions_boundary_arn
+        if boundary is not None and (
+            not isinstance(boundary, str)
+            or not re.fullmatch(
+                rf"arn:aws:iam::{self.account}:policy/[A-Za-z0-9_+=,.@/-]+", boundary
+            )
+        ):
+            raise ValueError("Application boundary must be an exact policy ARN in this account")
+        if self.disable_agent_execution and not boundary:
+            raise ValueError("Infrastructure-only rehearsal requires an application boundary")
