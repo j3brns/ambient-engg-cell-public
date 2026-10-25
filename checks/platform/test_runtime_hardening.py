@@ -254,3 +254,22 @@ def test_full_chat_error_does_not_raise_and_retry_remote_execution(monkeypatch):
     monkeypatch.setattr(chat, "_update_thread_status", update)
     chat._complete_thread_with_error("t", "s", "a", "Operation failed", user_id="u")
     update.assert_called_once()
+
+
+@pytest.mark.parametrize("content", ["é" * 8000, "😀" * 4000], ids=["accented", "emoji"])
+def test_unicode_within_utf8_budget_is_not_counted_as_escaped_metadata(content):
+    from ambient_cell.platform.conversation_limits import bounded_append
+
+    request = {"ExpressionAttributeValues": {":turn": [{"content": content}]}}
+    result = bounded_append(request)
+    assert result["ExpressionAttributeValues"][":turn"][0]["content"] == content
+
+
+def test_content_escaping_does_not_consume_metadata_budget():
+    from ambient_cell.platform.conversation_limits import bounded_append
+
+    bounded_append({"ExpressionAttributeValues": {":turn": [{"content": "\n" * 16384}]}})
+    with pytest.raises(ValueError, match="metadata"):
+        bounded_append(
+            {"ExpressionAttributeValues": {":turn": [{"content": "x", "extra": "x" * 1025}]}}
+        )

@@ -87,3 +87,8 @@ Fresh installed suites:244 platform,22 infrastructure and46 agent tests passed; 
 Fresh72-file UBS source inventory matches the candidate:10 critical-labelled public comparisons,14 dispositioned warnings and289 informational observations. The existing UBS review records source-bound hashes and detector-site inspection; no zero-security finding claim. Documentation-site generation/inventory/link checks pass. GitHub CI, human review and live acceptance remain separate; no resources have been deployed by this work.
 
 Final retention review also covers each CloudFormation-created Cognito user, not just the user pool. The retained/sandbox synthesis modes and all22 infrastructure tests pass after this correction; the refreshed72-file scan retains the same disposition counts.
+
+
+PR13 follow-up addresses the three reproduced review failures: state-preserving configuration edits, owner/revision-conditioned activation that cannot resurrect a deleted row, and separate UTF-8 content/metadata accounting. Regression acceptance uses real emulator final state for both creation/update races and accented/emoji/control-character boundary checks. Fresh candidate CI is required before merge; the earlier green result does not accept this changed candidate.
+
+Three-fix candidate:247 platform and21 Floci tests pass, including configuration-only activation, concurrent deletion in creation/update, stale provisioning revision, valid Unicode/control content and independent metadata limits. The22 infrastructure,46 agent and68 tooling tests, installed-package/cold-import, coverage, quality and docs-site checks also pass. Fresh scan counts remain72files/10critical-labelled/14warnings/289info; current remote CI is required before merge.

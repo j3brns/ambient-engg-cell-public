@@ -28,7 +28,8 @@ def bounded_append(request: dict, *, reserve: int = 0) -> dict:
             raise ConversationLimitError(
                 "Conversation message exceeds 16384 UTF-8 bytes; start a shorter turn"
             )
-        if len(json.dumps(message).encode("utf-8")) > MAX_MESSAGE_BYTES + 1024:
+        metadata = {key: value for key, value in message.items() if key != "content"}
+        if len(json.dumps(metadata, ensure_ascii=False).encode("utf-8")) > 1024:
             raise ConversationLimitError("Conversation message metadata exceeds size limit")
     request = {**request, "ExpressionAttributeValues": dict(request["ExpressionAttributeValues"])}
     request["ExpressionAttributeValues"][":remaining_messages"] = (

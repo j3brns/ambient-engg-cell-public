@@ -365,3 +365,85 @@ def test_signal_provisioning_failure_can_be_reconciled_by_id(surfaces, local_onl
     decode(service.update_signal(event))
     saved = signal_table.get_item(Key={"signalId": signal_id}, ConsistentRead=True)["Item"]
     assert saved["enabled"] is True and saved["provisioningState"] == "active"
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "configuration_only",
+        "deleted_during_creation",
+        "deleted_during_update",
+        "revised_during_creation",
+    ],
+)
+def test_signal_activation_preserves_state_and_never_resurrects_deleted_records(
+    surfaces, local_only, operation
+):
+    from ambient_cell.platform.signal_api_service import SignalService
+
+    p = surfaces
+    registered = agent(p)
+    table = p["tables"]["AMBIENT_SIGNALS_TABLE"]
+
+    class Notifications:
+        delete_during_notification = False
+
+        def create_s3_trigger(self, signal):
+            if self.delete_during_notification:
+                table.delete_item(Key={"signalId": signal["signalId"]})
+            if operation == "revised_during_creation":
+                table.update_item(
+                    Key={"signalId": signal["signalId"]},
+                    UpdateExpression="SET provisioningRevision = :new",
+                    ExpressionAttributeValues={":new": "a-newer-provisioning-attempt"},
+                )
+
+    notifications = Notifications()
+    service = SignalService(
+        boto3.resource("dynamodb", endpoint_url=local_only),
+        table.name,
+        p["tables"]["AGENT_REGISTRY_TABLE"].name,
+        "uploads",
+        notifications,
+    )
+    event = {
+        "body": json.dumps(
+            {
+                "signalName": "test",
+                "signalType": "s3_file_upload",
+                "agentId": registered["agentId"],
+                "configuration": {"bucketName": "uploads"},
+            }
+        ),
+        "requestContext": {"authorizer": {"claims": {"sub": "owner"}}},
+    }
+    notifications.delete_during_notification = operation == "deleted_during_creation"
+    response = service.create_signal(event)
+    if operation == "revised_during_creation":
+        result = decode(response, 503)
+        current = table.get_item(Key={"signalId": result["signalId"]}, ConsistentRead=True)["Item"]
+        assert current["enabled"] is False
+        assert current["provisioningRevision"] == "a-newer-provisioning-attempt"
+        return
+    if operation == "deleted_during_creation":
+        result = decode(response, 503)
+        assert "Item" not in table.get_item(
+            Key={"signalId": result["signalId"]}, ConsistentRead=True
+        )
+        return
+    saved = decode(response, 201)
+    signal_id = saved["signalId"]
+    notifications.delete_during_notification = operation == "deleted_during_update"
+    event.update(
+        body=json.dumps({"configuration": {"bucketName": "uploads", "prefix": "new/"}}),
+        pathParameters={"signalId": signal_id},
+    )
+    response = service.update_signal(event)
+    actual = table.get_item(Key={"signalId": signal_id}, ConsistentRead=True)
+    if operation == "deleted_during_update":
+        assert response["statusCode"] != 200
+        assert "Item" not in actual
+    else:
+        assert decode(response)["enabled"] is True
+        assert actual["Item"]["enabled"] is True
+        assert actual["Item"]["configuration"]["prefix"] == "new/"

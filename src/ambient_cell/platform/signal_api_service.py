@@ -115,21 +115,12 @@ class SignalService:
         try:
             body = validate_signal_body(decode_json_object(event.get("body")), creating=True)
             user_id = self.get_user_id_from_event(event)
-            required_fields = ["signalName", "signalType", "agentId"]
-            for field in required_fields:
-                if not body.get(field):
-                    return {
-                        "statusCode": 400,
-                        "headers": {"Content-Type": "application/json"},
-                        "body": json.dumps({"error": f"Missing required field: {field}"}),
-                    }
             agent_error = self._verify_agent(body["agentId"], user_id)
             if agent_error:
                 return agent_error
             signal_id = str(uuid.uuid4())
             now = datetime.now(timezone.utc).isoformat()
             configuration = body.get("configuration", {}) or {}
-            self._normalize_configuration(configuration)
             bucket_error = self._validate_signal_bucket(configuration)
             if bucket_error:
                 return bucket_error
@@ -158,6 +149,7 @@ class SignalService:
                 enabled=False if provisioning else desired_enabled,
                 desiredEnabled=desired_enabled,
                 provisioningState="pending" if provisioning else "active",
+                provisioningRevision=uuid.uuid4().hex,
             )
             signals_table.put_item(Item=signal_item)
             if provisioning:
@@ -166,7 +158,14 @@ class SignalService:
                     signals_table.update_item(
                         Key={"signalId": signal_id},
                         UpdateExpression="SET enabled = :yes, provisioningState = :active",
-                        ExpressionAttributeValues={":yes": True, ":active": "active"},
+                        ConditionExpression="attribute_exists(signalId) AND userId = :owner AND provisioningRevision = :revision AND provisioningState = :pending",
+                        ExpressionAttributeValues={
+                            ":yes": True,
+                            ":active": "active",
+                            ":owner": user_id,
+                            ":revision": signal_item["provisioningRevision"],
+                            ":pending": "pending",
+                        },
                     )
                 except Exception:
                     logger.error(
@@ -317,7 +316,6 @@ class SignalService:
     def _configuration_update(self, body, update_expression, expression_values):
         if "configuration" in body:
             new_configuration = body["configuration"] or {}
-            self._normalize_configuration(new_configuration)
             bucket_error = self._validate_signal_bucket(new_configuration)
             if bucket_error:
                 return update_expression, bucket_error
@@ -329,26 +327,24 @@ class SignalService:
                 expression_values[":bucketName"] = new_bucket
         return update_expression, None
 
-    def _normalize_configuration(self, configuration):
-        for key in ("bucketName", "prefix", "suffix"):
-            value = configuration.get(key)
-            if isinstance(value, str):
-                configuration[key] = value.strip()
-
     def _update_trigger_enabled(self, signal_id, signal, body):
         desired = body.get("enabled", signal.get("enabled", False))
         candidate = {**signal, **body}
         if candidate.get("signalType", "s3_file_upload") != "s3_file_upload":
             return
         table = self.dynamodb.Table(self.signals_table)
+        revision = uuid.uuid4().hex
         table.update_item(
             Key={"signalId": signal_id},
-            UpdateExpression="SET enabled = :no, desiredEnabled = :desired, provisioningState = :pending, configuration = :configuration",
+            ConditionExpression="attribute_exists(signalId) AND userId = :owner",
+            UpdateExpression="SET enabled = :no, desiredEnabled = :desired, provisioningState = :pending, configuration = :configuration, provisioningRevision = :revision",
             ExpressionAttributeValues={
                 ":no": False,
                 ":desired": desired,
                 ":pending": "pending",
                 ":configuration": candidate.get("configuration", {}),
+                ":owner": signal["userId"],
+                ":revision": revision,
             },
         )
         if desired:
@@ -358,14 +354,17 @@ class SignalService:
                 signal_id, signal.get("configuration", {}).get("bucketName")
             )
 
+        return revision
+
     def _control_update(self, signal_id, signal, body, update_expression, expression_values):
-        if "enabled" in body:
-            update_expression += ", enabled = :enabled"
-            expression_values[":enabled"] = body["enabled"]
-            update_expression += ", desiredEnabled = :enabled"
         if "enabled" in body or "configuration" in body:
-            self._update_trigger_enabled(signal_id, signal, body)
-            update_expression += ", provisioningState = :active"
+            revision = self._update_trigger_enabled(signal_id, signal, body)
+            if revision:
+                expression_values[":revision"] = revision
+            update_expression += (
+                ", enabled = :enabled, desiredEnabled = :enabled, provisioningState = :active"
+            )
+            expression_values[":enabled"] = body.get("enabled", signal.get("enabled", False))
             expression_values[":active"] = "active"
         if "autoExecute" in body:
             update_expression += ", autoExecute = :autoExecute"
@@ -411,11 +410,18 @@ class SignalService:
             update_expression = self._control_update(
                 signal_id, signal, body, update_expression, expression_values
             )
+            expression_values[":owner"] = user_id
             response = signals_table.update_item(
                 Key={"signalId": signal_id},
                 UpdateExpression=update_expression,
                 ExpressionAttributeValues=expression_values,
                 ReturnValues="ALL_NEW",
+                ConditionExpression="attribute_exists(signalId) AND userId = :owner"
+                + (
+                    " AND provisioningRevision = :revision"
+                    if ":revision" in expression_values
+                    else ""
+                ),
             )
             updated_signal = response["Attributes"]
             logger.info(
@@ -464,7 +470,12 @@ class SignalService:
             signals_table.update_item(
                 Key={"signalId": signal_id},
                 UpdateExpression="SET enabled = :no, provisioningState = :deleting",
-                ExpressionAttributeValues={":no": False, ":deleting": "deleting"},
+                ConditionExpression="attribute_exists(signalId) AND userId = :owner",
+                ExpressionAttributeValues={
+                    ":no": False,
+                    ":deleting": "deleting",
+                    ":owner": user_id,
+                },
             )
             self.notifications.delete_s3_trigger(
                 signal_id, signal.get("configuration", {}).get("bucketName")

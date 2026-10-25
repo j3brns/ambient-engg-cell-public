@@ -54,5 +54,7 @@ def _validate_signal_configuration(body: dict[str, Any]) -> None:
         if len(json.dumps(configuration).encode("utf-8")) > 16384:
             raise InvalidRequestBody("configuration exceeds size limit")
         for key in ("bucketName", "prefix", "suffix"):
-            if key in configuration and not isinstance(configuration[key], str):
-                raise InvalidRequestBody(f"configuration.{key} must be text")
+            if key in configuration:
+                if not isinstance(configuration[key], str):
+                    raise InvalidRequestBody(f"configuration.{key} must be text")
+                configuration[key] = configuration[key].strip()

@@ -64,3 +64,8 @@ Owner correction: retire the calculator example rather than extend its evaluator
 ## Runtime quality review —25 October 2026
 
 Hundreds of file/reference/complexity checks did not expose strict-boolean consent, signal provisioning, swallowed listing outages or aggregate item growth. Targeted counterexamples reproduced those defects. Ownership: ingress validates control types; signal/notification owners expose reconcilable failure; queue checkpoint owner fences uncertain retry; shared append guard bounds every conversation writer; CDK owns real alarms and retention/deletion policy. Evidence counts remain inventories, not production sign-off. Do not log external exception text or request bodies to compensate for missing correlation. The existing rules already require meaningful failure-boundary tests; this lesson needs owning implementation/tests and runbook changes, not another global rule file.
+
+
+## Signal/Unicode regression follow-up
+
+PR13's green tests missed configuration-only updates, deletion between notification work and activation, and valid non-ASCII boundary inputs. Targeted emulator probes reproduced all three. Fix the existing signal/append owners and add observable final-state regressions. Database activation/staging must require the existing owner, with a provisioning revision fence on activation. Content bytes and metadata bytes are separate budgets. No new global rule or report file is needed; these cases belong in the owning quality contract.
