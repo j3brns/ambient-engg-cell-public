@@ -203,10 +203,14 @@ def iam_statements(account: str, boundary_arn: str, resources: dict) -> list[dic
                     "iam:PassedToService": [
                         "lambda.amazonaws.com",
                         "apigateway.amazonaws.com",
-                        "cognito-identity.amazonaws.com",
                     ]
                 }
             },
+        ),
+        statement(
+            "PassCognitoAuthenticatedRole",
+            ["iam:PassRole"],
+            f"arn:aws:iam::{account}:role{role_path(boundary_arn)}{PREFIX}-ambsandboxAuthenticatedRole*",
         ),
         {
             "Sid": "BoundaryImmutable",
@@ -449,6 +453,7 @@ def build_policies(account: str, boundary_arn: str) -> dict:
         "execution_policies": split_policies(execution_statements(account, boundary_arn)),
         "application_boundary": boundary,
         "review_notes": [
+            "Cognito authenticated-role PassRole uses a dedicated same-account/path/name pattern without PassedToService; its trust is federated, pool-audience-bound and authenticated-only. This documented exception follows a real denial despite an allowed simulation with supplied Cognito context; CloudTrail did not expose the actual condition context. Live verification remains required. Lambda/API Gateway keep explicit destination-service conditions.",
             "Generated-ID Cognito, Bedrock and CloudFront resources use account/class scopes or explicit create Resource:* exceptions; not suitable for a mixed production account without further scoping.",
             "ReadDiscovery actions require wildcard resources. Global write exceptions are Cognito pool/identity creation and identity-role attachment, Bedrock guardrail creation, CloudFront resource creation, and Lambda event-source mapping creation; no provisioning service wildcard is allowed.",
             "KMS data operations require DynamoDB via-service with alias/aws/dynamodb or bootstrap S3 decrypt context; provisioning may describe the managed DynamoDB key directly. Custom application KMS keys remain excluded.",

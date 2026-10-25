@@ -92,3 +92,6 @@ API execution logs now have explicit7-day retention and stage dependency orderin
 
 
 The CloudFormation execution policy separately allows GetParameter/GetParameters on the exact same-account, us-east-1 /cdk-bootstrap/hnb659fds/version parameter. CloudFormation resolves the CDK SSM template parameter under its execution role; application-prefix SSM grants and caller/deploy-role reads do not grant that authority. No bootstrap writes or application-boundary SSM reads are added.
+
+
+Cognito authenticated-role PassRole has a separately reviewed exception: same-account boundary-derived role path and the base-stack amb-sandbox-ambsandboxAuthenticatedRole name pattern, without PassedToService. Lambda/API Gateway retain their destination-service condition. Cognito role trust remains federated, restricted to the created identity pool audience and authenticated identities; the mandatory boundary and namespace protections still apply. This is a deliberate authorisation expansion for that role pattern, not a proven diagnosis of Cognito condition context.

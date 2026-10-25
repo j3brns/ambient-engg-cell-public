@@ -365,3 +365,35 @@ def test_invalid_execution_controls_fail_before_synthesis(changes):
             cognito=CognitoConfig(users=["test@example.com"]),
             **changes,
         )
+
+
+def test_identity_pool_passed_role_trust_stays_pool_bound_and_authenticated(platform):
+    _, output = platform
+    resources = next(
+        json.loads(path.read_text())["Resources"]
+        for path in output.glob("*.template.json")
+        if any(
+            item["Type"] == "AWS::Cognito::IdentityPoolRoleAttachment"
+            for item in json.loads(path.read_text())["Resources"].values()
+        )
+    )
+    attachment = next(
+        item["Properties"]
+        for item in resources.values()
+        if item["Type"] == "AWS::Cognito::IdentityPoolRoleAttachment"
+    )
+    role_id = attachment["Roles"]["authenticated"]["Fn::GetAtt"][0]
+    trust = resources[role_id]["Properties"]["AssumeRolePolicyDocument"]["Statement"]
+    assert trust == [
+        {
+            "Effect": "Allow",
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Principal": {"Federated": "cognito-identity.amazonaws.com"},
+            "Condition": {
+                "StringEquals": {
+                    "cognito-identity.amazonaws.com:aud": attachment["IdentityPoolId"]
+                },
+                "ForAnyValue:StringLike": {"cognito-identity.amazonaws.com:amr": "authenticated"},
+            },
+        }
+    ]

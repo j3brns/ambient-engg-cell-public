@@ -73,3 +73,6 @@ Preparation credential-isolation regression verifies that inherited AWS keys/rol
 
 
 Bootstrap policy regression checks both singular and batch SSM reads against the exact bootstrap-version ARN, excludes wildcard grants for those reads and verifies application roles receive no corresponding SSM boundary grant. This follows the real change-set AccessDenied in deployment run40220709381, which syntax validation could not detect.
+
+
+The Cognito PassRole regression matches the actual denied generated role ARN while rejecting other Lambda/helper, multi-agent, bootstrap, wrong-path and wrong-account role ARNs. It separately preserves the existing service-conditioned PassRole statement. A simulation with a manually supplied condition key does not reproduce a service request; CloudTrail here recorded no actual condition context. Live retry is required to establish whether the exception resolves the failure.
