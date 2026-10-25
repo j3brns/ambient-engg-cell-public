@@ -1,6 +1,6 @@
 # Maintained Python UBS disposition
 
-Earlier sections are historical snapshots. The current 71-file reconciliation and finding dispositions appear in the final section; retain earlier evidence to explain changes without presenting old counts as current.
+Earlier sections are historical snapshots. The latest source-bound reconciliation and finding dispositions appear in the final section; retain earlier evidence to explain changes without presenting old counts as current.
 
 ## Initial 67-file snapshot (historical)
 
@@ -229,3 +229,10 @@ Pinned scan75 files:12 critical-labelled comparisons,33 warnings,335 info. Raw r
 ## Scoped bootstrap policies and boundary —25 October2026
 
 Fresh pinned scan covers76 files:12 critical-labelled comparisons,35 warnings and351 informational observations. Raw report SHA256 `cb9abc1d3be2d5b0ba77aa69993069b599b34493d4ff24b900a4e8242c215943`; source inventory `1a00f52108a4bf43531b779f9796132820811493650ba8baadeaf7a03126701b`. All76 selected source hashes match this candidate. The12 public configuration/ownership/integrity comparisons retain the preceding dispositions. Warning groups are3 intentional exact-int checks,12 textual JSON parses,17 AST JSON parses,1 aggregate open/with false positive and2 deprecated-prefix false positives. The added assembly-review decoder rejects malformed or mismatched seals before packet generation; regression tests exercise these failures. Existing enclosing CLI parse boundaries remain fail closed. No scanner rules, symbols or suppressions changed. These dispositions do not establish live IAM acceptance or vulnerability-free code; remote CI must retain its own source-bound artifacts.
+
+
+## Linux failure-reporting candidate —25 October2026
+
+Candidate `5d81a17c5e06873aabba141da76d2e3073ac894d`: pinned scan covers77 files,12 critical-labelled comparisons,36 warnings and358 informational observations. Raw report SHA256 `d0a89311fe42799da89bf36db2958c4ca6e58c70217f759d93915ca594acdea2`; inventory `f044594707c4a56bde3e428fe0d1b7cd9896f5295f947e1d2e07ce89ac8b0253`. All77 inventory hashes match local source. Comparing every selected file with reviewed source1329473 identifies only the changed sandbox_delivery owner and new sandbox_reporting owner;75 selected files are byte-identical.
+
+The changed delivery owner retains the same public assembly-digest comparison and JSON decode boundaries. Its CLI fails closed and now retains sanitized operation context. The new warning is the reporting owner's JSON decoder at line201: it is inside a try catching ValueError/OSError; malformed/non-object receipts become incomplete, covered by regression tests. Remaining warning groups are3 intentional strict-integer checks,12 textual JSON warnings,18 AST JSON warnings including this new site,1 aggregate open/with heuristic and2 importlib-prefix false positives. Existing dispositions remain applicable to unchanged sites. The new report owner has no secret equality comparison; its identity checks compare public action/revision values. No scanner rule or suppression changed. Informational observations remain retained, not certified harmless; local scanning and mocked reporting tests do not establish live permissions or remote CI acceptance.
