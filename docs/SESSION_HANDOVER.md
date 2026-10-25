@@ -19,3 +19,7 @@ The source of record is main in j3brns/ambient-engg-cell-public; foundation PRs 
 ## Evidence limits
 
 README diagrams were rendered and inspected. RC3.1a now has Chromium layout checks at 1280, 1440, 1920 and 768 pixels across six chapters and five implementation topics, plus smoke checks for navigation, inspectors, zoom, flows, lifecycle/reset and contract examples. No page-level overflow or JavaScript errors were observed. This supersedes the earlier browser-installation blocker; it does not establish cross-browser/print accessibility or runtime deployment. See [layout review](reviews/rc31a-layout.md).
+
+## Current candidate handover
+
+PR #5 contains the imported and decomposed source. Remote72cc86d/tree5833b2a passed GitHub Quality and mocked reproduction, with fresh independent local reproduction. Remote0958ddd/tree265d428 repairs the reviewer’s inherited version-generation finding; local lint/build, metadata and mocked browser contracts pass. Final-head CI is the remaining acceptance source; inspect PR #5 before resuming or claiming G5. All tests remain mocked/emulated. No merge, live AWS or Kiro execution is authorised by these results.

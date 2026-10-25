@@ -2,19 +2,7 @@ name: Ambient mocked reproduction
 on:
   push:
     branches: [ingestion/ambient-reproduction-plan]
-    paths:
-      - upstream/ambient/**
-      - contracts/**
-      - config/ambient-python.lock
-      - .python-version
-      - .github/workflows/ambient-mocked.yml
   pull_request:
-    paths:
-      - upstream/ambient/**
-      - contracts/**
-      - config/ambient-python.lock
-      - .python-version
-      - .github/workflows/ambient-mocked.yml
 permissions:
   contents: read
 jobs:

@@ -104,7 +104,7 @@ For unsupported behaviours, record the baseline limitation and decide whether it
 
 The full pinned upstream source is imported at remote `eecd3a80f856a176d050ae7fef56ad3fe5111d6d` via trusted workflow `40146876166`, with normal-clone verification. Local extraction and contract checks have progressed; [the implementation ledger](IMPLEMENTATION_PLAN.md#active-execution) records counts, baseline comparisons and limitations without duplicating package receipts here.
 
-G2/G3/G4 are provisional pending exact combined-candidate CI and fresh independent reproduction. The P1 stale-checkpoint replay was repaired and independently re-reviewed; combined backend and Floci checks pass. G5 remains pending. G6 is outside this run's authorised scope. Local checks, including pinned Floci 2.3.0 native contracts, do not establish AWS reproduction.
+G2/G3/G4 local evidence and fresh independent reproduction are complete; final candidate CI is tracked on PR #5. The P1 stale-checkpoint replay was repaired and independently re-reviewed; combined backend and Floci checks pass. G5 acceptance depends on the final PR head’s Quality and mocked checks; no merge is automatic. G6 is outside this run's authorised scope. Local checks, including pinned Floci 2.3.0 native contracts, do not establish AWS reproduction.
 
 ## Execution scope update
 
