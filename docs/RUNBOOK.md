@@ -240,6 +240,7 @@ Before a migration from a running upstream sample, follow [the documented five-m
 | Conversations and chat metadata | ttl attribute,30 days from writes | TTL is asynchronous; legacy oversized sessions need export/rotation |
 | Invocation/result recovery records | expiration attribute,17 days | Never redrive an old/uncertain invocation after this recovery window without operator reconciliation |
 | Admission/event idempotency records | Existing per-operation expiration windows | Separate from durable invocation/result records; not a global exactly-once guarantee |
+| Cognito pool and provisioned users | No automatic account expiry | retain_data_on_delete retains both pool and user resources; retaining only the pool would still permit CloudFormation to delete its users |
 | Agent/job/signal registries | No automatic TTL | Active definitions are not silently expired; explicit owner deletion/archival remains required |
 | All six DynamoDB tables | PITR enabled (AWS default recovery window35 days) | Restore must be rehearsed; TTL does not erase historical backups immediately |
 | Queues/DLQs | Explicit SQS message-retention settings | Inspect actual queue attributes; retention expiry is not successful processing |

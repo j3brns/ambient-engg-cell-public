@@ -251,3 +251,12 @@ def test_storage_lifecycle_and_operational_alarms(platform):
     base = json.loads((out / "react-starter.template.json").read_text())
     pool = next(v for v in base["Resources"].values() if v["Type"] == "AWS::Cognito::UserPool")
     assert pool["DeletionPolicy"] == ("Retain" if retained else "Delete")
+
+    users = [
+        value
+        for value in base["Resources"].values()
+        if value["Type"] == "AWS::Cognito::UserPoolUser"
+    ]
+    assert users and all(
+        user["DeletionPolicy"] == ("Retain" if retained else "Delete") for user in users
+    )

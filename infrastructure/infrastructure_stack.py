@@ -198,7 +198,7 @@ class InfrastructureStack(Stack):
 
         # Add users to the pool
         for email in self.config.cognito.users:
-            cognito.CfnUserPoolUser(
+            user = cognito.CfnUserPoolUser(
                 self,
                 f"CognitoUser-{email.replace('@', '-').replace('.', '-')}",
                 user_pool_id=user_pool.user_pool_id,
@@ -211,6 +211,9 @@ class InfrastructureStack(Stack):
                         name="email_verified", value="true"
                     ),
                 ],
+            )
+            user.apply_removal_policy(
+                RemovalPolicy.RETAIN if self.config.retain_data_on_delete else RemovalPolicy.DESTROY
             )
 
     def _add_nag_suppressions(self):
