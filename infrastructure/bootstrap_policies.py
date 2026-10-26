@@ -379,6 +379,9 @@ def execution_statements(account: str, boundary_arn: str) -> list[dict]:
 
 def application_boundary(account: str, boundary_arn: str) -> dict:
     resources = identifiers(account, boundary_arn)
+    welcome = f"arn:aws:logs:{REGION}:{account}:log-group:/aws/apigateway/welcome"
+    logging_role = f"arn:aws:iam::{account}:role{role_path(boundary_arn)}{PREFIX}-MultiAgent-ambsandboxMultiAgentAPICloud*"
+    welcome_principal = {"ArnLike": {"aws:PrincipalArn": logging_role}}
     runtime = {
         "dynamodb": "BatchGetItem BatchWriteItem ConditionCheckItem DeleteItem DescribeTable GetItem GetRecords GetShardIterator PutItem Query Scan UpdateItem",
         "sqs": "ChangeMessageVisibility DeleteMessage GetQueueAttributes GetQueueUrl ReceiveMessage SendMessage",
@@ -412,13 +415,15 @@ def application_boundary(account: str, boundary_arn: str) -> dict:
         ),
         statement(
             "ApiGatewayWelcomeValidation",
-            ["logs:CreateLogGroup"],
-            f"arn:aws:logs:{REGION}:{account}:log-group:/aws/apigateway/welcome",
-            {
-                "ArnLike": {
-                    "aws:PrincipalArn": f"arn:aws:iam::{account}:role{role_path(boundary_arn)}{PREFIX}-MultiAgent-ambsandboxMultiAgentAPICloud*"
-                }
-            },
+            actions("logs", "CreateLogGroup DescribeLogStreams FilterLogEvents"),
+            welcome,
+            welcome_principal,
+        ),
+        statement(
+            "ApiGatewayWelcomeStreams",
+            actions("logs", "CreateLogStream PutLogEvents GetLogEvents"),
+            welcome + ":log-stream:*",
+            welcome_principal,
         ),
         statement("LogDiscovery", ["logs:DescribeLogGroups"], "*"),
         {
@@ -463,7 +468,7 @@ def build_policies(account: str, boundary_arn: str) -> dict:
         "execution_policies": split_policies(execution_statements(account, boundary_arn)),
         "application_boundary": boundary,
         "review_notes": [
-            "API Gateway logging-role validation may create /aws/apigateway/welcome. The application boundary permits only CreateLogGroup on that exact regional/account ARN, conditional on the dedicated-path API logging-role principal. Normal application log scopes and write/read permissions are unchanged; the validation group is an account-level residual to inventory separately.",
+            "API Gateway's documented logging contract also applies to its account-level welcome validation group: CreateLogGroup/DescribeLogStreams/FilterLogEvents on the exact regional/account group, CreateLogStream/PutLogEvents/GetLogEvents only on its streams, all restricted to the dedicated API logging-role principal. Existing DescribeLogGroups discovery is unchanged. The trace observed only group creation and stream discovery; other actions are a deliberate reviewed contract expansion. No deletion/retention mutation is granted; welcome event read/write and residual retention require account-level ownership.",
             "Cognito authenticated-role PassRole uses a dedicated same-account/path/name pattern without PassedToService; its trust is federated, pool-audience-bound and authenticated-only. This documented exception follows a real denial despite an allowed simulation with supplied Cognito context; CloudTrail did not expose the actual condition context. Live verification remains required. Lambda/API Gateway keep explicit destination-service conditions.",
             "Generated-ID Cognito, Bedrock and CloudFront resources use account/class scopes or explicit create Resource:* exceptions; not suitable for a mixed production account without further scoping.",
             "ReadDiscovery actions require wildcard resources. Global write exceptions are Cognito pool/identity creation and identity-role attachment, Bedrock guardrail creation, CloudFront resource creation, and Lambda event-source mapping creation; no provisioning service wildcard is allowed.",

@@ -70,3 +70,8 @@ Independent read-only reviewer `/root/review` used `/home/julesb/ambient-reporti
 
 
 Resumed integration: published205e053/treefc851409 was reconstructed exactly in isolated `/workspace/scratch/6305d1d37048/ambient-linux-commissioning` on the same named review branch; the original operator workspaces were untouched. Root owns serial security corrections and shared outputs. Read-only reviewers cover reporting security, provider parity and CDK/evidence scopes. Security re-review passed38 sandbox tests and the two independently reproduced counterexamples after repair; provider review passed5 adapter tests; actual generated-CDK review verified resource/role/helper counts, names, boundaries/denies and file hashes. These receipts cover local code/build behavior. Remote CI, operator environment freshness and cloud acceptance remain separate.
+
+
+## Exact Powertools layer read · 26 October 2026
+
+LAYER01: owner layer_policy in `/home/julesb/ambient-layer-access`, branch `work/powertools-layer-read`, isolated index, based on merged PR23/source150f60c. Own bootstrap_policies.py, its focused policy tests, DEVELOPMENT and QUALITY. Root owns integration in review/linux-commissioning-reporting, cloud execution and all other records. Acceptance: only lambda:GetLayerVersion on the exact us-east-1/account017000801446/Powertools Python313 x86_64 layer version7; append to execution statements so policies1/2 and application boundary remain unchanged; preserve all denies. Independent reviewer remains read-only. No deployment retry, stack cleanup or source PR merge is authorised by this task.
