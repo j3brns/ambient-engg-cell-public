@@ -7,7 +7,15 @@ logical IDs stable while the orchestrator controls dependency ordering.
 """
 
 import jsii
-from aws_cdk import Aspects, CfnOutput, CfnResource, Duration, IAspect, RemovalPolicy
+from aws_cdk import (
+    Aspects,
+    CfnOutput,
+    CfnResource,
+    CustomResourceProviderBase,
+    Duration,
+    IAspect,
+    RemovalPolicy,
+)
 from aws_cdk import aws_cloudwatch as cloudwatch
 from aws_cdk import aws_cloudwatch_actions as actions
 from aws_cdk import aws_events as events
@@ -47,13 +55,25 @@ def create_scheduler_rule(stack):
     rule.add_target(targets.LambdaFunction(stack.scheduler_function))
 
 
-def configure_helper_logs(stack):
-    """Bound log retention for the two low-level CDK helper Lambda providers.
+def helper_log_creation_deny() -> dict:
+    """Helpers write to precreated groups; late delivery must not recreate deleted groups."""
+    return {"Effect": "Deny", "Action": ["logs:CreateLogGroup"], "Resource": "*"}
 
-    BucketDeployment uses CustomResourceConfig; application functions already
-    use explicit log_group resources. Low-level auto-delete/log-retention providers need
-    explicit LoggingConfig because they do not honour CustomResourceConfig.
-    """
+
+def configure_helper_logs(stack):
+    """Keep helper groups CloudFormation-owned throughout creation and rollback."""
+    # An embedded role policy persists for the role's lifetime; a separate policy
+    # resource could disappear during rollback while logging credentials still work.
+    deployment_role = stack._bucket_deployment.handler_role.node.default_child
+    if not isinstance(deployment_role, iam.CfnRole):
+        raise ValueError("Unreviewed BucketDeployment helper role")
+    deployment_role.policies = [
+        *(deployment_role.policies or []),
+        iam.CfnRole.PolicyProperty(
+            policy_name="ambient-helper-log-group-ownership",
+            policy_document={"Version": "2012-10-17", "Statement": [helper_log_creation_deny()]},
+        ),
+    ]
     for resource in list(stack.node.find_all()):
         if (
             not isinstance(resource, CfnResource)
@@ -64,6 +84,14 @@ def configure_helper_logs(stack):
             continue
         if isinstance(resource, lambda_.CfnFunction) and resource.function_name is not None:
             continue
+        provider = resource.node.scope
+        if (
+            not isinstance(provider, CustomResourceProviderBase)
+            or provider.node.id != "Custom::S3AutoDeleteObjectsCustomResourceProvider"
+            or resource.node.id != "Handler"
+        ):
+            raise ValueError("Unreviewed low-level helper log provider")
+        provider.add_to_role_policy(helper_log_creation_deny())
         group = logs.LogGroup(
             stack,
             "HelperLogs" + resource.node.addr,
@@ -354,6 +382,7 @@ class ApplicationRoleControls:
     def __init__(self, boundary_arn: str, deny_agent_execution: bool):
         self.boundary_arn = boundary_arn
         self.deny_agent_execution = deny_agent_execution
+        self.generic_denied_roles: set[str] = set()
 
     def visit(self, resource):
         if isinstance(resource, CfnResource) and resource.cfn_resource_type == "AWS::IAM::Role":
@@ -366,27 +395,21 @@ class ApplicationRoleControls:
             and not isinstance(resource, iam.CfnRole)
             and resource.cfn_resource_type == "AWS::IAM::Role"
         ):
-            # CDK's auto-delete provider emits a generic role with managed policies only.
-            if "S3AutoDeleteObjectsCustomResourceProvider" not in resource.node.path:
+            provider = resource.node.scope
+            if (
+                not isinstance(provider, CustomResourceProviderBase)
+                or provider.node.id != "Custom::S3AutoDeleteObjectsCustomResourceProvider"
+            ):
                 raise ValueError("Unreviewed generic IAM role in rehearsal")
-            resource.add_property_override(
-                "Policies",
-                [
+            if resource.node.addr not in self.generic_denied_roles:
+                provider.add_to_role_policy(
                     {
-                        "PolicyName": "ambient-rehearsal-no-agent-execution",
-                        "PolicyDocument": {
-                            "Version": "2012-10-17",
-                            "Statement": [
-                                {
-                                    "Effect": "Deny",
-                                    "Action": ["bedrock:*", "bedrock-agentcore:*"],
-                                    "Resource": "*",
-                                }
-                            ],
-                        },
+                        "Effect": "Deny",
+                        "Action": ["bedrock:*", "bedrock-agentcore:*"],
+                        "Resource": "*",
                     }
-                ],
-            )
+                )
+                self.generic_denied_roles.add(resource.node.addr)
         if isinstance(resource, iam.CfnRole):
             policies = resource.policies or []
             if any(

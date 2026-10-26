@@ -422,3 +422,67 @@ def test_frontend_helper_layer_name_stays_inside_execution_policy_scope(platform
         assert any(
             fnmatch.fnmatchcase(arn, resource) for grant in grants for resource in grant["Resource"]
         )
+
+
+def test_helper_log_groups_cannot_be_recreated_by_late_delivery(platform, request):
+    template, _ = platform
+    resources = template.to_json()["Resources"]
+    helpers = [
+        r
+        for r in resources.values()
+        if r["Type"] == "AWS::Lambda::Function" and "FunctionName" not in r["Properties"]
+    ]
+    assert len(helpers) == (1 if request.node.callspec.params["platform"][1] else 2)
+    helper_role_ids = set()
+    for function in helpers:
+        props = function["Properties"]
+        group = resources[props["LoggingConfig"]["LogGroup"]["Ref"]]
+        assert group["Type"] == "AWS::Logs::LogGroup"
+        assert group["Properties"]["RetentionInDays"] == 14
+        role_id = props["Role"]["Fn::GetAtt"][0]
+        helper_role_ids.add(role_id)
+        statements = [
+            st
+            for p in resources[role_id]["Properties"]["Policies"]
+            for st in p["PolicyDocument"]["Statement"]
+        ]
+        assert (
+            statements.count({"Effect": "Deny", "Action": ["logs:CreateLogGroup"], "Resource": "*"})
+            == 1
+        )
+        for action in ("logs:CreateLogStream", "logs:PutLogEvents"):
+            assert not any(
+                st["Effect"] == "Deny"
+                and any(fnmatch.fnmatchcase(action, pattern) for pattern in st["Action"])
+                for st in statements
+            )
+    for name, role in template.find_resources("AWS::IAM::Role").items():
+        if name not in helper_role_ids:
+            assert "logs:CreateLogGroup" not in json.dumps(role["Properties"].get("Policies", []))
+
+
+def test_generic_provider_controls_preserve_existing_policies_and_repeat_visits(tmp_path):
+    from infrastructure.operations import ApplicationRoleControls
+
+    (tmp_path / "index.js").write_text("exports.handler = async () => {};\n")
+    app = cdk.App(outdir=str(tmp_path / "out"))
+    stack = cdk.Stack(app, "PreserveProvider")
+    existing = {"Effect": "Deny", "Action": ["iam:PassRole"], "Resource": "*"}
+    provider = cdk.CustomResourceProvider(
+        stack,
+        "Custom::S3AutoDeleteObjectsCustomResourceProvider",
+        code_directory=str(tmp_path),
+        runtime=cdk.CustomResourceProviderRuntime.NODEJS_22_X,
+        policy_statements=[existing],
+    )
+    role = provider.node.find_child("Role")
+    controls = ApplicationRoleControls("arn:aws:iam::111111111111:policy/test", True)
+    controls.visit(role)
+    controls.visit(role)
+    result = next(
+        iter(assertions.Template.from_stack(stack).find_resources("AWS::IAM::Role").values())
+    )
+    statements = result["Properties"]["Policies"][0]["PolicyDocument"]["Statement"]
+    assert statements.count(existing) == 1
+    assert len(statements) == 2
+    assert set(statements[1]["Action"]) == {"bedrock:*", "bedrock-agentcore:*"}
