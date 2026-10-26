@@ -70,7 +70,7 @@ jobs:
 
       - name: Run deployed smoke checks
         if: inputs.smoke
-        run: .venv/bin/python scripts/check_deployment.py --revision "$GITHUB_SHA"
+        run: .venv/bin/python scripts/check_deployment.py --mode basic --revision "$GITHUB_SHA"
 
       - name: Retain redacted smoke evidence
         if: always() && inputs.smoke
