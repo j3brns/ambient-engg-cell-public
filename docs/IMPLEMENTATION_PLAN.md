@@ -6,6 +6,8 @@ This is the current progress ledger. [The ingestion plan](AMBIENT_INGESTION_PLAN
 
 ## Current position
 
+Smoke acceptance correction (26 October2026): run40419573577 exposed the CI/basic-mode mismatch. Candidate adds explicit basic mode to both adapters, preserves mandatory token/all-check acceptance for default authenticated mode, and reports authenticated_complete separately. Local regression evidence is provisional; protected CI and a post-merge smoke rerun remain required.
+
 PRs #17–21 are merged; the reviewed source is `13294734439fc819a00139eec5cbfe10f8911721`. Commissioning is paused after the failed rehearsals and application-stack deletion described below. The authorised local work is failure-reporting repair in `scripts/sandbox_delivery.py` and both delivery adapters, followed by the documented Linux gates. Read-only AWS diagnostics are authorised; IAM changes, bootstrap updates, deployment and destruction require a refreshed concrete plan and separate explicit approval. Merge history and earlier checks do not accept a changed candidate.
 
 | ID | Work | Current state / next gate |

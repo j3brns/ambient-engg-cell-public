@@ -23,6 +23,8 @@ This is an agent close-out procedure. There is no automatic session-end hook, se
 
 ## Backlog
 
+Smoke run40419573577 passed all seven executed checks but failed because three authenticated checks were skipped. Applied at the shared harness and both adapters: explicit basic mode with limited acceptance; default authenticated mode still requires a token. Regression tests cover both success paths and rejected access. No live rerun is claimed.
+
 | ID | Problem / evidence | Destination | Next action / status |
 | --- | --- | --- | --- |
 | L01 | Independent rule review deducted points for duplicated supporting instructions; see agent-rule-quality.md | QUALITY.md and SESSION_HANDOVER.md | Applied: QUALITY reduced to verification procedure/limits; HANDOVER policy replaced by links. Independent review 19/20; minor repetition remains, see reviews/agent-behaviour.md |

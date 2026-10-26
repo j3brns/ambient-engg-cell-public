@@ -119,3 +119,5 @@ any AWS client; a regression retains a failed preflight receipt and proves zero 
 CDK calls for an otherwise correctly sealed old positive-reservation artifact. Both
 provider adapters keep the same module CLI. These offline checks add no AWS read grant,
 do not raise quotas, and do not certify account capacity for non-rehearsal deployments.
+
+Smoke modes: 16 offline regression tests cover basic acceptance with explicit authenticated skips, authenticated token requirements and complete acceptance, rejected tokens, public API access, malformed responses and preserved failure observations. Both CI adapters select basic mode; local tests do not establish live GitLab execution or a new deployed smoke result.

@@ -218,7 +218,7 @@ aws-sandbox-smoke:
   - unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
   - python -m pip install 'uv==0.11.33'
   - uv sync --locked --extra platform
-  - .venv/bin/python scripts/check_deployment.py --revision "$CI_COMMIT_SHA"
+  - .venv/bin/python scripts/check_deployment.py --mode basic --revision "$CI_COMMIT_SHA"
   artifacts:
     when: always
     expire_in: 14 days

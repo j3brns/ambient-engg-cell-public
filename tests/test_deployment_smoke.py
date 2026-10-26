@@ -111,3 +111,72 @@ class DeploymentTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             module.smoke(OUTPUTS, "t", malformed)
+
+    def run_mode(self, mode, *, token=False, request=None):
+        with tempfile.TemporaryDirectory() as folder:
+            report = Path(folder) / "report.json"
+            argv = ["check", "--mode", mode, "--revision", "abc", "--report", str(report)]
+            if token:
+                token_file = Path(folder) / "token"
+                token_file.write_text("temporary-token")
+                argv += ["--token-file", str(token_file)]
+            stack = {
+                "Stacks": [
+                    {
+                        "StackStatus": "CREATE_COMPLETE",
+                        "Outputs": [
+                            {"OutputKey": key, "OutputValue": value}
+                            for key, value in OUTPUTS.items()
+                        ],
+                    }
+                ]
+            }
+            original = module.smoke
+
+            def run(outputs, session, results):
+                return original(outputs, session, request or self.request, results)
+
+            with (
+                patch.object(sys, "argv", argv),
+                patch.dict("os.environ", {"AWS_ACCOUNT_ID": "123456789012"}),
+                patch.object(module, "aws", side_effect=[{"Account": "123456789012"}, stack]),
+                patch.object(module, "smoke", side_effect=run),
+            ):
+                code = module.main()
+            return code, json.loads(report.read_text())
+
+    def test_basic_accepts_required_checks_without_claiming_authentication(self):
+        code, report = self.run_mode("basic")
+        self.assertEqual(code, 0)
+        self.assertTrue(report["accepted"])
+        self.assertFalse(report["authenticated_complete"])
+        self.assertEqual(sum(item.get("skipped", False) for item in report["checks"]), 3)
+
+    def test_authenticated_requires_token(self):
+        code, report = self.run_mode("authenticated")
+        self.assertEqual(code, 1)
+        self.assertFalse(report["accepted"])
+
+    def test_authenticated_success_is_complete(self):
+        code, report = self.run_mode("authenticated", token=True)
+        self.assertEqual(code, 0)
+        self.assertTrue(report["authenticated_complete"])
+        self.assertNotIn("temporary-token", json.dumps(report))
+
+    def test_basic_does_not_accept_tokens(self):
+        code, report = self.run_mode("basic", token=True)
+        self.assertEqual(code, 1)
+        self.assertFalse(report["accepted"])
+
+    def test_basic_public_api_still_fails(self):
+        code, report = self.run_mode("basic", request=lambda url, token="": self.request(url, "t"))
+        self.assertEqual(code, 1)
+        self.assertFalse(report["accepted"])
+
+    def test_authenticated_rejection_still_fails(self):
+        def rejected(url, token=""):
+            return (401, "", b"") if token else self.request(url)
+
+        code, report = self.run_mode("authenticated", token=True, request=rejected)
+        self.assertEqual(code, 1)
+        self.assertFalse(report["authenticated_complete"])

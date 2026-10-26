@@ -120,6 +120,7 @@ def main() -> int:
         "--stack", default="amb-sandbox-MultiAgent", choices=["amb-sandbox-MultiAgent"]
     )
     parser.add_argument("--revision", required=True)
+    parser.add_argument("--mode", choices=["basic", "authenticated"], default="authenticated")
     parser.add_argument("--token-file", type=Path)
     parser.add_argument("--report", type=Path, default=Path("dist/verification/deployment.json"))
     args = parser.parse_args()
@@ -128,10 +129,16 @@ def main() -> int:
         "source_revision": args.revision,
         "region": args.region,
         "stack": args.stack,
+        "mode": args.mode,
+        "authenticated_complete": False,
         "checks": [],
         "accepted": False,
     }
     try:
+        if args.mode == "basic" and args.token_file:
+            raise ValueError("Basic mode does not accept a session token")
+        if args.mode == "authenticated" and not args.token_file:
+            raise ValueError("Authenticated mode requires a session token file")
         account = os.environ.get("AWS_ACCOUNT_ID", "")
         if not re.fullmatch(r"[0-9]{12}", account):
             raise ValueError("Configure AWS_ACCOUNT_ID")
@@ -149,7 +156,13 @@ def main() -> int:
         if args.token_file and (not token or any(c.isspace() for c in token)):
             raise ValueError("Invalid session token file")
         smoke(outputs, token, results=report["checks"])
-        report["accepted"] = all(item.get("passed", False) for item in report["checks"])
+        required = [
+            item
+            for item in report["checks"]
+            if args.mode == "authenticated" or not item["check"].startswith("authenticated-")
+        ]
+        report["accepted"] = bool(required) and all(item.get("passed", False) for item in required)
+        report["authenticated_complete"] = args.mode == "authenticated" and report["accepted"]
         report["scope"] = "HTTP smoke only; revision is source identity, not deployed provenance"
     except (
         OSError,
