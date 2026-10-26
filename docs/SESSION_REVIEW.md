@@ -99,3 +99,6 @@ A valid action/revision pair does not validate the rest of a saved receipt. Vali
 
 
 The second welcome trace demonstrates why fixing a service validation probe one action at a time causes repeat rehearsals. Use the documented managed-service logging contract as the candidate boundary ceiling, scoped separately to the validation group and its streams and to the expected role. Distinguish observed calls from intentionally added contract actions, and disclose shared welcome-event read/write and residual storage implications. Keep deletion/retention authority out of the service role and require human review plus actual live acceptance.
+
+
+External Lambda layers require deployment identity reads even when their library is a normal application dependency. Deployment40248527130 exposed the pinned Powertools version ARN outside the execution policy's own-account prefixes. Preserve the publisher/version/runtime identity when reviewing source assets; the owning policy now has an exact versioned read grant and negative ARN/action regressions. Scope this as deployment access, not application runtime authority or a boundary expansion. No additional global rule or duplicated report is needed.
