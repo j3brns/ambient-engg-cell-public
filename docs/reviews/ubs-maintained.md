@@ -256,3 +256,8 @@ Source candidate d6d7fe94132ac964db46b2e72872a80a6a0a343d: pinned scan77files/12
 ## Helper log lifecycle —26 October2026
 
 Fixed Python candidate6dd7222 (same Python bytes in merged433123a): pinned scan77files/12critical-labelled/36warnings/363info. Raw report SHA256 `cd90e313966fb587c563f0097f18d997626199bd7278233048717e68a9f6d125`; source inventory `71f35692dbf1440a486dbc4e7ec989057317191cb427901d7635c742bca2e5cc`. The added helper policy composition and provider/type guards preserve the existing critical/warning sites; no scanner rules or suppressions changed. The two additional informational observations remain retained; this is not a clean-security certification. Independent review and synthesis regressions establish the intended IAM template, not live IAM propagation or complete rollback behavior.
+
+
+## Quota-safe rehearsal assembly owner —26 October2026
+
+Candidate c194826: pinned scan78files/12critical-labelled/39warnings/363info. Raw report SHA256 `3c86225b7137888a9014dada3e40196d0c1fe4bff523728864ecf9df9837b71f`; inventory `f817b495bd9e4126954d22f484fefabded9622c06c2fc93819b783def657add9`. The public assembly digest comparison and JSON parse boundaries move from sandbox_delivery to sandbox_assembly without becoming secret comparisons or losing the safe CLI failure boundary. The three new warnings are two intentional exact-int checks rejecting bool/float/token capacity values and one strict `is not False` check rejecting absent/string/numeric mapping controls. Negative re-sealed artifact tests verify these are required rejection contracts. Existing JSON/open/type/deprecated-prefix dispositions remain; no scanner or symbol suppression. The scan is source evidence, not a clean-security or universal account-readiness claim.
