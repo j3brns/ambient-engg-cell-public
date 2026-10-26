@@ -1,7 +1,6 @@
 """Shared first-deployment rehearsal: prepare, verify, deploy and destroy."""
 
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -12,13 +11,10 @@ import uuid
 from pathlib import Path
 from urllib.request import urlopen
 
-from infrastructure.bootstrap_policies import role_path
+from scripts.sandbox_assembly import CDK_VERSION, REGION, STACKS, seal, verify
 from scripts.sandbox_reporting import OperationReport, run_reported
 
 ACCOUNT = os.environ.get("AWS_ACCOUNT_ID", "")
-REGION = "us-east-1"
-STACKS = ("amb-sandbox", "amb-sandbox-MultiAgent")
-CDK_VERSION = "2.1146.1"
 ROOT = Path(__file__).resolve().parents[1]
 ASSEMBLY = ROOT / "dist/sandbox-assembly"
 
@@ -69,144 +65,6 @@ def offline_run(arguments: list[str], **kwargs) -> None:
         }
     )
     run(arguments, env=environment, **kwargs)
-
-
-def inventory(directory: Path) -> dict[str, str]:
-    files = {}
-    for path in sorted(directory.rglob("*")):
-        if path.is_symlink():
-            raise ValueError("Assembly must not contain symbolic links")
-        if path.is_file() and path != directory / "review.json":
-            files[path.relative_to(directory).as_posix()] = hashlib.sha256(
-                path.read_bytes()
-            ).hexdigest()
-    if not files:
-        raise ValueError("Empty assembly")
-    return files
-
-
-def validate_assets(directory: Path, artifacts: dict) -> None:
-    root = directory.resolve()
-    for artifact in artifacts.values():
-        if artifact["type"] != "cdk:asset-manifest":
-            continue
-        filename = artifact["properties"]["file"]
-        manifest_path = root / filename
-        if not manifest_path.resolve().is_relative_to(root):
-            raise ValueError("Asset manifest escapes assembly")
-        manifest = json.loads(manifest_path.read_text())
-        if manifest.get("dockerImages"):
-            raise ValueError("Image publishing is outside this rehearsal")
-        for asset in manifest.get("files", {}).values():
-            source = asset["source"]
-            raw_path = source.get("path")
-            if not isinstance(raw_path, str) or not raw_path:
-                raise ValueError("Missing asset source path")
-            path = Path(raw_path)
-            resolved = (manifest_path.parent / path).resolve()
-            if (
-                "executable" in source
-                or resolved == root
-                or resolved == root / "review.json"
-                or path.is_absolute()
-                or not resolved.is_relative_to(root)
-                or not resolved.exists()
-                or source.get("packaging") not in ("file", "zip")
-            ):
-                raise ValueError("Asset source must be a sealed local file or directory")
-            for destination in asset["destinations"].values():
-                if (
-                    destination["bucketName"] != f"cdk-hnb659fds-assets-{ACCOUNT}-{REGION}"
-                    or destination["region"] != REGION
-                ):
-                    raise ValueError("Unexpected asset publishing destination")
-
-
-def validate_templates(directory: Path) -> None:
-    manifest = json.loads((directory / "manifest.json").read_text())
-    validate_assets(directory, manifest["artifacts"])
-    stacks = {
-        key: value
-        for key, value in manifest["artifacts"].items()
-        if value["type"] == "aws:cloudformation:stack"
-    }
-    if set(stacks) != set(STACKS):
-        raise ValueError("Unexpected stack set")
-    for artifact in stacks.values():
-        if artifact["environment"] != f"aws://{ACCOUNT}/{REGION}":
-            raise ValueError("Wrong assembly account/region")
-        filename = artifact["properties"]["templateFile"]
-        if Path(filename).name != filename:
-            raise ValueError("Unexpected template path")
-        resources = json.loads((directory / filename).read_text())["Resources"]
-        roles = {key for key, item in resources.items() if item["Type"] == "AWS::IAM::Role"}
-        for role in roles:
-            if resources[role].get("Properties", {}).get("PermissionsBoundary") != boundary():
-                raise ValueError("Mandatory application boundary missing or mismatched")
-            if resources[role].get("Properties", {}).get("Path") != role_path(boundary()):
-                raise ValueError("Application role is outside the dedicated boundary namespace")
-            policies = resources[role].get("Properties", {}).get("Policies", [])
-            statements = [
-                statement
-                for policy in policies
-                for statement in policy["PolicyDocument"]["Statement"]
-            ]
-            if not any(
-                statement.get("Effect") == "Deny"
-                and statement.get("Resource") == "*"
-                and set(statement.get("Action", [])) >= {"bedrock:*", "bedrock-agentcore:*"}
-                and "Condition" not in statement
-                for statement in statements
-            ):
-                raise ValueError("Inline rehearsal deny missing on application role")
-
-
-def seal(directory: Path, revision: str) -> str:
-    validate_templates(directory)
-    review = {
-        "source_revision": revision,
-        "account": ACCOUNT,
-        "region": REGION,
-        "cdk_version": CDK_VERSION,
-        "files": inventory(directory),
-    }
-    encoded = json.dumps(review, sort_keys=True, separators=(",", ":")).encode()
-    (directory / "review.json").write_bytes(encoded)
-    return hashlib.sha256(encoded).hexdigest()
-
-
-def validate_delegated_roles(directory: Path) -> None:
-    expected = {
-        "assumeRoleArn": role("CDK_DEPLOY_ROLE_ARN"),
-        "cloudFormationExecutionRoleArn": role("CDK_EXECUTION_ROLE_ARN"),
-    }
-    artifacts = json.loads((directory / "manifest.json").read_text())["artifacts"]
-    for artifact in artifacts.values():
-        if artifact["type"] == "aws:cloudformation:stack":
-            properties = artifact["properties"]
-            for name, arn in expected.items():
-                actual = properties.get(name, "").replace("${AWS::Partition}", "aws")
-                if actual != arn:
-                    raise ValueError("Configured delegated role differs from reviewed assembly")
-
-
-def verify(directory: Path, revision: str, approved: str) -> None:
-    if not re.fullmatch(r"[0-9a-f]{64}", approved):
-        raise ValueError("Set the reviewed assembly SHA256 in the protected environment")
-    encoded = (directory / "review.json").read_bytes()
-    review = json.loads(encoded)
-    if hashlib.sha256(encoded).hexdigest() != approved:
-        raise ValueError("Assembly approval digest does not match")
-    expected = (revision, ACCOUNT, REGION, CDK_VERSION)
-    if (
-        tuple(review[key] for key in ("source_revision", "account", "region", "cdk_version"))
-        != expected
-    ):
-        raise ValueError("Assembly provenance does not match this checkout")
-    if inventory(directory) != review["files"]:
-        raise ValueError("Assembly files changed since review")
-    validate_templates(directory)
-    validate_delegated_roles(directory)
 
 
 def prepare_bootstrap_review() -> None:
@@ -297,7 +155,7 @@ def prepare(revision: str, report: OperationReport) -> None:
             },
         )
         report.checkpoint("seal_assembly")
-        print("Reviewed assembly SHA256:", seal(ASSEMBLY, revision))
+        print("Reviewed assembly SHA256:", seal(ASSEMBLY, revision, ACCOUNT, boundary()))
         report.assembly(ASSEMBLY)
         report.checkpoint("bootstrap_packet")
         prepare_bootstrap_review()
@@ -347,8 +205,7 @@ def wait_for_stack(cfn, stack_id: str, goal: str, deadline: float, report: Opera
     raise TimeoutError("Observation deadline; inspect AWS before retrying")
 
 
-def deploy(cfn, revision: str, report: OperationReport) -> None:
-    verify(ASSEMBLY, revision, os.environ.get("SANDBOX_APPROVED_ASSEMBLY_SHA256", ""))
+def deploy(cfn, report: OperationReport) -> None:
     report.checkpoint("stack_preflight")
     for name in STACKS:
         report.stack(name)
@@ -458,15 +315,25 @@ def execute(args, report: OperationReport) -> None:
         raise ValueError("Exact source commit required")
     if args.action == "prepare":
         prepare(args.revision, report)
-    elif args.action == "verify":
-        verify(ASSEMBLY, args.revision, os.environ.get("SANDBOX_APPROVED_ASSEMBLY_SHA256", ""))
-    else:
+    elif args.action in {"verify", "deploy"}:
+        verify(
+            ASSEMBLY,
+            args.revision,
+            os.environ.get("SANDBOX_APPROVED_ASSEMBLY_SHA256", ""),
+            ACCOUNT,
+            boundary(),
+            {
+                "assumeRoleArn": role("CDK_DEPLOY_ROLE_ARN"),
+                "cloudFormationExecutionRoleArn": role("CDK_EXECUTION_ROLE_ARN"),
+            },
+        )
+    if args.action in {"deploy", "destroy"}:
         report.checkpoint("identity_check")
         if client("sts").get_caller_identity()["Account"] != ACCOUNT:
             raise ValueError("Wrong AWS account")
         (ROOT / "dist/verification").mkdir(parents=True, exist_ok=True)
         if args.action == "deploy":
-            deploy(client("cloudformation"), args.revision, report)
+            deploy(client("cloudformation"), report)
         else:
             destroy(client("cloudformation"), args.confirmation, report)
 

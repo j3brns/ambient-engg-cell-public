@@ -106,3 +106,16 @@ Powertools layer regressions require the exact failed external-account layer ver
 
 
 Helper-log lifecycle regression checks the actual synthesized role and log-group graph in all four partition/retention/rehearsal modes: every real helper refers to a14-day CloudFormation group and embeds exactly one unconditional logs:CreateLogGroup deny at role creation. The denial covers every group ARN while leaving CreateLogStream/PutLogEvents undenied; application roles are excluded. The retained mode has only BucketDeployment; other fixtures have the two reviewed helpers. Existing provider statements and no-agent denies survive the public provider-policy composition API and repeated aspect visits. Comparison with the prior sealed template confirms no helper Allow grant changed. Existing AwsSolutionsChecks still runs with no new suppressions; it checks synthesized rules and does not observe delayed live log delivery or prove successful rollback cleanup. Current orphan removal and fresh live rollback acceptance remain separate from these offline regressions.
+
+
+The sealed-assembly owner, scripts/sandbox_assembly.py, rejects positive or malformed
+reserved concurrency, provisioned concurrency/scaling, and missing or enabled rehearsal
+job controls during both sealing and verification. The named job-execution Lambda must
+have integer-zero reserved concurrency, its SQS mappings must be explicitly disabled
+and refer to the worker/queue, and its scheduler rule must be explicitly disabled and
+reference the scheduler. Re-signed negative fixtures establish that policy rejection is
+independent of hash integrity. Shared delivery validates these contracts before creating
+any AWS client; a regression retains a failed preflight receipt and proves zero SDK or
+CDK calls for an otherwise correctly sealed old positive-reservation artifact. Both
+provider adapters keep the same module CLI. These offline checks add no AWS read grant,
+do not raise quotas, and do not certify account capacity for non-rehearsal deployments.
