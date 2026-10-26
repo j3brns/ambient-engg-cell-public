@@ -1,5 +1,6 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
+import { APP_NAME } from "../common/constants";
 import { useEffect, useState } from "react";
 import { signOut, fetchAuthSession } from "aws-amplify/auth";
 import { useQueryClient } from "@tanstack/react-query";
@@ -60,6 +61,8 @@ export default function GlobalHeader() {
       <TopNavigation
         identity={{
           href: "/",
+          title: APP_NAME,
+          logo: { src: "/ambient-cell.svg", alt: "Ambient Cell" },
         }}
         utilities={[
           {

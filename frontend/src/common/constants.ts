@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 export const USE_BROWSER_ROUTER = false;
-export const APP_NAME = "Agent Management Application";
+export const APP_NAME = "Ambient Cell";
 
 // Auto-logout configuration
 export const AUTO_LOGOUT_CONFIG = {
