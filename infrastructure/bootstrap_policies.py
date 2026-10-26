@@ -374,6 +374,13 @@ def execution_statements(account: str, boundary_arn: str) -> list[dict]:
         result
         + encryption_statements(account, resources)
         + iam_statements(account, boundary_arn, resources)
+        + [
+            statement(
+                "ReadPowertoolsLayerVersion",
+                ["lambda:GetLayerVersion"],
+                f"arn:aws:lambda:{REGION}:017000801446:layer:AWSLambdaPowertoolsPythonV3-python313-x86_64:7",
+            )
+        ]
     )
 
 

@@ -100,3 +100,6 @@ Resumed reporting review additionally covers matching-identity receipts with une
 
 
 Welcome-contract tests check all seven documented API Gateway logging actions including unchanged discovery, distinguish exact-group and contained-stream resources, reject unrelated group paths/principals and exclude delete/retention/subscription grants. CloudTrail proved CreateLogGroup succeeded under v2 then DescribeLogStreams was denied. Only those two actions were observed; further event/stream actions are a deliberate contract-based candidate for human review, not claimed trace evidence. Access Analyzer, a reviewed boundary-only change set and live retry are still required.
+
+
+Powertools layer regressions require the exact failed external-account layer version to receive only GetLayerVersion in the CloudFormation execution policy, with no corresponding application-boundary grant. Negative cases reject another version, an unversioned ARN, another region/account, ARM architecture and unrelated layer name. The partition regression verifies that the appended statement preserves previous managed-policy contents and ordering. These offline checks do not establish live cross-account resource-policy permission or application deployment success.
