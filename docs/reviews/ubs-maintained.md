@@ -251,3 +251,8 @@ Fresh source-matched pinned scan77files/12critical-labelled/36warnings/361info. 
 ## Exact Powertools layer read —26 October2026
 
 Source candidate d6d7fe94132ac964db46b2e72872a80a6a0a343d: pinned scan77files/12critical-labelled/36warnings/361info. Raw report SHA256 `d0be9611d43f761b67cc7fee0c1ab7f11baa1a398af83d0579492a3b67ba8f41`; inventory `6f98572f88d1b1afec474a9eede0b4384f12d0c3b271113f78d015a4f4bb873e`. All77 inventory hashes match; comparison with merged source150f60c shows only infrastructure/bootstrap_policies.py changed. Its sole added statement has no equality comparison, JSON parse or file-open site, so existing critical/warning dispositions remain applicable to unchanged sites; no scanner rule or suppression changed. The exact read-only external layer grant is covered by positive and negative ARN/action regressions. Counts are retained findings, not a clean-security or live deployment claim.
+
+
+## Helper log lifecycle —26 October2026
+
+Fixed Python candidate6dd7222 (same Python bytes in merged433123a): pinned scan77files/12critical-labelled/36warnings/363info. Raw report SHA256 `cd90e313966fb587c563f0097f18d997626199bd7278233048717e68a9f6d125`; source inventory `71f35692dbf1440a486dbc4e7ec989057317191cb427901d7635c742bca2e5cc`. The added helper policy composition and provider/type guards preserve the existing critical/warning sites; no scanner rules or suppressions changed. The two additional informational observations remain retained; this is not a clean-security certification. Independent review and synthesis regressions establish the intended IAM template, not live IAM propagation or complete rollback behavior.

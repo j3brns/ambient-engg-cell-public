@@ -50,6 +50,7 @@ def create_scheduler_rule(stack):
         f"{stack.config.stack_name}-SchedulerRule",
         schedule=events.Schedule.rate(Duration.minutes(1)),
         description="Trigger scheduler function every minute for job scheduling",
+        enabled=False if stack.config.disable_agent_execution else None,
     )
 
     rule.add_target(targets.LambdaFunction(stack.scheduler_function))

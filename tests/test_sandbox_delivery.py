@@ -1,7 +1,6 @@
 """Offline protection of reviewed assets and exact sandbox teardown."""
 
 import importlib.util
-import json
 import os
 import subprocess
 import sys
@@ -38,86 +37,6 @@ class DeliveryTests(unittest.TestCase):
         )
         env.start()
         self.addCleanup(env.stop)
-
-    def assembly(self, directory):
-        artifacts = {}
-        for stack in sandbox.STACKS:
-            filename = f"{stack}.template.json"
-            artifacts[stack] = {
-                "type": "aws:cloudformation:stack",
-                "environment": f"aws://{sandbox.ACCOUNT}/{sandbox.REGION}",
-                "properties": {
-                    "templateFile": filename,
-                    "assumeRoleArn": os.environ["CDK_DEPLOY_ROLE_ARN"],
-                    "cloudFormationExecutionRoleArn": os.environ["CDK_EXECUTION_ROLE_ARN"],
-                },
-            }
-            deny = {
-                "PolicyName": "rehearsal",
-                "PolicyDocument": {
-                    "Statement": [
-                        {
-                            "Effect": "Deny",
-                            "Action": ["bedrock:*", "bedrock-agentcore:*"],
-                            "Resource": "*",
-                        }
-                    ]
-                },
-            }
-            (directory / filename).write_text(
-                json.dumps(
-                    {
-                        "Resources": {
-                            "Role": {
-                                "Type": "AWS::IAM::Role",
-                                "Properties": {
-                                    "Policies": [deny],
-                                    "Path": sandbox.role_path(
-                                        os.environ["APPLICATION_PERMISSIONS_BOUNDARY_ARN"]
-                                    ),
-                                    "PermissionsBoundary": os.environ[
-                                        "APPLICATION_PERMISSIONS_BOUNDARY_ARN"
-                                    ],
-                                },
-                            }
-                        }
-                    }
-                )
-            )
-        (directory / "manifest.json").write_text(json.dumps({"artifacts": artifacts}))
-
-    def test_approval_and_file_integrity(self):
-        with tempfile.TemporaryDirectory() as folder:
-            directory = Path(folder)
-            self.assembly(directory)
-            digest = sandbox.seal(directory, REVISION)
-            sandbox.verify(directory, REVISION, digest)
-            (directory / "asset.txt").write_text("unexpected")
-            with self.assertRaises(ValueError):
-                sandbox.verify(directory, REVISION, digest)
-
-    def test_wrong_revision_or_digest_rejected(self):
-        with tempfile.TemporaryDirectory() as folder:
-            directory = Path(folder)
-            self.assembly(directory)
-            digest = sandbox.seal(directory, REVISION)
-            for revision, approved in (("b" * 40, digest), (REVISION, "0" * 64), (REVISION, "")):
-                with (
-                    self.subTest(revision=revision, approved=approved),
-                    self.assertRaises(ValueError),
-                ):
-                    sandbox.verify(directory, revision, approved)
-
-    def test_missing_runtime_deny_rejected(self):
-        with tempfile.TemporaryDirectory() as folder:
-            directory = Path(folder)
-            self.assembly(directory)
-            template = directory / f"{sandbox.STACKS[0]}.template.json"
-            data = json.loads(template.read_text())
-            data["Resources"]["Role"]["Properties"]["Policies"] = []
-            template.write_text(json.dumps(data))
-            with self.assertRaises(ValueError):
-                sandbox.seal(directory, REVISION)
 
     def test_destroy_rejects_missing_confirmation_before_reads(self):
         cfn = Mock()
@@ -160,11 +79,10 @@ class DeliveryTests(unittest.TestCase):
     def test_existing_stacks_prevent_deploy(self):
         cfn = Mock()
         with (
-            patch.object(sandbox, "verify"),
             patch.object(sandbox, "existing", return_value={"StackId": "existing"}),
         ):
             with patch.object(sandbox, "run") as run, self.assertRaises(ValueError):
-                sandbox.deploy(cfn, REVISION, self.report)
+                sandbox.deploy(cfn, self.report)
             run.assert_not_called()
 
     def test_destroy_partial_provisioning_and_repeat(self):
@@ -183,40 +101,6 @@ class DeliveryTests(unittest.TestCase):
             sandbox.destroy(cfn, f"DELETE amb-sandbox {sandbox.ACCOUNT}", self.report)
         cfn.delete_stack.assert_not_called()
 
-    def test_external_asset_source_rejected(self):
-        with tempfile.TemporaryDirectory() as folder:
-            directory = Path(folder)
-            self.assembly(directory)
-            manifest_path = directory / "manifest.json"
-            manifest = json.loads(manifest_path.read_text())
-            manifest["artifacts"]["assets"] = {
-                "type": "cdk:asset-manifest",
-                "properties": {"file": "assets.json"},
-            }
-            manifest_path.write_text(json.dumps(manifest))
-            (directory / "assets.json").write_text(
-                json.dumps(
-                    {
-                        "files": {
-                            "x": {
-                                "source": {"path": "/tmp/unsealed", "packaging": "file"},
-                                "destinations": {},
-                            }
-                        }
-                    }
-                )
-            )
-            with self.assertRaises(ValueError):
-                sandbox.seal(directory, REVISION)
-
-    def test_symlink_asset_rejected(self):
-        with tempfile.TemporaryDirectory() as folder:
-            directory = Path(folder)
-            self.assembly(directory)
-            (directory / "link").symlink_to("/tmp")
-            with self.assertRaises(ValueError):
-                sandbox.seal(directory, REVISION)
-
     def test_racing_existing_stack_is_never_executed(self):
         deployment = Mock()
         deployment.describe_change_set.return_value = {
@@ -233,7 +117,7 @@ class DeliveryTests(unittest.TestCase):
                 "SessionToken": "test",
             }
         }
-        with patch.object(sandbox, "verify"), patch.object(sandbox, "existing", return_value=None):
+        with patch.object(sandbox, "existing", return_value=None):
             with (
                 patch.object(sandbox, "client", return_value=sts),
                 patch.object(sandbox, "run"),
@@ -247,7 +131,7 @@ class DeliveryTests(unittest.TestCase):
                     },
                 ):
                     with self.assertRaises(ValueError):
-                        sandbox.deploy(Mock(), REVISION, self.report)
+                        sandbox.deploy(Mock(), self.report)
         deployment.execute_change_set.assert_not_called()
 
     def test_new_stack_reservations_execute_in_order(self):
@@ -271,7 +155,7 @@ class DeliveryTests(unittest.TestCase):
                 "SessionToken": "test",
             }
         }
-        with patch.object(sandbox, "verify"), patch.object(sandbox, "existing", return_value=None):
+        with patch.object(sandbox, "existing", return_value=None):
             with (
                 patch.object(sandbox, "client", return_value=sts),
                 patch.object(sandbox, "run"),
@@ -284,7 +168,7 @@ class DeliveryTests(unittest.TestCase):
                         "botocore.config": SimpleNamespace(Config=Mock()),
                     },
                 ):
-                    sandbox.deploy(Mock(), REVISION, self.report)
+                    sandbox.deploy(Mock(), self.report)
         self.assertEqual(
             [call.kwargs["StackName"] for call in deployment.execute_change_set.call_args_list],
             ["base-id", "platform-id"],
@@ -304,26 +188,6 @@ class DeliveryTests(unittest.TestCase):
                     Mock(), "id", "DELETE_COMPLETE", sandbox.time.monotonic() + 30, self.report
                 )
 
-    def test_delegated_roles_must_match_assembly(self):
-        with tempfile.TemporaryDirectory() as folder:
-            directory = Path(folder)
-            self.assembly(directory)
-            digest = sandbox.seal(directory, REVISION)
-            with patch.dict(
-                os.environ, {"CDK_DEPLOY_ROLE_ARN": f"arn:aws:iam::{sandbox.ACCOUNT}:role/other"}
-            ):
-                with self.assertRaises(ValueError):
-                    sandbox.verify(directory, REVISION, digest)
-
-    def test_missing_or_different_boundary_blocks_assembly(self):
-        with tempfile.TemporaryDirectory() as folder:
-            directory = Path(folder)
-            self.assembly(directory)
-            for value in ("", f"arn:aws:iam::{sandbox.ACCOUNT}:policy/other-boundary"):
-                with patch.dict(os.environ, {"APPLICATION_PERMISSIONS_BOUNDARY_ARN": value}):
-                    with self.assertRaises(ValueError):
-                        sandbox.seal(directory, REVISION)
-
     def test_module_cli_help_runs_from_repository_without_path_shims(self):
         result = subprocess.run(
             [sys.executable, "-m", "scripts.sandbox_delivery", "--help"],
@@ -334,17 +198,6 @@ class DeliveryTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("prepare", result.stdout)
-
-    def test_role_outside_dedicated_path_is_rejected(self):
-        with tempfile.TemporaryDirectory() as folder:
-            directory = Path(folder)
-            self.assembly(directory)
-            path = directory / "amb-sandbox.template.json"
-            template = json.loads(path.read_text())
-            template["Resources"]["Role"]["Properties"]["Path"] = "/"
-            path.write_text(json.dumps(template))
-            with self.assertRaises(ValueError):
-                sandbox.seal(directory, REVISION)
 
     def test_preparation_subprocesses_cannot_inherit_aws_credentials(self):
         with patch.dict(

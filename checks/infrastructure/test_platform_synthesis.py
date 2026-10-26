@@ -3,80 +3,14 @@
 import csv
 import fnmatch
 import json
-from pathlib import Path
 
 import aws_cdk as cdk
 import pytest
 from aws_cdk import assertions
-from aws_cdk import aws_s3_deployment as s3deploy
-from cdk_nag import AwsSolutionsChecks
 
 from infrastructure.bootstrap_policies import role_path
 from infrastructure.config import AppConfig, CognitoConfig, MonitoringConfig
-from infrastructure.infrastructure_stack import InfrastructureStack
-from infrastructure.multi_agent_stack import MultiAgentStack
 from infrastructure.operations import apply_application_role_controls
-from infrastructure.paths import FRONTEND_DIST, PROJECT_ROOT
-
-
-@pytest.fixture(
-    scope="module",
-    params=[(True, False, False), (False, False, False), (True, True, False), (True, False, True)],
-    ids=["partition-literal", "partition-token", "retained-data", "rehearsal"],
-)
-def platform(tmp_path_factory, request):
-    temporary = tmp_path_factory.mktemp("offline-cdk")
-    frontend = temporary / "frontend"
-    frontend.mkdir()
-    (frontend / "index.html").write_text("offline synthesis fixture")
-    context = json.loads((PROJECT_ROOT / "cdk.json").read_text())["context"]
-    context["@aws-cdk/core:enablePartitionLiterals"] = request.param[0]
-    app = cdk.App(outdir=str(temporary / "out"), context=context)
-    cdk.Aspects.of(app).add(AwsSolutionsChecks(verbose=True))
-    config = AppConfig(
-        stack_name="amb-sandbox" if request.param[2] else "react-starter",
-        retain_data_on_delete=request.param[1],
-        disable_agent_execution=request.param[2],
-        enable_api_tracing=not request.param[2],
-        application_permissions_boundary_arn=(
-            "arn:aws:iam::111111111111:policy/rehearsal-boundary" if request.param[2] else None
-        ),
-        region="us-east-1",
-        account="111111111111",
-        monitoring=MonitoringConfig(alert_email="offline@example.com"),
-        cognito=CognitoConfig(users=["offline@example.com"]),
-    )
-    environment = cdk.Environment(account=config.account, region=config.region)
-    # Assets are packaged locally; substitute only the independently built UI.
-    with pytest.MonkeyPatch.context() as patch:
-        patch.chdir(temporary)
-        original_asset = s3deploy.Source.asset
-        patch.setattr(
-            s3deploy.Source,
-            "asset",
-            lambda path, **kwargs: original_asset(
-                str(frontend) if Path(path) == FRONTEND_DIST else path, **kwargs
-            ),
-        )
-        base = InfrastructureStack(app, config.stack_name, app_config=config, env=environment)
-        stack = MultiAgentStack(
-            app,
-            f"{config.stack_name}-MultiAgent",
-            app_config=config,
-            user_pool=base.user_pool,
-            user_pool_client=base.user_pool_client,
-            identity_pool=base.identity_pool,
-            alerts_topic=base.alerts_topic,
-            env=environment,
-        )
-        if config.disable_agent_execution:
-            apply_application_role_controls(base, config.application_permissions_boundary_arn, True)
-            apply_application_role_controls(
-                stack, config.application_permissions_boundary_arn, True
-            )
-        template = assertions.Template.from_stack(stack)
-        app.synth()
-    return template, temporary / "out"
 
 
 def test_platform_resources_and_queue_retry_contract(platform):
@@ -352,6 +286,9 @@ def test_synthesized_iam_actions_use_valid_bedrock_prefix(platform):
     "changes",
     [
         {"disable_agent_execution": True},
+        {"disable_agent_execution": "false"},
+        {"disable_agent_execution": 1},
+        {"disable_agent_execution": None},
         {"enable_api_tracing": "false"},
         {"application_permissions_boundary_arn": "arn:aws:iam::222222222222:policy/foreign"},
     ],
@@ -486,3 +423,31 @@ def test_generic_provider_controls_preserve_existing_policies_and_repeat_visits(
     assert statements.count(existing) == 1
     assert len(statements) == 2
     assert set(statements[1]["Action"]) == {"bedrock:*", "bedrock-agentcore:*"}
+
+
+def test_rehearsal_stops_job_capacity_and_background_triggers(platform, request):
+    template, _ = platform
+    rehearsal = request.node.callspec.params["platform"][2]
+    functions = template.find_resources("AWS::Lambda::Function")
+    worker = next(
+        value["Properties"]
+        for value in functions.values()
+        if value["Properties"].get("Handler") == "ambient_cell.platform.job_execution.handler"
+    )
+    assert type(worker["ReservedConcurrentExecutions"]) is int
+    assert worker["ReservedConcurrentExecutions"] == (0 if rehearsal else 20)
+    assert sum(
+        value["Properties"].get("ReservedConcurrentExecutions", 0) for value in functions.values()
+    ) == (0 if rehearsal else 20)
+    mappings = template.find_resources("AWS::Lambda::EventSourceMapping")
+    assert len(mappings) == 1
+    assert all(
+        value["Properties"].get("Enabled", True) is not rehearsal for value in mappings.values()
+    )
+    schedules = [
+        value["Properties"]
+        for value in template.find_resources("AWS::Events::Rule").values()
+        if "ScheduleExpression" in value["Properties"]
+    ]
+    assert len(schedules) == 1
+    assert schedules[0]["State"] == ("DISABLED" if rehearsal else "ENABLED")

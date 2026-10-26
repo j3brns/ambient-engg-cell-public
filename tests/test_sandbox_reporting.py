@@ -28,6 +28,16 @@ class ReportingTests(unittest.TestCase):
         self.root = Path(temporary.name)
         self.path = self.root / "dist/verification/sandbox-operation.json"
         self.report = OperationReport(self.path, "deploy", REVISION, ACCOUNT)
+        environment = patch.dict(
+            os.environ,
+            {
+                "APPLICATION_PERMISSIONS_BOUNDARY_ARN": f"arn:aws:iam::{ACCOUNT}:policy/boundary",
+                "CDK_DEPLOY_ROLE_ARN": f"arn:aws:iam::{ACCOUNT}:role/deploy",
+                "CDK_EXECUTION_ROLE_ARN": f"arn:aws:iam::{ACCOUNT}:role/execute",
+            },
+        )
+        environment.start()
+        self.addCleanup(environment.stop)
         for name, value in (
             ("ROOT", self.root),
             ("ACCOUNT", ACCOUNT),
@@ -105,7 +115,6 @@ class ReportingTests(unittest.TestCase):
         }
         error = subprocess.CalledProcessError(1, "SECRET")
         with (
-            patch.object(sandbox, "verify"),
             patch.object(sandbox, "existing", return_value=None),
             patch.object(sandbox, "client", return_value=sts),
             patch.object(sandbox, "run", side_effect=error),
@@ -119,7 +128,7 @@ class ReportingTests(unittest.TestCase):
             ),
         ):
             with self.assertRaises(subprocess.CalledProcessError) as caught:
-                sandbox.deploy(Mock(), REVISION, self.report)
+                sandbox.deploy(Mock(), self.report)
         self.assertIs(caught.exception, error)
         self.report.finish(error)
         data = self.retained()

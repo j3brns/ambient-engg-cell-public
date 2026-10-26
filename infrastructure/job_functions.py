@@ -201,9 +201,9 @@ def create_task_execution_function(stack) -> _lambda.Function:
             "IDEMPOTENCY_TABLE": stack.idempotency_table.table_name,
             "REGION": stack.region,
         },
-        # Cap concurrent model invocations so a burst of signals
-        # cannot saturate the Bedrock quota. Tune via deploy config.
-        reserved_concurrent_executions=20,
+        # Infrastructure-only rehearsals cannot execute jobs or reserve account capacity.
+        # Normal deployments retain the existing concurrent model-invocation cap.
+        reserved_concurrent_executions=0 if stack.config.disable_agent_execution else 20,
     )
 
     # Wire SQS as an event source for the same Lambda. API Gateway
@@ -214,6 +214,7 @@ def create_task_execution_function(stack) -> _lambda.Function:
             stack.job_execution_queue,
             batch_size=1,
             report_batch_item_failures=True,
+            enabled=False if stack.config.disable_agent_execution else None,
         )
     )
 
