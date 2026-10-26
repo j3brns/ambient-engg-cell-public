@@ -254,3 +254,43 @@ def test_welcome_grants_cover_documented_api_logging_contract_without_wildcard_g
     assert group["Resource"].endswith("log-group:/aws/apigateway/welcome")
     assert "*" not in group["Resource"]
     assert stream["Resource"].endswith("log-group:/aws/apigateway/welcome:log-stream:*")
+
+
+def test_powertools_layer_read_is_exact_and_execution_only():
+    resource = (
+        "arn:aws:lambda:us-east-1:017000801446:layer:AWSLambdaPowertoolsPythonV3-python313-x86_64:7"
+    )
+    items = statements()
+    grant = next(item for item in items if item["Sid"] == "ReadPowertoolsLayerVersion")
+    assert grant["Effect"] == "Allow"
+    assert grant["Action"] == ["lambda:GetLayerVersion"]
+    assert grant["Resource"] == resource
+    assert not matching(
+        application_boundary(ACCOUNT, BOUNDARY)["Statement"], "lambda:GetLayerVersion"
+    )
+    original = split_policies([item for item in items if item is not grant])
+    updated = split_policies(items)
+    assert updated[:-1] == original[:-1]
+    assert updated[-1]["Statement"] == original[-1]["Statement"] + [grant]
+
+
+@pytest.mark.parametrize(
+    "resource",
+    [
+        "arn:aws:lambda:us-east-1:017000801446:layer:AWSLambdaPowertoolsPythonV3-python313-x86_64:8",
+        "arn:aws:lambda:us-east-1:017000801446:layer:AWSLambdaPowertoolsPythonV3-python313-x86_64",
+        "arn:aws:lambda:us-east-2:017000801446:layer:AWSLambdaPowertoolsPythonV3-python313-x86_64:7",
+        "arn:aws:lambda:us-east-1:222222222222:layer:AWSLambdaPowertoolsPythonV3-python313-x86_64:7",
+        "arn:aws:lambda:us-east-1:017000801446:layer:AWSLambdaPowertoolsPythonV3-python313-arm64:7",
+        "arn:aws:lambda:us-east-1:017000801446:layer:UnrelatedLayer:7",
+    ],
+)
+def test_powertools_layer_read_rejects_other_versions_accounts_regions_and_layers(resource):
+    grants = matching(statements(), "lambda:GetLayerVersion")
+    assert not any(
+        fnmatch.fnmatchcase(resource, pattern)
+        for grant in grants
+        for pattern in (
+            grant["Resource"] if isinstance(grant["Resource"], list) else [grant["Resource"]]
+        )
+    )

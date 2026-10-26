@@ -246,3 +246,8 @@ Fresh pinned scan77files:12critical-labelled,36warnings,360info. Raw SHA256 `a06
 ## B06 welcome logging contract —25 October2026
 
 Fresh source-matched pinned scan77files/12critical-labelled/36warnings/361info. Raw report SHA256 `1f8da960c16ea6fe2c5611d63d08d845589474c7ccc20cfe00ee9f58f22e901d`; inventory `c5c792de52fb533dfb9845ade47e0193c53289cb588f54e30a54fc64b14b2165`. Existing public comparison/decoder/exact-int/open-with/import-prefix dispositions remain; no new warning/comparison site or scanner policy change. Permission-scope review and actual AWS failures remain separate from scanner labels; this is not live acceptance or vulnerability-free certification.
+
+
+## Exact Powertools layer read —26 October2026
+
+Source candidate d6d7fe94132ac964db46b2e72872a80a6a0a343d: pinned scan77files/12critical-labelled/36warnings/361info. Raw report SHA256 `d0be9611d43f761b67cc7fee0c1ab7f11baa1a398af83d0579492a3b67ba8f41`; inventory `6f98572f88d1b1afec474a9eede0b4384f12d0c3b271113f78d015a4f4bb873e`. All77 inventory hashes match; comparison with merged source150f60c shows only infrastructure/bootstrap_policies.py changed. Its sole added statement has no equality comparison, JSON parse or file-open site, so existing critical/warning dispositions remain applicable to unchanged sites; no scanner rule or suppression changed. The exact read-only external layer grant is covered by positive and negative ARN/action regressions. Counts are retained findings, not a clean-security or live deployment claim.
