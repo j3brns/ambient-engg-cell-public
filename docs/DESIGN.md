@@ -351,3 +351,7 @@ The sandbox's immutable application boundary is declared on every generated IAM 
 The boundary is a ceiling, not a grant. It permits the existing scoped data/log/helper paths and explicitly denies IAM/STS/model authority. Finite provisioning policies are split within IAM's managed-policy size limit and embedded in the reviewed bootstrap template. AWS-managed S3 encryption is the explicit default, with no new customer KMS key. Generated resource IDs and unsupported resource-scoping APIs have declared account/region/global exceptions; the personal account must be dedicated to this rehearsal.
 
 API execution logs join access logs at7-day retention. Their log group is created before stage logging begins. First rehearsal tracing is explicitly disabled to avoid automatic X-Ray service-linked-role creation; normal configurations retain tracing. Existing deployments need a log-group/role-path migration review; this delivery command only creates fresh application stacks.
+
+## Application identity
+
+The application is Ambient Engineering Cell, shortened to Ambient Cell in navigation. Its local SVG mark (frontend/public/ambient-cell.svg) represents connected agents inside a cell membrane with a budding successor cell. Teal, indigo and a warm emerging node express evolving intelligence as a visual metaphor, not a claim of autonomous self-improvement. The header, both sign-in layouts and favicon share this asset. Product identity is independent of hosting; upstream source copyright and technical AWS configuration remain attributed.

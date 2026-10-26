@@ -376,15 +376,15 @@ export default function IsolatedLoginLayout({
                 marginBottom: "30px",
               }}
             >
-              Please sign in to continue
+              Connected agents. Evolving intelligence.
             </p>
 
-            {/* AWS Logo */}
+            {/* Ambient Cell identity */}
             <img
-              src="https://us-east-2.signin.aws.amazon.com/v2/assets/_next/static/media/aws-logo@2x.7c50e6f9.png"
-              alt="AWS Logo"
+              src="/ambient-cell.svg"
+              alt="Connected agents evolving within an Ambient Cell"
               style={{
-                height: "40px",
+                height: "88px",
                 width: "auto",
                 marginBottom: "30px",
               }}
@@ -415,18 +415,7 @@ export default function IsolatedLoginLayout({
                             color: "#666",
                           }}
                         >
-                          Need help?{" "}
-                          <a
-                            href="https://docs.aws.amazon.com/signin/latest/userguide/troubleshooting-sign-in-issues.html#credentials-not-working"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              color: "#0073bb",
-                              textDecoration: "underline",
-                            }}
-                          >
-                            Contact your administrator
-                          </a>
+                          Need help? Contact your workspace administrator.
                         </div>
                         <div
                           style={{
@@ -443,8 +432,7 @@ export default function IsolatedLoginLayout({
                             zIndex: 10,
                           }}
                         >
-                          © 2025 Amazon Web Services, Inc. or its affiliates.
-                          All rights reserved.
+                          Ambient Engineering Cell
                         </div>
                       </>
                     ),

@@ -23,6 +23,8 @@ This is an agent close-out procedure. There is no automatic session-end hook, se
 
 ## Backlog
 
+Application branding: use one local SVG asset for login, header and favicon. Remove vendor product presentation while retaining source licence/copyright attribution; do not confuse application administrator support with vendor account support.
+
 Smoke run40419573577 passed all seven executed checks but failed because three authenticated checks were skipped. Applied at the shared harness and both adapters: explicit basic mode with limited acceptance; default authenticated mode still requires a token. Regression tests cover both success paths and rejected access. No live rerun is claimed.
 
 | ID | Problem / evidence | Destination | Next action / status |

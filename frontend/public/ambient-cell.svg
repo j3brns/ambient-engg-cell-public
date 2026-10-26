@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Ambient Cell</title>
+  <desc id="desc">Connected agents within a living cell, budding into a new generation of intelligence.</desc>
+  <defs>
+    <linearGradient id="membrane" x1="24" y1="105" x2="105" y2="20" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#28D8BE"/>
+      <stop offset=".52" stop-color="#57B9F4"/>
+      <stop offset="1" stop-color="#A497FF"/>
+    </linearGradient>
+    <radialGradient id="interior" cx="0" cy="0" r="1" gradientTransform="translate(53 72) rotate(-48) scale(66)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#17465B"/>
+      <stop offset="1" stop-color="#121C35"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="32" fill="#0C1528"/>
+  <path d="M84 20C72 26 64 24 51 27C27 31 16 48 19 72C22 96 40 111 64 109C85 107 103 95 103 76C103 64 95 61 99 51C102 43 113 42 111 31C109 18 95 14 84 20Z" fill="url(#interior)" stroke="url(#membrane)" stroke-width="4"/>
+  <path d="M38 76L51 48L71 68L84 91M38 76L64 91L71 68L91 43M51 48L91 43" stroke="#83B9D6" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>
+  <path d="M91 43L97 31" stroke="#A497FF" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 5"/>
+  <circle cx="38" cy="76" r="6" fill="#28D8BE"/>
+  <circle cx="51" cy="48" r="6" fill="#57B9F4"/>
+  <circle cx="64" cy="91" r="5" fill="#57B9F4"/>
+  <circle cx="84" cy="91" r="4" fill="#A497FF"/>
+  <circle cx="91" cy="43" r="5" fill="#A497FF"/>
+  <circle cx="97" cy="31" r="4" fill="#F7CA82"/>
+  <circle cx="71" cy="68" r="10" fill="#0C1528" stroke="#D9FFF7" stroke-width="3"/>
+  <circle cx="71" cy="68" r="3.5" fill="#28D8BE"/>
+</svg>
