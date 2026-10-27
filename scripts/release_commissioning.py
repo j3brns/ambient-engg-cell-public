@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -95,6 +96,21 @@ class AdminReport:
                 else "OperationError"
             )
         self.write()
+
+
+@contextmanager
+def _admin_lock(directory: Path):
+    """Serialize administrator attempts that share a packet and journal."""
+    import fcntl
+
+    descriptor = os.open(
+        directory / ".admin-operation.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600
+    )
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(descriptor)
 
 
 def prepare(output: Path, revision: str, settings: dict, operational: dict) -> str:
@@ -310,6 +326,15 @@ def _admin_clients(profile: str, review: dict):
 
 
 def _run_admin(args) -> int:
+    try:
+        with _admin_lock(args.output):
+            return _run_admin_locked(args)
+    except BlockingIOError:
+        print(json.dumps({"completed": False, "applied": False, "busy": True}))
+        return 1
+
+
+def _run_admin_locked(args) -> int:
     from scripts import release_admin_operations as operation
 
     review = _approved_review(args.kind, args.output, args.revision, args.approved_sha256)

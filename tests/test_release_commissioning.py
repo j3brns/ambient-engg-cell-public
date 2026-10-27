@@ -235,6 +235,16 @@ class CommissioningTests(unittest.TestCase):
         source.assert_called_once_with(REVISION)
         artifact.assert_not_called()
 
+    def test_concurrent_admin_attempt_is_rejected_before_artifact_validation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            args = type("Args", (), {"output": Path(temporary)})()
+            with (
+                packet._admin_lock(args.output),
+                patch.object(packet, "_run_admin_locked") as operation,
+            ):
+                self.assertEqual(packet._run_admin(args), 1)
+            operation.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
