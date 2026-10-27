@@ -17,10 +17,10 @@ import infrastructure.agent_runtime_stack as runtime_module
 from infrastructure.agent_runtime_stack import (
     AgentRuntimeStack,
     RuntimeSettings,
-    runtime_policy,
     runtime_synthesis_metadata,
     synthesize_runtime,
 )
+from infrastructure.runtime_access import runtime_ceiling, runtime_role_arn
 
 
 def settings():
@@ -29,7 +29,7 @@ def settings():
         region="us-east-1",
         runtime_name="ambient_agent",
         code_bucket="reviewed-code-bucket",
-        code_key="agents/deadbeef/runtime.zip",
+        code_key="operational-runtime/" + "a" * 64 + ".zip",
         code_version="immutable-version-id",
         model_id="amazon.nova-lite-v1:0",
         model_resource_arns=("arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0",),
@@ -39,13 +39,21 @@ def settings():
     )
 
 
+def ceiling_settings():
+    values = dataclasses.asdict(settings())
+    values["bucket"] = values.pop("code_bucket")
+    for key in ("code_key", "code_version", "model_resource_arns"):
+        values.pop(key)
+    return values
+
+
 def test_runtime_is_versioned_codezip_with_bounded_lifecycle(tmp_path):
     app = App(outdir=str(tmp_path / "out"))
     stack = AgentRuntimeStack(app, "runtime", settings())
     template = assertions.Template.from_stack(stack)
     template.resource_count_is("AWS::BedrockAgentCore::Runtime", 1)
-    template.resource_count_is("AWS::IAM::Role", 1)
-    template.resource_count_is("AWS::IAM::ManagedPolicy", 1)
+    template.resource_count_is("AWS::IAM::Role", 0)
+    template.resource_count_is("AWS::IAM::ManagedPolicy", 0)
     template.resource_count_is("AWS::Logs::LogGroup", 0)
     template.has_resource_properties(
         "AWS::BedrockAgentCore::Runtime",
@@ -55,7 +63,7 @@ def test_runtime_is_versioned_codezip_with_bounded_lifecycle(tmp_path):
                     "Code": {
                         "S3": {
                             "Bucket": "reviewed-code-bucket",
-                            "Prefix": "agents/deadbeef/runtime.zip",
+                            "Prefix": "operational-runtime/" + "a" * 64 + ".zip",
                             "VersionId": "immutable-version-id",
                         }
                     },
@@ -88,45 +96,14 @@ def normalized(document):
     return result
 
 
-def test_runtime_role_ceiling_matches_scoped_grants_and_service_trust():
-    document = runtime_policy(settings())
-    template = assertions.Template.from_stack(AgentRuntimeStack(App(), "runtime", settings()))
-    role = next(iter(template.find_resources("AWS::IAM::Role").values()))["Properties"]
-    assert "PermissionsBoundary" in role
-    assert normalized(role["Policies"][0]["PolicyDocument"]) == normalized(document)
-    trust = role["AssumeRolePolicyDocument"]["Statement"][0]
-    assert trust["Principal"] == {"Service": "bedrock-agentcore.amazonaws.com"}
-    assert trust["Condition"] == {
-        "StringEquals": {"aws:SourceAccount": "111111111111"},
-        "ArnLike": {
-            "aws:SourceArn": "arn:aws:bedrock-agentcore:us-east-1:111111111111:runtime/ambient_agent-*"
-        },
-    }
-    grants = {s["Sid"]: s for s in document["Statement"]}
-    assert grants["SelectedModel"]["Resource"] == list(settings().model_resource_arns)
-    assert grants["SelectedModel"]["Condition"] == {
-        "StringEquals": {"bedrock:GuardrailIdentifier": settings().guardrail_arn + ":1"}
-    }
-    assert grants["SelectedGuardrail"]["Resource"] == settings().guardrail_arn
-    assert grants["ReadSignalUploads"]["Action"] == ["s3:GetObject"]
-    assert grants["RuntimeMetrics"]["Condition"] == {
-        "StringEquals": {"cloudwatch:namespace": "bedrock-agentcore"}
-    }
-    assert grants["ReadSignalUploads"]["Resource"] == "arn:aws:s3:::amb-sandbox-signal-uploads/*"
-    assert (
-        grants["ReadRuntimeArtifact"]["Resource"]
-        == "arn:aws:s3:::reviewed-code-bucket/agents/deadbeef/runtime.zip"
-    )
-    assert all(
-        not any(
-            action.startswith(("iam:", "sts:", "bedrock-agentcore:"))
-            for action in statement["Action"]
-        )
-        for statement in document["Statement"]
-        if statement["Effect"] == "Allow"
-    )
-    assert all("s3:PutObject" not in s["Action"] for s in document["Statement"])
-    assert len(json.dumps(document, separators=(",", ":"))) < 6144
+def test_runtime_uses_only_external_administrator_role():
+    template = assertions.Template.from_stack(
+        AgentRuntimeStack(App(), "runtime", settings())
+    ).to_json()
+    assert set(template["Resources"]) == {"Runtime"}
+    expected = runtime_role_arn(settings().account, settings().runtime_name)
+    assert template["Resources"]["Runtime"]["Properties"]["RoleArn"] == expected
+    assert template["Outputs"]["RuntimeRoleArn"]["Value"] == expected
 
 
 @pytest.mark.parametrize(
@@ -160,12 +137,11 @@ def test_runtime_rejects_unreviewed_scope(change):
         dataclasses.replace(settings(), **change)
 
 
-def test_runtime_artifact_read_is_exact_version_and_log_discovery_is_regional():
-    grants = {s["Sid"]: s for s in runtime_policy(settings())["Statement"]}
+def test_stable_artifact_prefix_read_and_regional_log_discovery():
+    grants = {s["Sid"]: s for s in runtime_ceiling(ceiling_settings())["Statement"]}
     assert grants["ReadRuntimeArtifact"]["Action"] == ["s3:GetObjectVersion"]
     assert grants["ReadRuntimeArtifact"]["Condition"]["StringEquals"] == {
         "s3:ResourceAccount": settings().account,
-        "s3:VersionId": settings().code_version,
     }
     assert grants["LogDiscovery"]["Action"] == ["logs:DescribeLogGroups"]
     assert grants["LogDiscovery"]["Condition"] == {
@@ -173,15 +149,9 @@ def test_runtime_artifact_read_is_exact_version_and_log_discovery_is_regional():
     }
 
 
-def test_runtime_policy_size_is_checked_before_synthesis():
-    model = "amazon." + "a" * 6100
-    oversized = dataclasses.replace(
-        settings(),
-        model_id=model,
-        model_resource_arns=(f"arn:aws:bedrock:us-east-1::foundation-model/{model}",),
-    )
-    with pytest.raises(ValueError, match="managed-policy size"):
-        runtime_policy(oversized)
+def test_admin_ceiling_rejects_unreviewed_model():
+    with pytest.raises(ValueError):
+        runtime_ceiling({**ceiling_settings(), "model_id": "amazon.another-model"})
 
 
 def wildcard_allow_contract(document):
@@ -200,6 +170,13 @@ def wildcard_allow_contract(document):
     }
     log_prefix = "arn:aws:logs:us-east-1:111111111111:log-group:/aws/bedrock-agentcore/runtimes/ambient_agent-*"
     assert grants == {
+        "ReadRuntimeArtifact": {
+            "Sid": "ReadRuntimeArtifact",
+            "Effect": "Allow",
+            "Action": ["s3:GetObjectVersion"],
+            "Resource": "arn:aws:s3:::reviewed-code-bucket/operational-runtime/*.zip",
+            "Condition": {"StringEquals": {"s3:ResourceAccount": "111111111111"}},
+        },
         "RuntimeLogs": {
             "Sid": "RuntimeLogs",
             "Effect": "Allow",
@@ -241,16 +218,18 @@ def wildcard_allow_contract(document):
     )
 
 
-def test_wildcard_allow_contract_covers_role_and_boundary():
-    document = runtime_policy(settings())
+def test_stable_ceiling_wildcard_scope_contract():
+    document = runtime_ceiling(ceiling_settings())
     wildcard_allow_contract(document)
-    template = assertions.Template.from_stack(AgentRuntimeStack(App(), "runtime", settings()))
-    role = next(iter(template.find_resources("AWS::IAM::Role").values()))["Properties"]
-    boundary = next(iter(template.find_resources("AWS::IAM::ManagedPolicy").values()))["Properties"]
-    assert normalized(role["Policies"][0]["PolicyDocument"]) == normalized(document)
-    assert normalized(boundary["PolicyDocument"]) == normalized(document)
-    assert "ManagedPolicyArns" not in role
-    template.resource_count_is("AWS::IAM::Policy", 0)
+    assert [s for s in document["Statement"] if s["Effect"] == "Deny"] == [
+        {
+            "Sid": "NoAdministrationOrChaining",
+            "Effect": "Deny",
+            "Action": ["iam:*", "sts:*", "bedrock-agentcore:*"],
+            "Resource": "*",
+        }
+    ]
+    assert "s3:VersionId" not in json.dumps(document)
 
 
 @pytest.mark.parametrize(
@@ -258,7 +237,7 @@ def test_wildcard_allow_contract_covers_role_and_boundary():
     ["discovery_action", "region", "metric_namespace", "signal_write", "log_scope", "extra_allow"],
 )
 def test_wildcard_resource_suppression_cannot_conceal_policy_expansion(mutation):
-    document = copy.deepcopy(runtime_policy(settings()))
+    document = copy.deepcopy(runtime_ceiling(ceiling_settings()))
     grants = {s["Sid"]: s for s in document["Statement"]}
     if mutation == "discovery_action":
         grants["LogDiscovery"]["Action"].append("logs:DeleteLogGroup")
@@ -283,28 +262,14 @@ def test_wildcard_resource_suppression_cannot_conceal_policy_expansion(mutation)
         wildcard_allow_contract(document)
 
 
-def test_runtime_nag_is_enabled_and_exceptions_are_resource_specific(tmp_path):
+def test_runtime_nag_is_enabled_without_iam_exceptions(tmp_path):
     output = tmp_path / "nag"
     synthesize_runtime(settings(), output)
     reports = list(output.glob("*NagReport.csv"))
     assert len(reports) == 1
     with reports[0].open() as stream:
         rows = list(csv.DictReader(stream))
-    assert not [row for row in rows if row["Compliance"] == "Non-Compliant"]
-    suppressed = [row for row in rows if row["Compliance"] == "Suppressed"]
-    assert len(suppressed) == 8
-    assert {row["Rule ID"] for row in suppressed} == {"AwsSolutions-IAM5"}
-    assert {row["Resource ID"] for row in suppressed} == {
-        "ambient-agent-runtime/RuntimeRole/Resource",
-        "ambient-agent-runtime/RuntimeBoundary/Resource",
-    }
-    template = json.loads((output / "ambient-agent-runtime.template.json").read_text())
-    for resource in template["Resources"].values():
-        for exception in (
-            resource.get("Metadata", {}).get("cdk_nag", {}).get("rules_to_suppress", [])
-        ):
-            assert exception["id"] == "AwsSolutions-IAM5"
-            assert exception["applies_to"] and exception["reason"]
+    assert not [row for row in rows if row["Compliance"] in ("Non-Compliant", "Suppressed")]
 
 
 def test_runtime_suppressions_do_not_cover_other_roles(tmp_path):
@@ -441,35 +406,33 @@ def test_serialized_diagnostics_reject_symlinked_parent(tmp_path):
         runtime_synthesis_metadata(tmp_path, "runtime")
 
 
-def test_runtime_code_decrypt_is_exact_and_optional():
-    baseline = settings()
-    assert not any("kms:" in json.dumps(v) for v in runtime_policy(baseline)["Statement"])
+def test_stable_code_decrypt_scope_is_exact_and_optional():
+    baseline = ceiling_settings()
+    assert not any("kms:" in json.dumps(v) for v in runtime_ceiling(baseline)["Statement"])
     key = "arn:aws:kms:us-east-1:111111111111:key/12345678-1234-1234-1234-123456789abc"
     for bucket_key in (False, True):
-        configured = dataclasses.replace(
-            baseline, code_kms_key_arn=key, code_bucket_key_enabled=bucket_key
-        )
-        actual = runtime_policy(configured)["Statement"][-1]
-        template = assertions.Template.from_stack(AgentRuntimeStack(App(), "kms", configured))
-        resources = template.to_json()["Resources"]
-        for kind in ("AWS::IAM::Role", "AWS::IAM::ManagedPolicy"):
-            resource = next(v for v in resources.values() if v["Type"] == kind)
-            assert json.dumps(resource).count("DecryptRuntimeArtifact") == 1
-        context = "arn:aws:s3:::reviewed-code-bucket"
-        if not bucket_key:
-            context += "/agents/deadbeef/runtime.zip"
+        configured = {**baseline, "code_kms_key_arn": key, "code_bucket_key_enabled": bucket_key}
+        actual = runtime_ceiling(configured)["Statement"][-1]
+        conditions = {
+            "StringEquals": {
+                "kms:ViaService": "s3.us-east-1.amazonaws.com",
+                "kms:CallerAccount": baseline["account"],
+            }
+        }
+        if bucket_key:
+            conditions["StringEquals"]["kms:EncryptionContext:aws:s3:arn"] = (
+                "arn:aws:s3:::reviewed-code-bucket"
+            )
+        else:
+            conditions["StringLike"] = {
+                "kms:EncryptionContext:aws:s3:arn": "arn:aws:s3:::reviewed-code-bucket/operational-runtime/*.zip"
+            }
         assert actual == {
             "Sid": "DecryptRuntimeArtifact",
             "Effect": "Allow",
             "Action": ["kms:Decrypt"],
             "Resource": key,
-            "Condition": {
-                "StringEquals": {
-                    "kms:ViaService": "s3.us-east-1.amazonaws.com",
-                    "kms:CallerAccount": baseline.account,
-                    "kms:EncryptionContext:aws:s3:arn": context,
-                }
-            },
+            "Condition": conditions,
         }
     for invalid in (
         key.replace("us-east-1", "us-west-2"),
@@ -478,6 +441,4 @@ def test_runtime_code_decrypt_is_exact_and_optional():
         "*",
     ):
         with pytest.raises(ValueError):
-            dataclasses.replace(baseline, code_kms_key_arn=invalid)
-    with pytest.raises(ValueError):
-        dataclasses.replace(baseline, code_bucket_key_enabled=True)
+            runtime_ceiling({**baseline, "code_kms_key_arn": invalid})

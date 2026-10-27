@@ -1,6 +1,5 @@
 """Source-bound release packets reject tampering before cloud planning."""
 
-import base64
 import hashlib
 import json
 import subprocess
@@ -73,189 +72,6 @@ def runtime_fixture(directory, revision, settings, snapshots):
     }
 
 
-class CloudFixture:
-    def __init__(self, root, runtime_present=True):
-        self.calls = []
-        self.runtime_present = runtime_present
-        self.ready = True
-        self.checksum_ok = True
-        self.code = runtime_fixture(root / "sample", REVISION, config(), {})
-        assembly = root / "fixture"
-        assembly.mkdir()
-        write_assembly(assembly)
-        self.templates = {
-            name: json.loads((assembly / f"{name}.template.json").read_text())
-            for name in packet.STACKS[1:]
-        }
-        self.templates["CDKToolkit"] = {
-            "Resources": {
-                "SandboxApplicationBoundary": {
-                    "Type": "AWS::IAM::ManagedPolicy",
-                    "Properties": {"PolicyDocument": {"Version": "2012-10-17", "Statement": []}},
-                }
-            }
-        }
-        self.runtime_artifact = {
-            "codeConfiguration": {
-                "runtime": "PYTHON_3_13",
-                "entryPoint": ["app.py"],
-                "code": {
-                    "s3": {
-                        "bucket": self.code["code_bucket"],
-                        "prefix": self.code["code_key"],
-                        "versionId": "version1",
-                    }
-                },
-            }
-        }
-        self.templates[packet.RUNTIME_STACK] = {
-            "Resources": {
-                "Runtime": {
-                    "Type": "AWS::BedrockAgentCore::Runtime",
-                    "Properties": {
-                        "AgentRuntimeArtifact": {
-                            "CodeConfiguration": {
-                                "Runtime": "PYTHON_3_13",
-                                "EntryPoint": ["app.py"],
-                                "Code": {
-                                    "S3": {
-                                        "Bucket": self.code["code_bucket"],
-                                        "Prefix": self.code["code_key"],
-                                        "ServerSideEncryption": "AES256",
-                                        "VersionId": "version1",
-                                    }
-                                },
-                            }
-                        }
-                    },
-                }
-            }
-        }
-        self.roles = {
-            arn.rsplit("/", 1)[-1]: {
-                "Arn": arn,
-                "RoleId": "AROA" + str(i),
-                "PermissionsBoundary": {"PermissionsBoundaryArn": BOUNDARY},
-            }
-            for i, arn in enumerate(CALLERS.values())
-        }
-        self.outputs = {
-            "CDKToolkit": {},
-            "amb-sandbox": {},
-            "amb-sandbox-MultiAgent": {"SignalUploadsBucketName": self.code["signal_bucket"]},
-            packet.RUNTIME_STACK: {
-                "AgentRuntimeArn": RUNTIME,
-                "AgentRuntimeId": RUNTIME.rsplit("/", 1)[-1],
-            },
-        }
-        self.resource_rows = {name: [] for name in (*packet.STACKS, packet.RUNTIME_STACK)}
-        self.resource_rows["CDKToolkit"] = [
-            {
-                "LogicalResourceId": "StagingBucket",
-                "ResourceType": "AWS::S3::Bucket",
-                "PhysicalResourceId": self.code["code_bucket"],
-            }
-        ]
-        for kind, name in (
-            ("chat_execution", "amb-sandbox-chat-execution"),
-            ("job_execution", "amb-sandbox-job-execution"),
-        ):
-            self.resource_rows["amb-sandbox-MultiAgent"].extend(
-                [
-                    {
-                        "LogicalResourceId": kind,
-                        "ResourceType": "AWS::Lambda::Function",
-                        "PhysicalResourceId": name,
-                    },
-                    {
-                        "LogicalResourceId": kind + "Role",
-                        "ResourceType": "AWS::IAM::Role",
-                        "PhysicalResourceId": CALLERS[kind].rsplit("/", 1)[-1],
-                    },
-                ]
-            )
-
-    def client(self, name):
-        self.calls.append(name)
-        return self
-
-    def describe_stacks(self, StackName):
-        name = StackName.split("/")[1] if StackName.startswith("arn:") else StackName
-        if name == packet.RUNTIME_STACK and not self.runtime_present:
-            raise AwsError("ValidationError", "Stack does not exist")
-        return {
-            "Stacks": [
-                {
-                    "StackId": f"arn:aws:cloudformation:us-east-1:{ACCOUNT}:stack/{name}/stack-id",
-                    "StackStatus": "CREATE_COMPLETE",
-                    "Parameters": [{"ParameterKey": "Keep", "ParameterValue": "original"}],
-                    "Outputs": [
-                        {"OutputKey": k, "OutputValue": v} for k, v in self.outputs[name].items()
-                    ],
-                }
-            ]
-        }
-
-    def get_template(self, StackName, TemplateStage):
-        return {"TemplateBody": self.templates[StackName.split("/")[1]]}
-
-    def get_paginator(self, name):
-        if name != "list_stack_resources":
-            raise AssertionError("Unexpected AWS operation")
-        return self
-
-    def paginate(self, StackName):
-        rows = self.resource_rows[StackName.split("/")[1]]
-        return [{"StackResourceSummaries": rows[:1]}, {"StackResourceSummaries": rows[1:]}]
-
-    def get_role(self, RoleName):
-        if RoleName == "AWSServiceRoleForBedrockAgentCoreRuntimeIdentity":
-            raise AwsError("NoSuchEntity")
-        return {"Role": self.roles[RoleName]}
-
-    def get_function_configuration(self, FunctionName):
-        kind = "chat_execution" if FunctionName.endswith("chat-execution") else "job_execution"
-        return {"Role": CALLERS[kind]}
-
-    def get_agent_runtime(self, agentRuntimeId):
-        return {
-            "agentRuntimeArn": RUNTIME,
-            "agentRuntimeName": "ambient_agent",
-            "agentRuntimeVersion": "1",
-            "status": "READY" if self.ready else "CREATING",
-            "roleArn": f"arn:aws:iam::{ACCOUNT}:role/runtime",
-            "agentRuntimeArtifact": self.runtime_artifact,
-        }
-
-    def get_agent_runtime_endpoint(self, **kwargs):
-        return {
-            "status": "READY",
-            "liveVersion": "1",
-            "targetVersion": "1",
-            "name": "DEFAULT",
-            "agentRuntimeArn": RUNTIME,
-            "agentRuntimeEndpointArn": RUNTIME + "/runtime-endpoint/DEFAULT",
-        }
-
-    def get_bucket_encryption(self, **kwargs):
-        return {
-            "ServerSideEncryptionConfiguration": {
-                "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}]
-            }
-        }
-
-    def head_object(self, **kwargs):
-        assert kwargs["ExpectedBucketOwner"] == ACCOUNT and kwargs["ChecksumMode"] == "ENABLED"
-        return {
-            "ServerSideEncryption": "AES256",
-            "VersionId": "version1",
-            "ChecksumSHA256": base64.b64encode(bytes.fromhex(self.code["zip_sha256"])).decode()
-            if self.checksum_ok
-            else "wrong",
-            "ContentLength": self.package_path.stat().st_size,
-        }
-
-
 def application_fixture(directory, config, runtime):
     output = directory / "inputs/assembly"
     output.mkdir()
@@ -268,7 +84,17 @@ class ReleasePacketTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        from tests.test_release_admin import CloudFixture
+
         self.cloud = CloudFixture(self.root)
+        from scripts import release_settings
+        from tests.test_release_ci_admin import source_settings
+
+        source = patch.object(
+            release_settings, "commissioning_settings", return_value=source_settings(ACCOUNT)
+        )
+        source.start()
+        self.addCleanup(source.stop)
         self.cloud.package_path = self.root / "sample/inputs/runtime-package/runtime.zip"
         self.report = Mock()
 
@@ -276,7 +102,9 @@ class ReleasePacketTests(unittest.TestCase):
             relative = f"inputs/snapshots/{name}-authorization.json"
             prepare.write_json(
                 directory / relative,
-                {"schema": 1, "account": ACCOUNT, "roles": {}, "policies": {}},
+                self.cloud.admin_auth
+                if name == packet.ADMIN_STACK
+                else {"schema": 1, "account": ACCOUNT, "roles": {}, "policies": {}},
             )
             return relative
 
@@ -310,7 +138,9 @@ class ReleasePacketTests(unittest.TestCase):
         approved = packet.digest(directory / "packet.json")
         self.assertEqual(packet.verify_packet(directory, REVISION, approved, "runtime"), result)
         self.assertNotIn(packet.RUNTIME_STACK, result["snapshots"])
-        self.assertFalse(result["runtime_identity_service_role_present"])
+        self.assertTrue(result["runtime_identity_service_role_present"])
+        self.assertIn(packet.ADMIN_STACK, result["snapshots"])
+        self.assertEqual(result["schema"], 2)
         self.assertEqual(
             result["snapshots"]["amb-sandbox"]["parameters"][0]["ParameterValue"], "original"
         )
@@ -327,7 +157,7 @@ class ReleasePacketTests(unittest.TestCase):
         )
         directory, result = self.prepare()
         snapshot = result["snapshots"][packet.RUNTIME_STACK]
-        self.assertEqual(snapshot["resources"], [])
+        self.assertEqual([r["logical_id"] for r in snapshot["resources"]], ["Runtime"])
         prepare.write_json(directory / snapshot["authorization"], {"roles": {}, "policies": {}})
         with self.assertRaisesRegex(ValueError, "Malformed authorization snapshot"):
             packet.check_snapshot(directory, packet.RUNTIME_STACK, snapshot, ACCOUNT)
@@ -356,6 +186,38 @@ class ReleasePacketTests(unittest.TestCase):
         packet.verify_packet(
             directory, REVISION, packet.digest(directory / "packet.json"), "application"
         )
+
+    def test_old_packets_missing_admin_and_uncommissioned_slr_are_rejected(self):
+        import copy
+
+        directory, original = self.prepare()
+        for change in (
+            lambda value: value.update(schema=1),
+            lambda value: value["snapshots"].pop(packet.ADMIN_STACK),
+            lambda value: value.update(runtime_identity_service_role_present=False),
+        ):
+            changed = copy.deepcopy(original)
+            change(changed)
+            prepare.write_json(directory / "packet.json", changed)
+            with self.assertRaises(ValueError):
+                packet.verify_packet(
+                    directory, REVISION, packet.digest(directory / "packet.json"), "runtime"
+                )
+
+    def test_admin_review_is_bound_but_never_grants_routine_boundary_authority(self):
+        directory, value = self.prepare("application")
+        path = directory / "inputs/admin-review.json"
+        review = json.loads(path.read_text())
+        self.assertTrue(review["admin_required"])
+        self.assertEqual(review["action"], "admin_boundary_update")
+        review["admin_required"] = False
+        prepare.write_json(path, review)
+        value["files"] = packet.inventory(directory)
+        prepare.write_json(directory / "packet.json", value)
+        with self.assertRaisesRegex(ValueError, "Admin boundary review"):
+            packet.verify_packet(
+                directory, REVISION, packet.digest(directory / "packet.json"), "application"
+            )
 
     def test_wrong_stage_source_digest_and_packet_bytes_rejected(self):
         directory, _ = self.prepare()

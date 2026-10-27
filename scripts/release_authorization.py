@@ -23,6 +23,8 @@ def pages(client, method, key, token="Marker", more="Marker", **arguments):
 
 def document(value):
     value = json.loads(unquote(value)) if isinstance(value, str) else value
+    if isinstance(value, dict) and isinstance(value.get("Statement"), dict):
+        value = {**value, "Statement": [value["Statement"]]}
     if not isinstance(value, dict) or not isinstance(value.get("Statement"), list):
         raise ValueError("Malformed live IAM document")
     return value
@@ -42,7 +44,7 @@ def capture_authorization(clients, resources: list, account: str) -> dict:
     result = {"schema": 1, "account": account, "roles": {}, "policies": {}}
     policies = {r["physical_id"] for r in resources if r["type"] == "AWS::IAM::ManagedPolicy"}
     for item in resources:
-        if item["type"] != "AWS::IAM::Role":
+        if item["type"] not in {"AWS::IAM::Role", "AWS::IAM::ServiceLinkedRole"}:
             continue
         name = item["physical_id"]
         role = iam.get_role(RoleName=name)["Role"]
@@ -151,7 +153,9 @@ def update_document(actual: dict, old: dict, new: dict) -> dict:
     return result
 
 
-def apply_authorization_delta(expected: dict, old: dict, new: dict, resources: list) -> None:
+def apply_authorization_delta(
+    expected: dict, old: dict, new: dict, resources: list, allowed_roles=()
+) -> None:
     physical = {r["logical_id"]: r["physical_id"] for r in resources}
     for logical, item in new["Resources"].items():
         if not item["Type"].startswith("AWS::IAM::") or item == old["Resources"].get(logical):
@@ -159,20 +163,18 @@ def apply_authorization_delta(expected: dict, old: dict, new: dict, resources: l
         previous = old["Resources"][logical]
         before, after = previous["Properties"], item["Properties"]
         if item["Type"] == "AWS::IAM::ManagedPolicy":
-            arn = physical[logical]
-            expected["policies"][arn]["document"] = update_document(
-                expected["policies"][arn]["document"],
-                before["PolicyDocument"],
-                after["PolicyDocument"],
-            )
-            expected["policies"][arn]["version"] = None
+            raise ValueError("Routine releases cannot change managed permission ceilings")
         elif item["Type"] == "AWS::IAM::Role":
+            if physical[logical] not in allowed_roles:
+                raise ValueError("IAM change is outside the exact application callers")
             update_embedded_role(expected, physical[logical], before, after)
         elif item["Type"] == "AWS::IAM::Policy":
             if before["Roles"] != after["Roles"] or before["PolicyName"] != after["PolicyName"]:
                 raise ValueError("Unreviewed policy attachment change")
             for target in after["Roles"]:
                 role_name = physical[target["Ref"]]
+                if role_name not in allowed_roles:
+                    raise ValueError("IAM policy change is outside the exact application callers")
                 role = next(
                     v for arn, v in expected["roles"].items() if arn.rsplit("/", 1)[-1] == role_name
                 )

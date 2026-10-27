@@ -5,7 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from scripts import release_authorization as auth
 from scripts import release_live as live
@@ -33,6 +33,9 @@ POLICY = {
 
 class LiveTests(unittest.TestCase):
     def setUp(self):
+        proof = patch.object(live, "verify_executor_snapshot")
+        proof.start()
+        self.addCleanup(proof.stop)
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
@@ -180,7 +183,7 @@ class LiveTests(unittest.TestCase):
         packet = {
             "account": ACCOUNT,
             "snapshots": {
-                "runtime": {
+                "ambient-release-commissioning": {
                     "stack_id": STACK,
                     "template": "before.json",
                     "resources": self.resources,
@@ -206,6 +209,7 @@ class LiveTests(unittest.TestCase):
     def runtime_fixture(self):
         props = {
             "AgentRuntimeName": "agent",
+            "RoleArn": ROLE,
             "EnvironmentVariables": {"OTEL_SDK_DISABLED": "true"},
             "ProtocolConfiguration": "HTTP",
             "LifecycleConfiguration": {"IdleRuntimeSessionTimeout": 60, "MaxLifetime": 300},
@@ -222,25 +226,14 @@ class LiveTests(unittest.TestCase):
         template = {
             "Resources": {
                 "Runtime": {"Type": "AWS::BedrockAgentCore::Runtime", "Properties": props},
-                "RuntimeBoundary": {
-                    "Type": "AWS::IAM::ManagedPolicy",
-                    "Properties": {
-                        "Path": "/ambient-agent-runtime/",
-                        "ManagedPolicyName": "agent-boundary",
-                        "PolicyDocument": POLICY,
-                    },
-                },
-                "RuntimeRole": {
-                    "Type": "AWS::IAM::Role",
-                    "Properties": {
-                        "Path": "/ambient-agent-runtime/",
-                        "RoleName": "agent-execution",
-                        "AssumeRolePolicyDocument": TRUST,
-                        "Policies": [{"PolicyName": "RuntimeAccess", "PolicyDocument": POLICY}],
-                    },
-                },
             }
         }
+        admin_resources = copy.deepcopy(self.resources)
+        self.write(
+            "admin-authorization.json",
+            auth.capture_authorization(self.clients, admin_resources, ACCOUNT),
+        )
+        self.resources.clear()
         self.write("runtime.json", template)
         self.cfn.get_template.return_value = {"TemplateBody": template}
         self.resources.append(
@@ -285,7 +278,12 @@ class LiveTests(unittest.TestCase):
             "account": ACCOUNT,
             "region": "us-east-1",
             "config": {"runtime_name": "agent"},
-            "snapshots": {},
+            "snapshots": {
+                "ambient-release-commissioning": {
+                    "resources": admin_resources,
+                    "authorization": "admin-authorization.json",
+                }
+            },
         }
         plan = {
             "change_sets": [
@@ -446,7 +444,7 @@ class LiveTests(unittest.TestCase):
             self.clients("lambda").list_event_source_mappings.call_args.kwargs["Marker"], "more"
         )
 
-    def test_completed_boundary_update_accepts_only_exact_new_document(self):
+    def test_routine_boundary_update_is_rejected_even_when_document_matches(self):
         old = {
             "Resources": {
                 "RuntimeBoundary": {
@@ -480,12 +478,8 @@ class LiveTests(unittest.TestCase):
         self.clients("iam").get_policy_version.return_value = {
             "PolicyVersion": {"Document": updated}
         }
-        self.assertEqual(
-            live.verify_authorization(self.root, packet, plan, self.clients, True)[
-                "policies_verified"
-            ],
-            1,
-        )
+        with self.assertRaises(ValueError):
+            live.verify_authorization(self.root, packet, plan, self.clients, True)
         self.clients("iam").get_policy_version.return_value = {
             "PolicyVersion": {"Document": POLICY}
         }

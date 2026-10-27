@@ -207,15 +207,18 @@ to S3, the account and the object encryption context (bucket context with bucket
 keys). Preparation rejects key or object-encryption drift before sealing inputs.
 Operational commissioning policy tests evaluate effective action/resource/condition
 matches, including wrong accounts/resources, missing conditional-write headers,
-CloudFormation role/name bindings, exact IAM mutation scope, required runtime
-boundary at role creation, PassRole service restrictions, service-linked/workload
-identity scope, encryption context and intentional wildcard disclosures. All four
+CloudFormation role/name bindings, absence of all IAM mutation grants and explicit
+mutation/assumption denies, exact PassRole services, read-only admin IAM/stack
+inventory, workload identity scope, encryption context and wildcard disclosures.
+Tests also evaluate the existing source-owned CDK executor policies: admin/runtime/CI
+role and managed-policy mutations remain explicitly denied even with an added
+identity Allow, while required application inline updates remain boundary-bound. All four
 policies are checked against the 6144-character managed-policy ceiling with the
 observed AWS-managed policy metadata inventory. Offline matching tests do not
 replace IAM Access Analyzer, CloudFormation review or live permissions evidence.
 Apply receipt regressions check access to published ZIP/template metadata, reject
 unrelated objects/accounts and retain the absence of publication, role-assumption
-and out-of-scope IAM mutation authority. Size tests use the observed scheduler and
+and all routine IAM mutation authority. Size tests use the observed scheduler and
 KMS key identities; the compact Lambda metadata scope is tested as read-only.
 
 Commissioning tests bind exact GitHub provider/audience/two-environment trust per action,main-only branch requests and reviewer settings without manufacturing artifact approvals. Packet verification rejects source/hash/file tampering and keeps operational email configuration private to generated artifacts. Actual CDK synthesis proves exactly four roles/four managed boundaries and identical inline/boundary documents,with no workload/bootstrap/provider resources. Policy tests inspect effective grants,scope limits,conditional publication and excluded plan/apply powers; static checks do not prove live OIDC or CloudFormation execution.
@@ -235,3 +238,36 @@ a changed template fails validation even though its duplicate upload is skipped.
 The commissioning packet retains both the emitted assembly and a canonical compact template within CloudFormation's direct validation size bound, so IAM review does not require uploading a template first.
 Change-set condition regressions cover both name and immutable ARN inputs, reject
 other name prefixes and reject foreign account/region, nested and base-stack execution.
+
+Administrator-ceiling regression checks synthesize all eleven commissioning
+resources and verify runtime role/boundary equality, constrained service trust,
+retention and exact service-linked-role service binding. Runtime assemblies contain
+one runtime and no IAM resources. Stable artifact reads cover versioned ZIPs in
+`operational-runtime/`; KMS context uses that prefix, or the reviewed bucket context
+with bucket keys, while IAM/STS/AgentCore administration stays explicitly denied.
+
+Release packet schema2 retires mutable-IAM runtime packets. Both stages require a stable admin commissioning snapshot, captured fixed-role and service-linked-role identities, and exact runtime trust and shared identity/boundary managed-policy document matching the frozen-scope factory, with no inline runtime policies. Tests reject omitted admin/SLR prerequisites, old schema, IAM-owned runtime stacks, changed model/guardrail/signal/encryption scope, role or boundary drift, and altered admin-review decisions even when packet/file digests are recomputed. Existing source ZIP, content-addressed key, S3 version/checksum/encryption and base-stack invariants remain enforced. These are offline packet checks; live authorization and admin execution require separate acceptance.
+Administrator-ceiling regressions reject runtime-owned IAM, routine Toolkit or
+commissioning targets, managed-policy deltas and caller boundary changes. A
+bootstrap candidate mismatch blocks planning before asset publication. Live tests
+verify external runtime-role authorization against the administrator snapshot;
+service-linked roles and legal single-statement IAM documents are captured too.
+These offline tests establish source behavior, not live commissioning acceptance.
+
+Executor-ceiling tests reject altered source policy documents, added inline
+policies, changed attachments, unexpected role boundaries and expanded trust.
+They complement full live-versus-packet default-version comparison; they do not
+approve changing the existing bootstrap executor to make a routine release pass.
+other name prefixes and reject foreign account/region, nested, base, toolkit and admin-stack execution.
+
+
+Fresh admin snapshots must also match all four source-generated CI profiles and numeric repository-bound trust policies. Regressions alter both captured IAM and the corresponding CloudFormation policy to add iam:* or remove explicit denies, and replace trust with a foreign principal; every action is rejected. Template-only changes, missing identity attachments and exact role/policy property drift are also rejected. The expected profiles come from committed operational-commissioning.json and the existing permission/trust factories, not from the captured snapshot itself.
+
+Administrator IAM synthesis checks require each of the five roles to attach its
+ceiling as both its sole managed identity policy and permissions boundary, without
+an inline duplicate. The eleven-resource template must fit the 51,200-byte direct
+CloudFormation template limit; runtime IAM and service-role retention is unchanged.
+
+Admin handoff tests reject old mutable-IAM commissioning schemas and export only source-bound,administrator-required boundary proposals with preserved parameters and routine-execution prohibition. The command performs no AWS calls. Live ceiling/source-drift and direct/indirect IAM escape tests remain separate from template synthesis.
+
+The admin commissioning packet schema is now2 and describes11IAMresources; oldmutable-ceiling proposals are explicitly rejected. Stable policies are reused as both role identity grants and permission boundaries,avoiding duplicated documents.

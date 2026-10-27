@@ -7,7 +7,11 @@ import json
 import unittest
 
 from infrastructure.bootstrap_policies import role_path
-from infrastructure.release_permissions import AWS_POLICIES, build_permissions
+from infrastructure.release_permissions import (
+    AWS_POLICIES,
+    build_permissions,
+    executor_policy_documents,
+)
 
 ACCOUNT = "619827396949"
 BOUNDARY = f"arn:aws:iam::{ACCOUNT}:policy/ambient-sandbox-application-boundary"
@@ -32,34 +36,47 @@ def configuration():
     }
 
 
+def patterns(value):
+    return value if isinstance(value, list) else [value]
+
+
+def condition_matches(operator, actual, expected):
+    if operator == "Null":
+        return (actual is None) == (expected == "true")
+    if operator in ("StringEquals", "ArnEquals"):
+        return actual in patterns(expected)
+    if operator in ("StringLike", "ArnLike"):
+        return isinstance(actual, str) and any(
+            fnmatch.fnmatchcase(actual, p) for p in patterns(expected)
+        )
+    raise AssertionError(operator)
+
+
+def statement_matches(statement, action, resource, context):
+    if not any(
+        fnmatch.fnmatchcase(action.lower(), a.lower()) for a in patterns(statement["Action"])
+    ):
+        return False
+    resource_matches = any(
+        fnmatch.fnmatchcase(resource, r)
+        for r in patterns(statement.get("Resource", statement.get("NotResource")))
+    )
+    if resource_matches == ("NotResource" in statement):
+        return False
+    return all(
+        condition_matches(op, context.get(k), v)
+        for op, conditions in statement.get("Condition", {}).items()
+        for k, v in conditions.items()
+    )
+
+
 def allows(policy, action, resource, context=None):
-    context = context or {}
-    for statement in policy["Statement"]:
-        resources = statement["Resource"]
-        resources = [resources] if isinstance(resources, str) else resources
-        if action not in statement["Action"] or not any(
-            fnmatch.fnmatchcase(resource, r) for r in resources
-        ):
-            continue
-        accepted = True
-        for operator, conditions in statement.get("Condition", {}).items():
-            for key, expected in conditions.items():
-                actual = context.get(key)
-                if operator == "Null":
-                    matched = (actual is None) == (expected == "true")
-                elif operator == "StringEquals":
-                    matched = actual == expected
-                elif operator == "StringLike":
-                    patterns = expected if isinstance(expected, list) else [expected]
-                    matched = isinstance(actual, str) and any(
-                        fnmatch.fnmatchcase(actual, pattern) for pattern in patterns
-                    )
-                else:
-                    raise AssertionError(operator)
-                accepted = accepted and matched
-        if accepted:
-            return True
-    return False
+    matched = [
+        s for s in policy["Statement"] if statement_matches(s, action, resource, context or {})
+    ]
+    return any(s["Effect"] == "Allow" for s in matched) and not any(
+        s["Effect"] == "Deny" for s in matched
+    )
 
 
 class ReleasePermissionsTests(unittest.TestCase):
@@ -113,7 +130,7 @@ class ReleasePermissionsTests(unittest.TestCase):
                 context,
             )
         )
-        self.assertTrue(
+        self.assertFalse(
             allows(
                 plan,
                 "cloudformation:CreateChangeSet",
@@ -130,26 +147,53 @@ class ReleasePermissionsTests(unittest.TestCase):
             )
         )
 
-    def test_iam_writes_only_apply_exact_objects(self):
-        for name, policy in self.policies.items():
-            self.assertEqual(allows(policy, "iam:PutRolePolicy", ROLE), name == "apply")
-            self.assertEqual(allows(policy, "iam:CreatePolicyVersion", BOUNDARY), name == "apply")
-            self.assertFalse(allows(policy, "iam:PutRolePolicy", ROLE + "-other"))
-            self.assertFalse(allows(policy, "iam:CreatePolicyVersion", BOUNDARY + "-other"))
-            self.assertFalse(allows(policy, "iam:DeleteRolePermissionsBoundary", ROLE))
-        self.assertFalse(allows(self.policies["apply"], "iam:CreateRole", ROLE))
-        self.assertTrue(
-            allows(
-                self.policies["apply"],
-                "iam:CreateRole",
-                ROLE,
-                {
-                    "iam:PermissionsBoundary": ROLE.replace(":role/", ":policy/").replace(
-                        "-execution", "-boundary"
-                    )
-                },
-            )
+    def test_no_profile_allows_iam_mutations_even_with_extra_identity_allow(self):
+        actions = (
+            "iam:CreateRole",
+            "iam:PutRolePolicy",
+            "iam:UpdateAssumeRolePolicy",
+            "iam:CreatePolicyVersion",
+            "iam:SetDefaultPolicyVersion",
+            "iam:DeletePolicyVersion",
+            "iam:PutRolePermissionsBoundary",
+            "iam:DeleteRolePermissionsBoundary",
+            "iam:AttachRolePolicy",
+            "iam:CreateServiceLinkedRole",
+            "sts:AssumeRole",
+            "sts:AssumeRoleWithWebIdentity",
         )
+        for name, policy in self.policies.items():
+            supplemented = {
+                "Statement": policy["Statement"]
+                + [{"Effect": "Allow", "Action": ["iam:*", "sts:AssumeRole*"], "Resource": "*"}]
+            }
+            for action in actions:
+                for resource in (
+                    ROLE,
+                    BOUNDARY,
+                    ROLE.replace(":role/", ":policy/").replace("-execution", "-boundary"),
+                ):
+                    with self.subTest(profile=name, action=action, resource=resource):
+                        self.assertFalse(allows(policy, action, resource))
+                        self.assertFalse(allows(supplemented, action, resource))
+            for statement in policy["Statement"]:
+                if statement["Effect"] == "Allow":
+                    iam = [a for a in statement["Action"] if a.startswith("iam:")]
+                    self.assertTrue(
+                        all(
+                            a
+                            in {
+                                "iam:GetRole",
+                                "iam:GetRolePolicy",
+                                "iam:ListRolePolicies",
+                                "iam:ListAttachedRolePolicies",
+                                "iam:GetPolicy",
+                                "iam:GetPolicyVersion",
+                                "iam:PassRole",
+                            }
+                            for a in iam
+                        )
+                    )
 
     def test_runtime_wildcard_is_only_regional_creation_and_list(self):
         policy = self.policies["apply"]
@@ -245,25 +289,8 @@ class ReleasePermissionsTests(unittest.TestCase):
             )
         )
 
-    def test_service_linked_role_and_workload_identity_scope(self):
+    def test_workload_identity_scope_is_separate_from_iam_administration(self):
         policy = self.policies["apply"]
-        slr = f"arn:aws:iam::{ACCOUNT}:role/aws-service-role/runtime-identity.bedrock-agentcore.amazonaws.com/AWSServiceRoleForBedrockAgentCoreRuntimeIdentity"
-        self.assertTrue(
-            allows(
-                policy,
-                "iam:CreateServiceLinkedRole",
-                slr,
-                {"iam:AWSServiceName": "runtime-identity.bedrock-agentcore.amazonaws.com"},
-            )
-        )
-        self.assertFalse(
-            allows(
-                policy,
-                "iam:CreateServiceLinkedRole",
-                slr,
-                {"iam:AWSServiceName": "ec2.amazonaws.com"},
-            )
-        )
         directory = (
             f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:workload-identity-directory/default"
         )
@@ -290,14 +317,6 @@ class ReleasePermissionsTests(unittest.TestCase):
                 )
             )
             self.assertFalse(allows(policy, "kms:Decrypt", self.config["code_kms_key_arn"]))
-
-    def test_wildcard_reads_do_not_grant_cdk_role_writes(self):
-        cdk = f"arn:aws:iam::{ACCOUNT}:role/cdk-hnb659fds-cfn-exec-role-{ACCOUNT}-us-east-1"
-        for policy in self.policies.values():
-            self.assertTrue(allows(policy, "iam:GetRole", cdk))
-            self.assertFalse(allows(policy, "iam:PutRolePolicy", cdk))
-            self.assertFalse(allows(policy, "iam:UpdateAssumeRolePolicy", cdk))
-            self.assertFalse(allows(policy, "iam:GetRole", cdk.replace(ACCOUNT, "111111111111")))
 
     def test_apply_reads_published_receipts_without_publication_authority(self):
         policy = self.policies["apply"]
@@ -335,7 +354,7 @@ class ReleasePermissionsTests(unittest.TestCase):
             "ambient-release-reviewed",
             prefix + "changeSet/ambient-release-reviewed/identifier",
         )
-        for stack_name in ("CDKToolkit", "amb-sandbox-MultiAgent", "ambient-agent-runtime"):
+        for stack_name in ("amb-sandbox-MultiAgent", "ambient-agent-runtime"):
             stack = prefix + f"stack/{stack_name}/identifier"
             for name in names:
                 context = {"cloudformation:ChangeSetName": name}
@@ -365,3 +384,112 @@ class ReleasePermissionsTests(unittest.TestCase):
                 {"cloudformation:ChangeSetName": names[1]},
             )
         )
+
+    def test_admin_stack_and_iam_ceiling_inventory_are_read_only(self):
+        config = copy.deepcopy(self.config)
+        for action in ("prepare", "plan", "apply", "verify"):
+            config["role_arns"].append(
+                f"arn:aws:iam::{ACCOUNT}:role/ambient-release/ambient-release-{action}"
+            )
+            config["policy_arns"].append(
+                f"arn:aws:iam::{ACCOUNT}:policy/ambient-release/ambient-release-{action}-boundary"
+            )
+        profiles = build_permissions(config)
+        for profile in profiles.values():
+            for action in ("prepare", "plan", "apply", "verify"):
+                role = f"arn:aws:iam::{ACCOUNT}:role/ambient-release/ambient-release-{action}"
+                policy = f"arn:aws:iam::{ACCOUNT}:policy/ambient-release/ambient-release-{action}-boundary"
+                self.assertTrue(allows(profile, "iam:GetRole", role))
+                self.assertTrue(allows(profile, "iam:GetRolePolicy", role))
+                self.assertTrue(allows(profile, "iam:GetPolicyVersion", policy))
+                self.assertFalse(allows(profile, "iam:PutRolePolicy", role))
+                self.assertFalse(allows(profile, "iam:CreatePolicyVersion", policy))
+            for name in ("CDKToolkit", "ambient-release-commissioning", "amb-sandbox"):
+                stack = f"arn:aws:cloudformation:us-east-1:{ACCOUNT}:stack/{name}/id"
+                self.assertTrue(allows(profile, "cloudformation:GetTemplate", stack))
+                for operation in (
+                    "cloudformation:CreateChangeSet",
+                    "cloudformation:ExecuteChangeSet",
+                    "cloudformation:UpdateStack",
+                    "cloudformation:DeleteStack",
+                ):
+                    self.assertFalse(
+                        allows(
+                            profile,
+                            operation,
+                            stack,
+                            {"cloudformation:ChangeSetName": "ambient-release-test"},
+                        )
+                    )
+        runtime = f"arn:aws:cloudformation:us-east-1:{ACCOUNT}:stack/ambient-agent-runtime/id"
+        self.assertTrue(
+            allows(
+                profiles["plan"],
+                "cloudformation:CreateChangeSet",
+                runtime,
+                {"cloudformation:ChangeSetName": "ambient-release-test"},
+            )
+        )
+
+    def test_passed_cdk_executor_cannot_mutate_admin_ceilings(self):
+        documents = executor_policy_documents(ACCOUNT, BOUNDARY).values()
+        executor = {"Statement": [s for document in documents for s in document["Statement"]]}
+        self.assertTrue(
+            {"BoundaryImmutable", "NoBoundaryRemoval", "NoIamOutsideApplicationRoles"}
+            <= {s.get("Sid") for s in executor["Statement"]}
+        )
+        app_role = (
+            f"arn:aws:iam::{ACCOUNT}:role{role_path(BOUNDARY)}amb-sandbox-ChatExecutionRole123"
+        )
+        context = {"iam:PermissionsBoundary": BOUNDARY}
+        self.assertTrue(allows(executor, "iam:PutRolePolicy", app_role, context))
+        self.assertTrue(allows(executor, "iam:CreateRole", app_role, context))
+        self.assertFalse(allows(executor, "iam:CreateRole", app_role))
+        self.assertFalse(
+            allows(
+                executor,
+                "iam:CreateRole",
+                app_role,
+                {"iam:PermissionsBoundary": BOUNDARY + "-wrong"},
+            )
+        )
+        self.assertFalse(
+            allows(
+                executor,
+                "iam:AttachRolePolicy",
+                app_role,
+                {**context, "iam:PolicyARN": "arn:aws:iam::aws:policy/AdministratorAccess"},
+            )
+        )
+        self.assertFalse(allows(executor, "iam:PutRolePolicy", app_role))
+        self.assertFalse(
+            allows(
+                executor,
+                "iam:PutRolePermissionsBoundary",
+                app_role,
+                {"iam:PermissionsBoundary": BOUNDARY + "-other"},
+            )
+        )
+        self.assertFalse(allows(executor, "iam:DeleteRolePermissionsBoundary", app_role, context))
+        # Even an extra identity Allow cannot defeat these existing explicit denies.
+        executor["Statement"].append({"Effect": "Allow", "Action": ["iam:*"], "Resource": "*"})
+        admin_objects = [
+            BOUNDARY,
+            ROLE,
+            ROLE.replace(":role/", ":policy/").replace("-execution", "-boundary"),
+            f"arn:aws:iam::{ACCOUNT}:role/ambient-release/ambient-release-apply",
+            f"arn:aws:iam::{ACCOUNT}:policy/ambient-release/ambient-release-apply-boundary",
+            f"arn:aws:iam::{ACCOUNT}:role/cdk-hnb659fds-cfn-exec-role-{ACCOUNT}-us-east-1",
+        ]
+        for resource in admin_objects:
+            for action in (
+                "iam:CreatePolicyVersion",
+                "iam:SetDefaultPolicyVersion",
+                "iam:DeletePolicy",
+                "iam:PutRolePolicy",
+                "iam:UpdateAssumeRolePolicy",
+                "iam:PutRolePermissionsBoundary",
+                "iam:CreateRole",
+            ):
+                with self.subTest(resource=resource, action=action):
+                    self.assertFalse(allows(executor, action, resource, context))

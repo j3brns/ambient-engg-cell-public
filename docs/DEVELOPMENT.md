@@ -199,29 +199,43 @@ four operational action policies. It validates the existing account, region,
 bootstrap bucket, observed IAM inventory, scheduler/queue/table and encryption key;
 it performs no SDK calls. Plan publishes only conditional new S3 objects and
 creates named change sets, with no role assumption or execution grant. Apply
-executes only the three release stacks and administers the exact runtime role,
-runtime boundary and application boundary. Existing CDK roles are read-only inputs;
+executes only the runtime and platform stacks. Administrator-owned runtime roles,
+permission boundaries and the bootstrap stack remain immutable routine inputs. Existing CDK roles are read-only inputs;
 only the platform's existing execution role may be passed to CloudFormation.
 Read-only IAM metadata uses the derived application path and fixed CDK qualifier
 patterns to fit the 6144-character managed-policy limit. AWS-managed policies are
 read as metadata, never attached by these grants. Encryption discovery is separate
 from key use: decrypt/data-key grants require the exact key, S3 service, account
 and bootstrap object encryption context.
+`infrastructure.release_permissions.build_permissions` owns the four routine release
+profiles without SDK effects. It validates account, region, bootstrap bucket,
+observed IAM inventory, scheduler/queue/table and encryption key. Plan publishes
+conditional new objects and creates change sets only for runtime/platform; apply
+executes only those two stacks. CDKToolkit and the admin commissioning stack are
+read-only. Routine IAM permissions are reads plus exact PassRole: plan may pass
+the existing CDK executor to CloudFormation; apply may pass the fixed admin-owned
+runtime role to AgentCore. All profiles explicitly deny IAM policy, trust, boundary
+and role mutation and STS role assumption. IAM reads include the admin CI/runtime
+roles, their ceilings and the existing runtime identity service-linked role.
 
-These policies do not enforce approved policy contents. Apply's named IAM policy
-writes remain privileged administration. AgentCore runtime creation requires a
-regional wildcard resource; mapping enumeration also requires a wildcard. Workload
-identity creation/deletion covers the default directory and the selected agent-name
-prefix for service lifecycle/rollback. No VPC, capacity-provider, credential-provider,
-model invocation, runtime invocation or GitLab trust is introduced. Trust and
-protected-environment configuration have a separate commissioning owner. The
-source checks and review packet remain necessary; this generator does not grant
-cloud execution approval.
-Apply also reads the content-addressed root ZIP assets and reviewed template JSON
-objects to verify publication receipts before execution; it cannot publish them.
-Its Lambda metadata reads cover the `amb-sandbox-*` function namespace to keep the
-managed policy within6144 characters. This broader read scope does not add any
-Lambda mutation or invocation permission.
+`executor_policy_documents` returns the source-owned existing CDK execution policy
+documents for live comparison before delegation. Their BoundaryImmutable,
+NoBoundaryRemoval and NoIamOutsideApplicationRoles denies prevent the passed
+executor from editing admin-owned roles or managed ceilings. This establishes
+immutable IAM administration boundaries, not a claim that all effective service
+permissions are immune to resource-policy changes. Live policy/trust verification
+and protected source approval remain required. Model/tool/data-scope changes need
+an admin-owned proposal; routine releases cannot rewrite those ceilings.
+
+The derived application path and CDK qualifier scope read-only IAM metadata. Apply
+reads `amb-sandbox-*` Lambda metadata and sealed asset/template receipts without
+Lambda mutation, invocation or S3 publication. Runtime creation and mapping
+enumeration require regional wildcard resources. Workload identity lifecycle uses
+the default directory and agent-name prefix; the IAM service-linked role must
+already exist. Encryption discovery is separate from exact-key use, constrained
+to S3, the owning account and bootstrap object encryption context. No VPC,
+capacity-provider, credential-provider, model/runtime invocation or GitLab trust
+is introduced by these profiles; trust/environment setup has a separate owner.
 
 The offline release commissioning owner synthesizes only four named OIDC roles and four matching managed boundaries using explicit account/provider/resource inputs. Its GitHub environment plan is data,not API execution. Policy generation is pure Python; actual CDK synthesis uses the same strict warning/error gate and resource-specific IAM5 dispositions. The CLI creates no providers,environments or role assignments and never fills release approval variables.
 
@@ -236,3 +250,37 @@ exception does not admit objects encrypted under an unexpected KMS key.
 Apply's ChangeSetName condition accepts both the reviewed release name and its
 immutable change-set ARN form, matching the actual ExecuteChangeSet parameter.
 The three exact stack-resource scopes continue to constrain account and region.
+
+The administrator commissioning assembly now owns the stable runtime execution
+role, matching ceiling and runtime-identity service-linked role. All three retain
+on stack deletion. Runtime releases synthesize only `AWS::BedrockAgentCore::Runtime`
+using that external role; code versions cannot alter IAM. The pure
+`infrastructure/runtime_access.py` factory owns the reviewed Nova Lite, guardrail,
+signal bucket, code-prefix and KMS scopes. Model or data-scope changes need a new
+administrator proposal. Code artifacts remain content-addressed and version pinned.
+
+Operational packet preparation now requires ambient-release-commissioning in both stages. The admin stack owns the fixed runtime role, one stable managed policy attached as both its identity policy and boundary, and the runtime-identity service-linked role; runtime deployment owns only Runtime. Existing operational configuration fields remain unchanged, with runtime role identity derived from account/name and frozen policy scope compared to discovered buckets/encryption. Application preparation seals inputs/admin-review.json beside the exact boundary-only Toolkit proposal. A required admin update is a review artifact, not routine deployment authority: after separately approved admin application, prepare a fresh source-bound packet before routine planning. No preparation path creates the service role or updates IAM.
+Routine planning requires a stable administrator snapshot and verifies its live
+role identities, trust and policy documents before publication. Runtime templates
+contain only the runtime resource, using the fixed external administrator role.
+Application planning compares the computed bootstrap boundary against both the
+prepared and live template before uploading any asset. A difference requires an
+external administrator update and a fresh packet; no routine Toolkit change set
+is created. Application IAM deltas are limited to inline policies on the two
+exact runtime callers, preserving role trust, attachments and boundaries.
+
+Before planning can pass the existing CloudFormation executor, its prepared
+identity, CloudFormation-only trust, three attached source-owned policies and
+absence of inline policies or a role boundary must match the reviewed bootstrap
+contract. Live authorization capture then verifies the same role and default
+policy versions/documents. An executor policy change therefore blocks publication
+and change-set creation even if the stack template itself has not changed.
+The two exact stack-resource scopes continue to constrain account and region.
+
+
+Admin snapshot validation now checks the four routine CI identities as well as the runtime ceiling. The committed commissioning configuration supplies the expected action policies and GitHub trust; the actual managed identity/boundary policy, role attachments, lack of inline policies, physical IDs and exact CloudFormation role/policy properties must match. Capturing a fresh snapshot cannot approve an admin-drifted permission ceiling. Routine source or scope changes that alter these policies require separate admin commissioning before preparing an acceptable packet.
+
+Each administrator-owned release/runtime role uses its ceiling managed policy
+as both its identity policy and permissions boundary. This preserves the same
+permission intersection while removing duplicate inline policy documents, keeping
+the commissioning template within the direct CloudFormation upload limit.

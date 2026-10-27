@@ -31,7 +31,7 @@ def prepare(output: Path, revision: str, settings: dict, operational: dict) -> s
         raise ValueError("Commissioning template exceeds direct review limit")
     (inputs / "commissioning-template.json").write_bytes(compact_template)
     review = {
-        "schema": 1,
+        "schema": 2,
         "source_revision": revision,
         "account": settings["permissions"]["account"],
         "region": "us-east-1",
@@ -40,24 +40,81 @@ def prepare(output: Path, revision: str, settings: dict, operational: dict) -> s
         "files": inventory(output),
         "approved": False,
         "scope": {
-            "new_roles": 4,
-            "new_boundaries": 4,
+            "new_roles": 5,
+            "routine_roles": 4,
+            "runtime_execution_roles": 1,
+            "new_boundaries": 5,
+            "service_linked_roles": 1,
+            "iam_resource_count": 11,
             "github_environments": 8,
             "gitlab_enabled": False,
             "existing_resource_updates": [],
         },
         "authority_notes": [
             "Plan can conditionally publish approved new objects and prepare change sets, not execute or assume roles.",
-            "Apply can rewrite the exact runtime role and two boundary documents. Misuse could delegate administrator-equivalent authority to that runtime; namespace limits do not enforce policy contents.",
+            "Routine roles explicitly deny IAM administration and cannot mutate toolkit/admin stacks; fixed runtime IAM and application ceilings require a separate administrator-approved change.",
             "Runtime creation and Lambda mapping enumeration require wildcard resources; source review and region conditions remain material safeguards.",
             "Read-only metadata includes the dedicated application and CDK qualifier namespaces.",
             "KMS use is limited to the current AWS-managed S3 key via S3/account/encryption-context conditions; key policies are not changed.",
-            "The existing GitHub OIDC provider, application stacks, toolkit, assets and legacy role trust are preserved.",
+            "The existing GitHub OIDC provider, application stacks, toolkit, assets and legacy role trust are preserved. The passed executor must retain source-defined boundary-immutability denies.",
             "All API requests in the GitHub plan are proposals; no role or environment is configured by this command.",
         ],
     }
     raw = canonical(review)
     (output / "commissioning.json").write_bytes(raw)
+    return hashlib.sha256(raw).hexdigest()
+
+
+def prepare_boundary(output: Path, revision: str, release: Path, packet_sha: str) -> str:
+    """Export a sealed admin-only boundary proposal; never call AWS or grant CI access."""
+    from scripts.release_packet import artifact, verify_packet
+    from scripts.release_settings import admin_review
+
+    require_source(revision)
+    packet = verify_packet(release, revision, packet_sha, "application")
+    snapshot = packet["snapshots"]["CDKToolkit"]
+    original = json.loads(artifact(release, snapshot["template"]).read_text())
+    desired = json.loads(artifact(release, packet["templates"]["CDKToolkit"]).read_text())
+    summary = admin_review(packet, original, desired)
+    unlinked(output)
+    if output.exists():
+        raise ValueError("Use a fresh administrator boundary review directory")
+    output.mkdir(parents=True, mode=0o700)
+    inputs = output / "inputs"
+    inputs.mkdir()
+    (inputs / "existing-template.json").write_bytes(canonical(original))
+    (inputs / "desired-template.json").write_bytes(canonical(desired))
+    (inputs / "release-identity.json").write_bytes(
+        canonical(
+            {
+                "packet_sha256": packet_sha,
+                "runtime_arn": packet["runtime"]["arn"],
+                "callers": packet["runtime"]["callers"],
+                "caller_role_ids": packet["runtime"]["caller_role_ids"],
+            }
+        )
+    )
+    review = {
+        **summary,
+        "schema": 2,
+        "kind": "administrator_boundary_update",
+        "release_packet_sha256": packet_sha,
+        "approved": False,
+        "role_arn": snapshot["role_arn"],
+        "parameters": snapshot["parameters"],
+        "use_previous_parameters": True,
+        "routine_execution_forbidden": True,
+        "files": inventory(output),
+        "execution_requirements": [
+            "Use separately approved administrator credentials, never a routine release identity.",
+            "Refresh immutable stack ID, all previous parameters and the complete existing template.",
+            "Review an UPDATE change set with only SandboxApplicationBoundary.PolicyDocument modified in place.",
+            "Preserve all toolkit resources, other policies and assets; stop on drift or unexpected changes.",
+            "After execution verify the default policy and prepare a NEW application packet.",
+        ],
+    }
+    raw = canonical(review)
+    (output / "admin-boundary.json").write_bytes(raw)
     return hashlib.sha256(raw).hexdigest()
 
 
@@ -70,7 +127,7 @@ def verify(output: Path, revision: str, approved: str) -> dict:
     if hashlib.sha256(raw).hexdigest() != approved:
         raise ValueError("Commissioning packet approval mismatch")
     review = json.loads(raw)
-    if review.get("schema") != 1 or review.get("source_revision") != revision:
+    if review.get("schema") != 2 or review.get("source_revision") != revision:
         raise ValueError("Commissioning source mismatch")
     if review.get("files") != inventory(output):
         raise ValueError("Commissioning packet files changed")
@@ -83,15 +140,26 @@ def verify(output: Path, revision: str, approved: str) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "verify"))
+    parser.add_argument("action", choices=("prepare", "verify", "boundary"))
     parser.add_argument("--revision", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--settings", type=Path)
+    parser.add_argument("--release-directory", type=Path)
+    parser.add_argument("--packet-sha256", default="")
     parser.add_argument("--operational-config", type=Path)
     parser.add_argument("--approved-sha256", default="")
     args = parser.parse_args()
     try:
-        if args.action == "prepare":
+        if args.action == "boundary":
+            if args.release_directory is None:
+                raise ValueError("Source-bound application packet required")
+            digest = prepare_boundary(
+                args.output, args.revision, args.release_directory, args.packet_sha256
+            )
+            print(
+                json.dumps({"admin_boundary_sha256": digest, "approved": False, "applied": False})
+            )
+        elif args.action == "prepare":
             if args.settings is None or args.operational_config is None:
                 raise ValueError("Settings and operational config required")
             digest = prepare(

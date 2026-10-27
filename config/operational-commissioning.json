@@ -42,5 +42,12 @@
   "repository": "j3brns/ambient-engg-cell-public",
   "repository_id": 1432605582,
   "reviewer_id": 145933556,
-  "repository_owner_id": 145933556
+  "repository_owner_id": 145933556,
+  "runtime": {
+    "model_id": "amazon.nova-lite-v1:0",
+    "guardrail_id": "hxyz7ebmbws4",
+    "guardrail_version": "1",
+    "signal_bucket": "amb-sandbox-multiagent-ambsandboxsignaluploadsbuck-5qpqknaoqcpf",
+    "code_bucket_key_enabled": false
+  }
 }

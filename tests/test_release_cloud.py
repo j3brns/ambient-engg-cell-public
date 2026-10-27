@@ -30,6 +30,9 @@ class ReleaseCloudTests(unittest.TestCase):
         self.plan = {"packet_sha256": "a" * 64, "change_sets": [self.entry]}
         self.journal = cf.Journal(self.directory, "a" * 64)
         self.cfn = Mock()
+        admin_patch = patch.object(cloud, "require_admin_ceiling")
+        admin_patch.start()
+        self.addCleanup(admin_patch.stop)
         encryption_patch = patch.object(cloud, "verify_bucket_encryption")
         self.encryption_check = encryption_patch.start()
         self.addCleanup(encryption_patch.stop)

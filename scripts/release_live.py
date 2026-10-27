@@ -8,6 +8,7 @@ from scripts.release_authorization import (
     apply_authorization_delta,
     capture_authorization,
     compare_authorization,
+    normalized,
     pages,
     validate_authorization,
 )
@@ -56,12 +57,22 @@ def stable_stack(cfn, stack_id: str) -> dict:
     return values[0]
 
 
+def routine_entries(packet, plan):
+    if "ambient-release-commissioning" not in packet["snapshots"]:
+        raise ValueError("Administrator-owned authorization snapshot required")
+    entries = {e["stack_name"]: e for e in plan["change_sets"]}
+    if set(entries) - {"ambient-agent-runtime", "amb-sandbox-MultiAgent"}:
+        raise ValueError("Routine plan targets an administrator stack")
+    return entries
+
+
 def verify_authorization(directory, packet, plan, clients, completed: bool) -> dict:
     cfn = clients("cloudformation")
     expected = {"roles": {}, "policies": {}}
     resources = []
     deltas = []
-    entries = {e["stack_name"]: e for e in plan["change_sets"]}
+    entries = routine_entries(packet, plan)
+    verify_executor_snapshot(directory, packet)
     for name, snapshot in packet["snapshots"].items():
         stable_stack(cfn, snapshot["stack_id"])
         live = physical_resources(cfn, snapshot["stack_id"])
@@ -87,12 +98,49 @@ def verify_authorization(directory, packet, plan, clients, completed: bool) -> d
             if completed or current != desired:
                 raise ValueError("Live template is outside the approved transition")
         if current != old:
+            validate_transition(name, old, desired, packet)
             deltas.append((old, desired, live))
     for old, desired, live in deltas:
-        apply_authorization_delta(expected, old, desired, live)
+        apply_authorization_delta(expected, old, desired, live, caller_names(packet))
     actual = capture_authorization(clients, resources, packet["account"])
     compare_authorization(actual, expected)
     return {"roles_verified": len(actual["roles"]), "policies_verified": len(actual["policies"])}
+
+
+def verify_executor_snapshot(directory, packet):
+    from infrastructure.release_permissions import executor_policy_documents
+
+    snapshot = packet["snapshots"]["CDKToolkit"]
+    saved = read(directory, snapshot["authorization"])
+    config = packet["config"]
+    arn = f"arn:aws:iam::{packet['account']}:role/cdk-hnb659fds-cfn-exec-role-{packet['account']}-{packet['region']}"
+    if config["execution_role_arn"] != arn:
+        raise ValueError("CloudFormation executor identity differs from the frozen bootstrap")
+    documents = executor_policy_documents(packet["account"], config["application_boundary_arn"])
+    role = saved["roles"].get(arn)
+    trust = {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Action": "sts:AssumeRole",
+                "Principal": {"Service": "cloudformation.amazonaws.com"},
+            }
+        ],
+    }
+    if (
+        not role
+        or role["boundary"] is not None
+        or role["inline"]
+        or set(role["attached"]) != set(documents)
+        or normalized(role["trust"]) != normalized(trust)
+    ):
+        raise ValueError("CloudFormation executor authority differs from its reviewed source")
+    for policy_arn, expected in documents.items():
+        if normalized(saved["policies"].get(policy_arn, {}).get("document")) != normalized(
+            expected
+        ):
+            raise ValueError("CloudFormation executor permission ceilings differ from source")
 
 
 def preflight(directory: Path, packet: dict, plan: dict, clients) -> dict:
@@ -138,6 +186,8 @@ def runtime_state(directory, packet, plan, clients) -> dict:
         template["Resources"]
     ):
         raise ValueError("Runtime stack differs from its approved template")
+    if [r["Type"] for r in template["Resources"].values()] != ["AWS::BedrockAgentCore::Runtime"]:
+        raise ValueError("Runtime stack may not own IAM resources")
     props = next(
         r["Properties"]
         for r in template["Resources"].values()
@@ -211,43 +261,77 @@ def runtime_state(directory, packet, plan, clients) -> dict:
         )
     ):
         raise ValueError("Runtime configuration or DEFAULT endpoint differs from the release")
-    actual = capture_authorization(clients, resources, packet["account"])
-    policies = [
-        r["Properties"]
-        for r in template["Resources"].values()
-        if r["Type"] == "AWS::IAM::ManagedPolicy"
-    ]
-    roles = [
-        r["Properties"] for r in template["Resources"].values() if r["Type"] == "AWS::IAM::Role"
-    ]
-    if (
-        len(policies) != 1
-        or len(roles) != 1
-        or len(actual["roles"]) != 1
-        or len(actual["policies"]) != 1
+    verify_external_runtime_role(directory, packet, clients, outputs, props)
+    return {"runtime_arn": arn, "runtime_version": version, "default_ready": True}
+
+
+def validate_transition(name, old, desired, packet):
+    if name == "amb-sandbox-MultiAgent":
+        validate_application_iam(old, desired, packet)
+    elif name != "ambient-agent-runtime" or any(
+        r["Type"].startswith("AWS::IAM::") for r in desired["Resources"].values()
     ):
-        raise ValueError("Runtime IAM inventory changed")
-    policy, role = policies[0], roles[0]
-    boundary = f"arn:aws:iam::{packet['account']}:policy{policy.get('Path', '/')}{policy['ManagedPolicyName']}"
-    role_arn = f"arn:aws:iam::{packet['account']}:role{role.get('Path', '/')}{role['RoleName']}"
-    if outputs["RuntimeRoleArn"] != role_arn or set(actual["policies"]) != {boundary}:
-        raise ValueError("Runtime IAM identities changed")
-    expected_role = {
-        "role_id": actual["roles"][role_arn]["role_id"],
-        "path": role.get("Path", "/"),
-        "trust": role["AssumeRolePolicyDocument"],
-        "boundary": boundary,
-        "attached": [],
-        "inline": {p["PolicyName"]: p["PolicyDocument"] for p in role["Policies"]},
-    }
+        raise ValueError("Routine release cannot change administrator IAM")
+
+
+def caller_names(packet):
+    return {arn.rsplit("/", 1)[-1] for arn in packet["runtime"].get("callers", {}).values()}
+
+
+def validate_application_iam(old, new, packet):
+    snapshot = packet["snapshots"]["amb-sandbox-MultiAgent"]
+    allowed = caller_names(packet)
+    physical = {r["logical_id"]: r["physical_id"] for r in snapshot["resources"]}
+    for logical, item in new["Resources"].items():
+        before = old["Resources"].get(logical)
+        if not item["Type"].startswith("AWS::IAM::") or item == before:
+            continue
+        if before is None or item["Type"] != before["Type"]:
+            raise ValueError("Routine releases cannot add IAM resources")
+        a, b = before["Properties"], item["Properties"]
+        if item["Type"] == "AWS::IAM::Role":
+            if physical[logical] not in allowed or {
+                k: v for k, v in a.items() if k != "Policies"
+            } != {k: v for k, v in b.items() if k != "Policies"}:
+                raise ValueError("Routine release cannot change role identity or ceiling")
+        elif item["Type"] == "AWS::IAM::Policy":
+            if (
+                {k: v for k, v in a.items() if k != "PolicyDocument"}
+                != {k: v for k, v in b.items() if k != "PolicyDocument"}
+                or not b.get("Roles")
+                or any(physical[r["Ref"]] not in allowed for r in b["Roles"])
+            ):
+                raise ValueError("Inline policy change is outside frozen application callers")
+        else:
+            raise ValueError("Routine release cannot change managed permission ceilings")
+
+
+def verify_external_runtime_role(directory, packet, clients, outputs, props):
+    from infrastructure.runtime_access import runtime_boundary_arn, runtime_role_arn
+
+    arn = runtime_role_arn(packet["account"], packet["config"]["runtime_name"])
+    boundary = runtime_boundary_arn(packet["account"], packet["config"]["runtime_name"])
+    snapshot = packet["snapshots"]["ambient-release-commissioning"]
+    saved = read(directory, snapshot["authorization"])
+    role = saved["roles"].get(arn)
+    if (
+        outputs["RuntimeRoleArn"] != arn
+        or props["RoleArn"] != arn
+        or not role
+        or role["boundary"] != boundary
+    ):
+        raise ValueError("Runtime does not use its administrator-owned role and boundary")
+    selected = [
+        r for r in snapshot["resources"] if r["physical_id"] in {arn.rsplit("/", 1)[-1], boundary}
+    ]
+    actual = capture_authorization(clients, selected, packet["account"])
     compare_authorization(
         actual,
         {
-            "roles": {role_arn: expected_role},
-            "policies": {boundary: {"version": None, "document": policy["PolicyDocument"]}},
+            "roles": {arn: role},
+            "policies": {key: saved["policies"][key] for key in {boundary, *role["attached"]}},
         },
     )
-    return {"runtime_arn": arn, "runtime_version": version, "default_ready": True}
 
 
 def application_controls(directory, packet, plan, clients, completed: bool) -> dict:

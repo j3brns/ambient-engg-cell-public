@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 
 from infrastructure.release_permissions import build_permissions
+from infrastructure.runtime_access import runtime_ceiling, runtime_trust
 
 ACTIONS = ("prepare", "plan", "apply", "verify")
 STAGES = ("runtime", "application")
@@ -14,6 +15,7 @@ STACK_NAME = "ambient-release-commissioning"
 def validate_settings(settings: dict) -> dict:
     if not isinstance(settings, dict) or set(settings) != {
         "permissions",
+        "runtime",
         "repository",
         "repository_id",
         "repository_owner_id",
@@ -26,7 +28,27 @@ def validate_settings(settings: dict) -> dict:
         if type(settings[key]) is not int or settings[key] <= 0:
             raise ValueError("GitHub numeric identities required")
     build_permissions(settings["permissions"])
+    runtime_ceiling(runtime_config(settings))
     return settings
+
+
+def runtime_config(settings: dict) -> dict:
+    runtime = settings["runtime"]
+    if not isinstance(runtime, dict) or set(runtime) != {
+        "model_id",
+        "guardrail_id",
+        "guardrail_version",
+        "signal_bucket",
+        "code_bucket_key_enabled",
+    }:
+        raise ValueError("Exact administrator runtime settings required")
+    return {
+        **runtime,
+        **{
+            key: settings["permissions"][key]
+            for key in ("account", "region", "runtime_name", "bucket", "code_kms_key_arn")
+        },
+    }
 
 
 def role_arn(account: str, action: str) -> str:
@@ -143,6 +165,66 @@ def environment_plan(settings: dict, operational_config: dict) -> dict:
     }
 
 
+def add_runtime_identities(stack, settings: dict) -> None:
+    from aws_cdk import RemovalPolicy
+    from aws_cdk import aws_iam as iam
+    from cdk_nag import NagSuppressions
+
+    config = runtime_config(settings)
+    document = runtime_ceiling(config)
+    policy = iam.ManagedPolicy(
+        stack,
+        "RuntimeBoundary",
+        managed_policy_name=f"{config['runtime_name']}-boundary",
+        path="/ambient-agent-runtime/",
+        document=iam.PolicyDocument.from_json(document),
+    )
+    assumed = runtime_trust(config)["Statement"][0]
+    role = iam.Role(
+        stack,
+        "RuntimeRole",
+        role_name=f"{config['runtime_name']}-execution",
+        path="/ambient-agent-runtime/",
+        assumed_by=iam.ServicePrincipal(
+            assumed["Principal"]["Service"], conditions=assumed["Condition"]
+        ),
+        permissions_boundary=policy,
+        managed_policies=[policy],
+    )
+    service_role = iam.CfnServiceLinkedRole(
+        stack,
+        "RuntimeIdentityServiceRole",
+        aws_service_name="runtime-identity.bedrock-agentcore.amazonaws.com",
+    )
+    for resource in (role, policy, service_role):
+        resource.apply_removal_policy(RemovalPolicy.RETAIN)
+    role.node.default_child.override_logical_id("RuntimeRole")
+    policy.node.default_child.override_logical_id("RuntimeBoundary")
+    patterns = sorted(
+        {
+            value
+            for statement in document["Statement"]
+            for value in (
+                statement["Resource"]
+                if isinstance(statement["Resource"], list)
+                else [statement["Resource"]]
+            )
+            if "*" in value
+        }
+    )
+    NagSuppressions.add_resource_suppressions(
+        [role, policy],
+        [
+            {
+                "id": "AwsSolutions-IAM5",
+                "reason": "Administrator-owned stable ceiling permits only versioned operational-runtime ZIP reads, selected signal reads, runtime-prefixed logs and region/namespace restricted discovery and metrics. No routine release changes this policy.",
+                "appliesTo": ["Resource::" + value for value in patterns],
+            }
+        ],
+        apply_to_children=True,
+    )
+
+
 def synthesize(settings: dict, output: Path) -> dict:
     from aws_cdk import App, Aspects, CliCredentialsStackSynthesizer, Duration, Environment, Stack
     from aws_cdk import aws_iam as iam
@@ -185,7 +267,7 @@ def synthesize(settings: dict, output: Path) -> dict:
                 assume_role_action=assumed["Action"],
             ),
             permissions_boundary=policy,
-            inline_policies={"OperationalRelease": iam.PolicyDocument.from_json(document)},
+            managed_policies=[policy],
         )
         resources = sorted(
             {
@@ -210,6 +292,7 @@ def synthesize(settings: dict, output: Path) -> dict:
             ],
             apply_to_children=True,
         )
+    add_runtime_identities(stack, settings)
     app.synth()
     if any(
         entry["type"] in ("aws:cdk:error", "aws:cdk:warning")
@@ -218,7 +301,9 @@ def synthesize(settings: dict, output: Path) -> dict:
         raise ValueError("Commissioning synthesis has unresolved diagnostics")
     template = json.loads((output / f"{STACK_NAME}.template.json").read_text())
     if sorted(resource["Type"] for resource in template["Resources"].values()) != sorted(
-        ["AWS::IAM::Role", "AWS::IAM::ManagedPolicy"] * 4
+        ["AWS::IAM::Role", "AWS::IAM::ManagedPolicy"] * 5 + ["AWS::IAM::ServiceLinkedRole"]
     ):
-        raise ValueError("Commissioning must contain exactly four roles and four boundaries")
+        raise ValueError(
+            "Commissioning must contain exactly five roles, five boundaries and one service-linked role"
+        )
     return template
