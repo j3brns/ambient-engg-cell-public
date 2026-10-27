@@ -6,9 +6,11 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from aws_cdk import App, CfnOutput, CliCredentialsStackSynthesizer, Environment, Stack
+from aws_cdk import App, Aspects, CfnOutput, CliCredentialsStackSynthesizer, Environment, Stack
 from aws_cdk import aws_bedrockagentcore as agentcore
 from aws_cdk import aws_iam as iam
+from aws_cdk.cx_api import CloudAssembly, SynthesisMessageLevel
+from cdk_nag import AwsSolutionsChecks, NagSuppressions
 from constructs import Construct
 
 
@@ -174,6 +176,40 @@ def runtime_policy(settings: RuntimeSettings) -> dict:
     return policy
 
 
+def runtime_nag_exceptions(
+    role: iam.Role, ceiling: iam.ManagedPolicy, settings: RuntimeSettings
+) -> None:
+    """Suppress only reviewed resource patterns on these two IAM resources."""
+    log_prefix = (
+        f"arn:aws:logs:{settings.region}:{settings.account}:log-group:"
+        f"/aws/bedrock-agentcore/runtimes/{settings.runtime_name}-*"
+    )
+    if not isinstance(role.node.default_child, iam.CfnRole) or not isinstance(
+        ceiling.node.default_child, iam.CfnManagedPolicy
+    ):
+        raise ValueError("Unreviewed runtime IAM construct shape")
+    NagSuppressions.add_resource_suppressions(
+        [role.node.default_child, ceiling.node.default_child],
+        [
+            {
+                "id": "AwsSolutions-IAM5",
+                "reason": "AgentCore generates this runtime's ID and log-stream suffixes. Only its exact account/region/name-prefixed log groups and streams receive create, stream-discovery and event-write permissions.",
+                "appliesTo": [f"Resource::{log_prefix}", f"Resource::{log_prefix}:*"],
+            },
+            {
+                "id": "AwsSolutions-IAM5",
+                "reason": "DescribeLogGroups requires Resource:* and is restricted to the selected region. PutMetricData requires Resource:* and is restricted to namespace bedrock-agentcore. Regression contracts reject any other wildcard-resource Allow or weakened condition.",
+                "appliesTo": ["Resource::*"],
+            },
+            {
+                "id": "AwsSolutions-IAM5",
+                "reason": "The S3 tools read uploaded objects only in the explicitly selected signal bucket. Object keys vary; only GetObject is allowed, with the selected account enforced through s3:ResourceAccount.",
+                "appliesTo": [f"Resource::arn:aws:s3:::{settings.signal_bucket}/*"],
+            },
+        ],
+    )
+
+
 class AgentRuntimeStack(Stack):
     """A dedicated runtime and role, separate from restricted application bootstrap roles."""
 
@@ -212,6 +248,8 @@ class AgentRuntimeStack(Stack):
             permissions_boundary=ceiling,
             inline_policies={"RuntimeAccess": iam.PolicyDocument.from_json(policy)},
         )
+        runtime_nag_exceptions(role, ceiling, settings)
+        Aspects.of(self).add(AwsSolutionsChecks(verbose=True))
         runtime = agentcore.CfnRuntime(
             self,
             "Runtime",
@@ -248,19 +286,30 @@ class AgentRuntimeStack(Stack):
         CfnOutput(self, "RuntimeRoleArn", value=role.role_arn)
 
 
+def synthesize_runtime(settings: RuntimeSettings, output: Path) -> CloudAssembly:
+    """Synthesize and reject unsuppressed compliance errors/warnings without deployment."""
+    if output.exists():
+        raise ValueError("Use a fresh assembly output directory")
+    app = App(outdir=str(output))
+    stack = AgentRuntimeStack(app, "ambient-agent-runtime", settings)
+    assembly = app.synth()
+    if any(
+        message.level in (SynthesisMessageLevel.ERROR, SynthesisMessageLevel.WARNING)
+        for message in assembly.get_stack_artifact(stack.artifact_id).messages
+    ):
+        raise ValueError("Runtime synthesis has unresolved compliance errors or warnings")
+    return assembly
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--settings", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    if args.output.exists():
-        raise ValueError("Use a fresh assembly output directory")
     values = json.loads(args.settings.read_text())
     values["model_resource_arns"] = tuple(values["model_resource_arns"])
     settings = RuntimeSettings(**values)
-    app = App(outdir=str(args.output))
-    AgentRuntimeStack(app, "ambient-agent-runtime", settings)
-    app.synth()
+    synthesize_runtime(settings, args.output)
 
 
 if __name__ == "__main__":

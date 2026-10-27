@@ -140,3 +140,6 @@ inputs; fresh physical caller/stack checks, persisted-work inspection and explic
 UPDATE change-set review remain live gates. No AWS call or mutation is made by this CLI.
 
 Runtime source binding also rejects dirty copied root-package initialization and licence files. Runtime IAM tests bind artifact reads to the exact S3 version, keep log discovery regional, and reject oversized boundary documents before synthesis. These checks do not replace the live direct-code loader/retention/guardrail acceptance gate.
+
+
+The separate AgentCore runtime stack now runs AwsSolutionsChecks for every synthesis. Its direct module CLI rejects unresolved CDK errors and warnings. Actual synthesis tests inspect the generated nag report: only eight exact IAM5 resource findings on the runtime role and matching boundary are suppressed. Suppression scope is limited to the runtime-name log prefix,selected signal-bucket objects,and Resource:* needed by regional DescribeLogGroups/namespace-constrained PutMetricData. Additional contract tests reject new wildcard-resource Allows,wider actions or weakened conditions that the Resource:* suppression alone could conceal; an unrelated role remains unsuppressed. No AgentCore service behavior,live guardrail enforcement or general security certification follows from this static gate.
