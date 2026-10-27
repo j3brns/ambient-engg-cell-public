@@ -124,6 +124,12 @@ Excluding host launcher scripts and bytecode from an ARM64 runtime ZIP also requ
 
 The feature PR supplied code and a manual runbook but did not complete the user's request for repeatable deployment. The owning release workflow now separates source-bound preparation, approved asset/change-set planning, approved execution and verification; both providers call one Python owner. AWS CLI remains read-only debugging. GitLab retry transport must restore the failed attempt's artifact rather than silently using only an upstream successful job. Operation-report validation must recognise the same phase and change-set names emitted by cloud execution,otherwise finalization can discard valid failure evidence. Verification must persist only sanitized summaries at every intermediate checkpoint and distinguish infrastructure verification from requested feature acceptance. These contracts belong to the release tests, RUNBOOK and GITLAB, not a new policy/report file.
 
+Live commissioning exposed a validator/synthesis mismatch: CDK emits an explicit
+empty managed-policy `Description`, while the snapshot checker omitted that field
+from its expected object. Exact validation must model generated defaults rather
+than discard them; the source validator and snapshot regressions now require the
+empty value and reject changed, missing or additional policy properties.
+
 
 ## GitHub release commissioning findings —27 October2026
 

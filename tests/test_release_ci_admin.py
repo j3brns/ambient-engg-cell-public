@@ -48,6 +48,7 @@ def add_ci_fixture(resources, physical, authorization, account):
         resources[policy_id] = {
             "Type": "AWS::IAM::ManagedPolicy",
             "Properties": {
+                "Description": "",
                 "ManagedPolicyName": policy.rsplit("/", 1)[-1],
                 "Path": "/ambient-release/",
                 "PolicyDocument": document,
@@ -186,6 +187,20 @@ class AdminCISourceProofTests(unittest.TestCase):
         template["Resources"]["PlanRole0123"]["Properties"]["MaxSessionDuration"] = 7200
         with self.assertRaisesRegex(ValueError, "CI template"):
             self.verify(template, self.auth)
+
+    def test_managed_policy_properties_must_match_synthesized_source(self):
+        for change in ("changed", "missing", "extra"):
+            with self.subTest(change=change):
+                template = copy.deepcopy(self.template)
+                properties = template["Resources"]["PlanBoundary4567"]["Properties"]
+                if change == "changed":
+                    properties["Description"] = "unreviewed"
+                elif change == "missing":
+                    del properties["Description"]
+                else:
+                    properties["Tags"] = [{"Key": "unreviewed", "Value": "true"}]
+                with self.assertRaisesRegex(ValueError, "CI template"):
+                    self.verify(template, self.auth)
 
     def test_source_loader_reads_committed_config(self):
         self.assertEqual(

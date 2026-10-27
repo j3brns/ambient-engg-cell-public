@@ -163,7 +163,8 @@ def _validate_policy(properties: dict, name: str, path: str, document: dict) -> 
     from scripts.release_authorization import normalized
 
     if set(properties) != {"Description", "ManagedPolicyName", "Path", "PolicyDocument"} or (
-        properties["ManagedPolicyName"] != name
+        properties["Description"] != ""
+        or properties["ManagedPolicyName"] != name
         or properties["Path"] != path
         or normalized(properties["PolicyDocument"]) != normalized(document)
     ):

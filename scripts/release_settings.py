@@ -333,6 +333,7 @@ def check_ci_template(template, snapshot, role, policy, expected, trust):
         "ManagedPolicyArns": [{"Ref": policy_id}],
     }
     expected_policy = {
+        "Description": "",
         "ManagedPolicyName": policy.rsplit("/", 1)[-1],
         "Path": "/ambient-release/",
         "PolicyDocument": expected,

@@ -82,3 +82,23 @@ def test_source_validator_rejects_self_consistent_privilege_drift(tmp_path):
     }
     with pytest.raises(ValueError):
         validate_admin_template(changed, settings())
+
+
+@pytest.mark.parametrize("change", ("changed", "missing", "extra"))
+def test_source_validator_requires_exact_managed_policy_properties(tmp_path, change):
+    template = synthesize(settings(), tmp_path / "assembly")
+    policy = next(
+        value
+        for value in template["Resources"].values()
+        if value["Type"] == "AWS::IAM::ManagedPolicy"
+        and value["Properties"].get("ManagedPolicyName") == "ambient-release-plan-boundary"
+    )
+    properties = policy["Properties"]
+    if change == "changed":
+        properties["Description"] = "unreviewed"
+    elif change == "missing":
+        del properties["Description"]
+    else:
+        properties["Tags"] = [{"Key": "unreviewed", "Value": "true"}]
+    with pytest.raises(ValueError):
+        validate_admin_template(template, settings())
