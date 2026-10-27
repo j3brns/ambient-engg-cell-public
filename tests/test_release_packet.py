@@ -87,6 +87,14 @@ class ReleasePacketTests(unittest.TestCase):
         from tests.test_release_admin import CloudFixture
 
         self.cloud = CloudFixture(self.root)
+        from scripts import release_settings
+        from tests.test_release_ci_admin import source_settings
+
+        source = patch.object(
+            release_settings, "commissioning_settings", return_value=source_settings(ACCOUNT)
+        )
+        source.start()
+        self.addCleanup(source.stop)
         self.cloud.package_path = self.root / "sample/inputs/runtime-package/runtime.zip"
         self.report = Mock()
 

@@ -163,6 +163,7 @@ def check_admin_snapshot(directory, packet: dict) -> None:
     ):
         raise ValueError("Admin runtime template differs from the frozen configuration")
     check_identity_role(template, snapshot, auth, config["account"])
+    check_ci_ceilings(template, snapshot, auth, config["account"])
 
 
 def check_admin_inventory(template: dict, snapshot: dict, role: str, boundary: str) -> None:
@@ -266,3 +267,80 @@ def check_resource_identities(snapshot: dict) -> None:
         isinstance(k, str) and isinstance(v, str) for k, v in snapshot["outputs"].items()
     ):
         raise ValueError("Invalid stack outputs")
+
+
+def commissioning_settings() -> dict:
+    import json
+    from pathlib import Path
+
+    from infrastructure.release_commissioning import validate_settings
+
+    path = Path(__file__).resolve().parents[1] / "config/operational-commissioning.json"
+    return validate_settings(json.loads(path.read_text()))
+
+
+def check_ci_ceilings(template: dict, snapshot: dict, authorization: dict, account: str) -> None:
+    from infrastructure.release_commissioning import role_arn, trust
+    from infrastructure.release_permissions import build_permissions
+    from scripts.release_authorization import normalized
+
+    settings = commissioning_settings()
+    if settings["permissions"]["account"] != account:
+        raise ValueError("Admin commissioning source account differs from release")
+    policies = build_permissions(settings["permissions"])
+    for action, expected in policies.items():
+        role = role_arn(account, action)
+        policy = f"arn:aws:iam::{account}:policy/ambient-release/ambient-release-{action}-boundary"
+        current = authorization["roles"].get(role)
+        if not current or (
+            current["role_id"] != snapshot["role_ids"].get(role)
+            or current["path"] != "/ambient-release/"
+            or current["boundary"] != policy
+            or current["attached"] != [policy]
+            or current["inline"] != {}
+            or normalized(current["trust"]) != normalized(trust(settings, action))
+            or normalized(authorization["policies"][policy]["document"]) != normalized(expected)
+        ):
+            raise ValueError("Admin CI authorization differs from source-owned ceiling")
+        check_ci_template(template, snapshot, role, policy, expected, trust(settings, action))
+
+
+def check_ci_template(template, snapshot, role, policy, expected, trust):
+    from scripts.release_authorization import normalized
+
+    identities = {}
+    for field, name, kind in (
+        ("RoleName", role.rsplit("/", 1)[-1], "AWS::IAM::Role"),
+        ("ManagedPolicyName", policy.rsplit("/", 1)[-1], "AWS::IAM::ManagedPolicy"),
+    ):
+        matches = [
+            (logical, value["Properties"])
+            for logical, value in template["Resources"].items()
+            if value["Type"] == kind and value.get("Properties", {}).get(field) == name
+        ]
+        if len(matches) != 1:
+            raise ValueError("Admin CI template identity is absent or duplicated")
+        identities[field] = matches[0]
+    role_id, role_props = identities["RoleName"]
+    policy_id, policy_props = identities["ManagedPolicyName"]
+    physical = {row["logical_id"]: row["physical_id"] for row in snapshot["resources"]}
+    expected_role = {
+        "RoleName": role.rsplit("/", 1)[-1],
+        "Path": "/ambient-release/",
+        "MaxSessionDuration": 3600,
+        "AssumeRolePolicyDocument": trust,
+        "PermissionsBoundary": {"Ref": policy_id},
+        "ManagedPolicyArns": [{"Ref": policy_id}],
+    }
+    expected_policy = {
+        "ManagedPolicyName": policy.rsplit("/", 1)[-1],
+        "Path": "/ambient-release/",
+        "PolicyDocument": expected,
+    }
+    if (
+        physical.get(role_id) != role.rsplit("/", 1)[-1]
+        or physical.get(policy_id) != policy
+        or normalized(role_props) != normalized(expected_role)
+        or normalized(policy_props) != normalized(expected_policy)
+    ):
+        raise ValueError("Admin CI template differs from source-owned ceiling")

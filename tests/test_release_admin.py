@@ -6,6 +6,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from infrastructure.runtime_access import (
     runtime_boundary_arn,
@@ -14,6 +15,7 @@ from infrastructure.runtime_access import (
     runtime_trust,
 )
 from scripts import release_packet as packet
+from scripts import release_settings
 from scripts.release_settings import (
     ADMIN_STACK,
     SLR_NAME,
@@ -31,6 +33,7 @@ from tests.test_agent_features_review import (
     RUNTIME,
     write_assembly,
 )
+from tests.test_release_ci_admin import add_ci_fixture, source_settings
 
 
 def admin_fixture(config, runtime):
@@ -89,19 +92,6 @@ def admin_fixture(config, runtime):
         "RuntimeBoundary": boundary,
         "RuntimeIdentityServiceRole": SLR_NAME,
     }
-    for index in range(4):
-        for kind in ("Role", "ManagedPolicy"):
-            logical = f"CI{index}{kind}"
-            resources[logical] = {"Type": "AWS::IAM::" + kind, "Properties": {}}
-            physical[logical] = (
-                f"arn:aws:iam::{account}:policy/ambient-release/{logical}"
-                if kind == "ManagedPolicy"
-                else logical
-            )
-    rows = [
-        {"logical_id": key, "physical_id": physical[key], "type": value["Type"]}
-        for key, value in resources.items()
-    ]
     authorization = {
         "schema": 1,
         "account": account,
@@ -111,21 +101,11 @@ def admin_fixture(config, runtime):
             SLR_POLICY: {"version": "v1", "document": {"Version": "2012-10-17", "Statement": []}},
         },
     }
-    for index in range(4):
-        arn = f"arn:aws:iam::{account}:role/ambient-release/CI{index}Role"
-        policy = physical[f"CI{index}ManagedPolicy"]
-        authorization["roles"][arn] = {
-            "role_id": f"AROACI{index}",
-            "path": "/ambient-release/",
-            "trust": {"Version": "2012-10-17", "Statement": []},
-            "boundary": policy,
-            "attached": [],
-            "inline": {},
-        }
-        authorization["policies"][policy] = {
-            "version": "v1",
-            "document": {"Version": "2012-10-17", "Statement": []},
-        }
+    add_ci_fixture(resources, physical, authorization, account)
+    rows = [
+        {"logical_id": key, "physical_id": physical[key], "type": value["Type"]}
+        for key, value in resources.items()
+    ]
     return {"Resources": resources}, rows, authorization
 
 
@@ -134,6 +114,13 @@ class AdminPacketTests(unittest.TestCase):
         from tests.test_release_packet import config
 
         self.config = config()
+        source = patch.object(
+            release_settings,
+            "commissioning_settings",
+            return_value=source_settings(self.config["account"]),
+        )
+        source.start()
+        self.addCleanup(source.stop)
         self.runtime = {
             "code_bucket": "bootstrap-bucket",
             "signal_bucket": "signal-bucket",

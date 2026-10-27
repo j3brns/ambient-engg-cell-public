@@ -276,3 +276,6 @@ contract. Live authorization capture then verifies the same role and default
 policy versions/documents. An executor policy change therefore blocks publication
 and change-set creation even if the stack template itself has not changed.
 The two exact stack-resource scopes continue to constrain account and region.
+
+
+Admin snapshot validation now checks the four routine CI identities as well as the runtime ceiling. The committed commissioning configuration supplies the expected action policies and GitHub trust; the actual managed identity/boundary policy, role attachments, lack of inline policies, physical IDs and exact CloudFormation role/policy properties must match. Capturing a fresh snapshot cannot approve an admin-drifted permission ceiling. Routine source or scope changes that alter these policies require separate admin commissioning before preparing an acceptable packet.

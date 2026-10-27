@@ -259,3 +259,6 @@ policies, changed attachments, unexpected role boundaries and expanded trust.
 They complement full live-versus-packet default-version comparison; they do not
 approve changing the existing bootstrap executor to make a routine release pass.
 other name prefixes and reject foreign account/region, nested, base, toolkit and admin-stack execution.
+
+
+Fresh admin snapshots must also match all four source-generated CI profiles and numeric repository-bound trust policies. Regressions alter both captured IAM and the corresponding CloudFormation policy to add iam:* or remove explicit denies, and replace trust with a foreign principal; every action is rejected. Template-only changes, missing identity attachments and exact role/policy property drift are also rejected. The expected profiles come from committed operational-commissioning.json and the existing permission/trust factories, not from the captured snapshot itself.
