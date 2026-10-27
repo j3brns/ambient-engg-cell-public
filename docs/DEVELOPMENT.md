@@ -199,8 +199,8 @@ four operational action policies. It validates the existing account, region,
 bootstrap bucket, observed IAM inventory, scheduler/queue/table and encryption key;
 it performs no SDK calls. Plan publishes only conditional new S3 objects and
 creates named change sets, with no role assumption or execution grant. Apply
-executes only the three release stacks and administers the exact runtime role,
-runtime boundary and application boundary. Existing CDK roles are read-only inputs;
+executes only the runtime and platform stacks. Administrator-owned runtime roles,
+permission boundaries and the bootstrap stack remain immutable routine inputs. Existing CDK roles are read-only inputs;
 only the platform's existing execution role may be passed to CloudFormation.
 Read-only IAM metadata uses the derived application path and fixed CDK qualifier
 patterns to fit the 6144-character managed-policy limit. AWS-managed policies are
@@ -246,3 +246,11 @@ signal bucket, code-prefix and KMS scopes. Model or data-scope changes need a ne
 administrator proposal. Code artifacts remain content-addressed and version pinned.
 
 Operational packet preparation now requires ambient-release-commissioning in both stages. The admin stack owns the fixed runtime role, one stable managed policy attached as both its identity policy and boundary, and the runtime-identity service-linked role; runtime deployment owns only Runtime. Existing operational configuration fields remain unchanged, with runtime role identity derived from account/name and frozen policy scope compared to discovered buckets/encryption. Application preparation seals inputs/admin-review.json beside the exact boundary-only Toolkit proposal. A required admin update is a review artifact, not routine deployment authority: after separately approved admin application, prepare a fresh source-bound packet before routine planning. No preparation path creates the service role or updates IAM.
+Routine planning requires a stable administrator snapshot and verifies its live
+role identities, trust and policy documents before publication. Runtime templates
+contain only the runtime resource, using the fixed external administrator role.
+Application planning compares the computed bootstrap boundary against both the
+prepared and live template before uploading any asset. A difference requires an
+external administrator update and a fresh packet; no routine Toolkit change set
+is created. Application IAM deltas are limited to inline policies on the two
+exact runtime callers, preserving role trust, attachments and boundaries.

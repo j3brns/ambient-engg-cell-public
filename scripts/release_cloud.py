@@ -96,24 +96,32 @@ def check_backlog(packet: dict, clients, *, require_empty=True) -> None:
 
 
 def validate_template_scope(name: str, desired: dict, previous: dict | None) -> None:
+    if name not in {"ambient-agent-runtime", "amb-sandbox-MultiAgent"}:
+        raise ValueError("Routine releases cannot modify administrator stacks")
     cf.validate_expansion(desired)
     resources = desired["Resources"]
     if name == "ambient-agent-runtime" and sorted(r["Type"] for r in resources.values()) != [
         "AWS::BedrockAgentCore::Runtime",
-        "AWS::IAM::ManagedPolicy",
-        "AWS::IAM::Role",
     ]:
-        raise ValueError("Runtime release must contain exactly its three reviewed resources")
+        raise ValueError("Runtime release must contain only its reviewed runtime resource")
     if previous is None:
         return
     if set(resources) != set(previous["Resources"]):
         raise ValueError("Operational update cannot add or remove resources")
-    if name == "CDKToolkit":
-        old, new = json.loads(json.dumps(previous)), json.loads(json.dumps(desired))
-        a = old["Resources"]["SandboxApplicationBoundary"]["Properties"].pop("PolicyDocument")
-        b = new["Resources"]["SandboxApplicationBoundary"]["Properties"].pop("PolicyDocument")
-        if old != new or not a or not b:
-            raise ValueError("Only the application boundary document may change in bootstrap")
+
+
+def require_admin_ceiling(directory, packet, clients) -> None:
+    from scripts.release_settings import check_admin_snapshot
+
+    check_admin_snapshot(directory, packet)
+    if packet["stage"] == "application":
+        desired = json.loads(cf.safe_file(directory, packet["templates"]["CDKToolkit"]).read_text())
+        snapshot = packet["snapshots"]["CDKToolkit"]
+        cf.snapshot_matches(directory, clients("cloudformation"), snapshot)
+        if desired != previous_template(directory, packet, "CDKToolkit"):
+            raise ValueError(
+                "External administrator bootstrap boundary update required; prepare a fresh packet afterwards"
+            )
 
 
 def create_change(
@@ -130,6 +138,8 @@ def create_change(
     desired = json.loads(cf.safe_file(directory, relative).read_text())
     previous = previous_template(directory, packet, name)
     validate_template_scope(name, desired, previous)
+    if name == "amb-sandbox-MultiAgent":
+        release_live.validate_application_iam(previous, desired, packet)
     snapshot = packet["snapshots"].get(name)
     current = cf.stack(cfn, snapshot["stack_id"] if snapshot else name)
     change_name = f"ambient-release-{name.lower()}-{packet_sha[:32]}"
@@ -158,6 +168,7 @@ def create_change(
 
 def submit_or_reuse(directory, packet, cfn, entry, desired, previous, journal, report) -> dict:
     name = entry["stack_name"]
+    validate_template_scope(name, desired, previous)
     operation = "prepare:" + name
     retained = journal.entry(operation)
     for key, value in {
@@ -227,6 +238,8 @@ def submit_or_reuse(directory, packet, cfn, entry, desired, previous, journal, r
 
 
 def plan(directory: Path, packet: dict, clients, report) -> dict:
+    require_admin_ceiling(directory, packet, clients)
+    release_live.verify_authorization(directory, packet, {"change_sets": []}, clients, False)
     packet_sha = cf.packet_hash(directory, packet)
     if (directory / "plan.json").exists():
         result = json.loads((directory / "plan.json").read_text())
@@ -264,9 +277,7 @@ def plan(directory: Path, packet: dict, clients, report) -> dict:
     else:
         report.checkpoint("check_backlog")
         check_backlog(packet, clients, require_empty=activation_required(directory, packet))
-        targets = [
-            (name, packet["templates"][name]) for name in ("CDKToolkit", "amb-sandbox-MultiAgent")
-        ]
+        targets = [(name, packet["templates"][name]) for name in ("amb-sandbox-MultiAgent",)]
     for name, relative in targets:
         entry = create_change(
             directory, packet, clients, journal, report, name, relative, packet_sha
@@ -290,17 +301,22 @@ def check_plan(directory: Path, packet: dict, plan: dict) -> None:
         raise ValueError("Plan identity differs from the approved packet")
     names = [entry["stack_name"] for entry in plan["change_sets"]]
     if names != (
-        ["ambient-agent-runtime"]
-        if packet["stage"] == "runtime"
-        else ["CDKToolkit", "amb-sandbox-MultiAgent"]
+        ["ambient-agent-runtime"] if packet["stage"] == "runtime" else ["amb-sandbox-MultiAgent"]
     ):
         raise ValueError("Unexpected release stack order or scope")
     cf.verify_plan_files(directory, plan)
+    for entry in plan["change_sets"]:
+        validate_template_scope(
+            entry["stack_name"],
+            expected_template(directory, entry),
+            previous_template(directory, packet, entry["stack_name"]),
+        )
 
 
 def apply(directory: Path, packet: dict, plan: dict, clients, report) -> None:
     deadline = time.monotonic() + 3000
     check_plan(directory, packet, plan)
+    require_admin_ceiling(directory, packet, clients)
     verify_bucket_encryption(packet, clients)
     cfn = clients("cloudformation")
     check_context(

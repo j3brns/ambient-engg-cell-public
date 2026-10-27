@@ -244,3 +244,9 @@ one runtime and no IAM resources. Stable artifact reads cover versioned ZIPs in
 with bucket keys, while IAM/STS/AgentCore administration stays explicitly denied.
 
 Release packet schema2 retires mutable-IAM runtime packets. Both stages require a stable admin commissioning snapshot, captured fixed-role and service-linked-role identities, and exact runtime trust and shared identity/boundary managed-policy document matching the frozen-scope factory, with no inline runtime policies. Tests reject omitted admin/SLR prerequisites, old schema, IAM-owned runtime stacks, changed model/guardrail/signal/encryption scope, role or boundary drift, and altered admin-review decisions even when packet/file digests are recomputed. Existing source ZIP, content-addressed key, S3 version/checksum/encryption and base-stack invariants remain enforced. These are offline packet checks; live authorization and admin execution require separate acceptance.
+Administrator-ceiling regressions reject runtime-owned IAM, routine Toolkit or
+commissioning targets, managed-policy deltas and caller boundary changes. A
+bootstrap candidate mismatch blocks planning before asset publication. Live tests
+verify external runtime-role authorization against the administrator snapshot;
+service-linked roles and legal single-statement IAM documents are captured too.
+These offline tests establish source behavior, not live commissioning acceptance.
