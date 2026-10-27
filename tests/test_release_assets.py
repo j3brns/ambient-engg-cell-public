@@ -27,6 +27,7 @@ class AssetTests(unittest.TestCase):
         self.s3 = Mock()
         self.data = b"reviewed"
         self.head = {
+            "ServerSideEncryption": "AES256",
             "VersionId": "v1",
             "ContentLength": len(self.data),
             "ChecksumSHA256": base64.b64encode(hashlib.sha256(self.data).digest()).decode(),
@@ -35,8 +36,56 @@ class AssetTests(unittest.TestCase):
 
     def publish(self, data=None, files=None):
         return assets.publish(
-            self.s3, "bucket", "key", "123", data or self.data, self.journal, files
+            self.s3,
+            "bucket",
+            "key",
+            "123",
+            data or self.data,
+            self.journal,
+            files,
+            encryption={"algorithm": "AES256", "key_arn": None, "bucket_key_enabled": False},
+            allow_legacy=files is not None,
         )
+
+    def test_new_asset_must_match_frozen_encryption(self):
+        self.s3.head_object.side_effect = [
+            Missing(),
+            {**self.head, "ServerSideEncryption": "aws:kms", "SSEKMSKeyId": "unexpected"},
+        ]
+        self.s3.put_object.return_value = {"VersionId": "v1"}
+        with self.assertRaisesRegex(ValueError, "object encryption"):
+            self.publish()
+        self.assertFalse(self.journal.entry("asset:key").get("verified", False))
+
+    def test_legacy_aes_zip_can_be_adopted_after_kms_default_change(self):
+        files = {"app.py": b"pass"}
+        data = assets.zip_bytes(files)
+        self.s3.head_object.return_value = {"VersionId": "legacy", "ServerSideEncryption": "AES256"}
+        self.s3.get_object.return_value = {"VersionId": "legacy", "Body": io.BytesIO(data)}
+        assets.publish(
+            self.s3,
+            "bucket",
+            "key",
+            "123",
+            data,
+            self.journal,
+            files,
+            encryption={
+                "algorithm": "aws:kms",
+                "key_arn": "reviewed-key",
+                "bucket_key_enabled": True,
+            },
+            allow_legacy=True,
+        )
+        self.s3.put_object.assert_not_called()
+
+    def test_application_bucket_drift_blocks_all_uploads(self):
+        with patch.object(
+            assets, "verify_bucket_encryption", side_effect=ValueError("bucket drift")
+        ):
+            with self.assertRaisesRegex(ValueError, "bucket drift"):
+                assets.prepare(self.directory, {}, {}, lambda _: self.s3, self.journal)
+        self.s3.put_object.assert_not_called()
 
     def test_existing_checksum_reused_without_write(self):
         result = self.publish()
@@ -80,7 +129,11 @@ class AssetTests(unittest.TestCase):
                 archive.writestr(name, data)
         self.assertNotEqual(old.getvalue(), assets.zip_bytes(files))
         self.assertTrue(assets.equivalent_zip(old.getvalue(), files))
-        self.s3.head_object.return_value = {"VersionId": "v1", "ContentLength": len(old.getvalue())}
+        self.s3.head_object.return_value = {
+            "VersionId": "v1",
+            "ServerSideEncryption": "AES256",
+            "ContentLength": len(old.getvalue()),
+        }
         self.s3.get_object.return_value = {"VersionId": "v1", "Body": io.BytesIO(old.getvalue())}
         self.publish(assets.zip_bytes(files), files)
         self.s3.put_object.assert_not_called()

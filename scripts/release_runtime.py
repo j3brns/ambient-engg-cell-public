@@ -7,6 +7,13 @@ import tempfile
 from pathlib import Path
 
 from scripts import release_changes as cf
+from scripts.release_settings import discover_encryption, verify_object_encryption
+
+
+def verify_bucket_encryption(packet: dict, clients) -> None:
+    observed = discover_encryption(packet["runtime"]["code_bucket"], packet["config"], clients)
+    if observed != packet["runtime"]["code_encryption"]:
+        raise ValueError("Bootstrap bucket encryption changed since preparation")
 
 
 def upload_runtime(directory: Path, packet: dict, clients, journal: cf.Journal, report) -> dict:
@@ -15,6 +22,7 @@ def upload_runtime(directory: Path, packet: dict, clients, journal: cf.Journal, 
     expected = runtime["zip_sha256"]
     if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
         raise ValueError("Runtime ZIP changed before publishing")
+    verify_bucket_encryption(packet, clients)
     s3 = clients("s3")
     target = {
         "Bucket": runtime["code_bucket"],
@@ -70,6 +78,7 @@ def upload_runtime(directory: Path, packet: dict, clients, journal: cf.Journal, 
         or head["VersionId"] == "null"
     ):
         raise ValueError("Existing runtime object does not match the reviewed bytes/version")
+    verify_object_encryption(head, runtime["code_encryption"])
     journal.record("upload", verified=True, version=head["VersionId"])
     return {
         "code_bucket": target["Bucket"],

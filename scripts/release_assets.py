@@ -11,6 +11,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 from scripts import release_changes as cf
+from scripts.release_runtime import verify_bucket_encryption
+from scripts.release_settings import verify_object_encryption
 from scripts.sandbox_assembly import validate_assets
 
 MAX_BYTES = 256 * 1024 * 1024
@@ -116,7 +118,9 @@ def verify_object(s3, target, head, data, files, version):
         raise ValueError("Existing asset differs from the sealed source")
 
 
-def publish(s3, bucket, key, account, data, journal, files=None) -> dict:
+def publish(
+    s3, bucket, key, account, data, journal, files=None, *, encryption, allow_legacy=False
+) -> dict:
     target = {"Bucket": bucket, "Key": key, "ExpectedBucketOwner": account}
     operation = "asset:" + key
     sha = hashlib.sha256(data).hexdigest()
@@ -144,6 +148,14 @@ def publish(s3, bucket, key, account, data, journal, files=None) -> dict:
         journal.record(operation, version=version)
         head = checked_head(s3, target, version)
     verify_object(s3, target, head, data, files, version)
+    expected_encryption = encryption
+    if (
+        allow_legacy
+        and not journal.entry(operation).get("requested")
+        and head.get("ServerSideEncryption") == "AES256"
+    ):
+        expected_encryption = {"algorithm": "AES256", "key_arn": None, "bucket_key_enabled": False}
+    verify_object_encryption(head, expected_encryption)
     journal.record(operation, **identity, verified=True, version=head["VersionId"])
     return {"bucket": bucket, "key": key, "version": head["VersionId"], "source_sha256": sha}
 
@@ -174,6 +186,7 @@ def platform_assets(directory: Path, packet: dict):
 
 
 def prepare(directory: Path, packet: dict, desired: dict, clients, journal) -> dict:
+    verify_bucket_encryption(packet, clients)
     s3 = clients("s3")
     bucket = packet["runtime"]["code_bucket"]
     if (
@@ -186,11 +199,29 @@ def prepare(directory: Path, packet: dict, desired: dict, clients, journal) -> d
         if destination["bucketName"] != bucket or destination["region"] != packet["region"]:
             raise ValueError("Asset destination differs from the reviewed bootstrap bucket")
         receipts.append(
-            publish(s3, bucket, destination["objectKey"], packet["account"], data, journal, files)
+            publish(
+                s3,
+                bucket,
+                destination["objectKey"],
+                packet["account"],
+                data,
+                journal,
+                files,
+                encryption=packet["runtime"]["code_encryption"],
+                allow_legacy=True,
+            )
         )
     template = cf.encoded(desired)
     key = "ambient-operational-templates/" + hashlib.sha256(template).hexdigest() + ".json"
-    receipt = publish(s3, bucket, key, packet["account"], template, journal)
+    receipt = publish(
+        s3,
+        bucket,
+        key,
+        packet["account"],
+        template,
+        journal,
+        encryption=packet["runtime"]["code_encryption"],
+    )
     return {"assets": receipts, "template_object": receipt}
 
 

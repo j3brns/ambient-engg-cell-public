@@ -219,3 +219,9 @@ and out-of-scope IAM mutation authority. Size tests use the observed scheduler a
 KMS key identities; the compact Lambda metadata scope is tested as read-only.
 
 Commissioning tests bind exact GitHub provider/audience/two-environment trust per action,main-only branch requests and reviewer settings without manufacturing artifact approvals. Packet verification rejects source/hash/file tampering and keeps operational email configuration private to generated artifacts. Actual CDK synthesis proves exactly four roles/four managed boundaries and identical inline/boundary documents,with no workload/bootstrap/provider resources. Policy tests inspect effective grants,scope limits,conditional publication and excluded plan/apply powers; static checks do not prove live OIDC or CloudFormation execution.
+
+Encryption regressions exercise AWS-managed S3 default/alias key discovery,
+wrong object key or bucket-key settings, and bucket drift blocking publishing
+and apply before writes. Legacy AES256 application ZIP reuse remains covered
+alongside strict encryption verification for newly uploaded objects and runtime
+code. These tests use injected clients and do not change AWS encryption settings.

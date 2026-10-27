@@ -226,3 +226,10 @@ Lambda mutation or invocation permission.
 The offline release commissioning owner synthesizes only four named OIDC roles and four matching managed boundaries using explicit account/provider/resource inputs. Its GitHub environment plan is data,not API execution. Policy generation is pure Python; actual CDK synthesis uses the same strict warning/error gate and resource-specific IAM5 dispositions. The CLI creates no providers,environments or role assignments and never fills release approval variables.
 
 GitHub commissioning binds the repository's observed immutable subject prefix,including owner/repository numeric IDs. Do not substitute legacy textual subjects or change repository customization to match a policy. Generated role-name/path and action-environment pairs are fixed; private operational email config stays in protected generated artifacts.
+
+Runtime and application publishing refresh the bootstrap bucket encryption and
+AWS-managed S3 key metadata against the packet before writing. Apply repeats this
+check before execution. Runtime code and newly uploaded objects must report the
+reviewed algorithm, exact key ARN and bucket-key setting. Existing application
+assets encrypted with AES256 remain reusable after content verification; this
+exception does not admit objects encrypted under an unexpected KMS key.

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from scripts import release_assets, release_live
 from scripts import release_changes as cf
-from scripts.release_runtime import runtime_template, upload_runtime
+from scripts.release_runtime import runtime_template, upload_runtime, verify_bucket_encryption
 
 
 def expected_template(directory: Path, entry: dict) -> dict:
@@ -301,6 +301,7 @@ def check_plan(directory: Path, packet: dict, plan: dict) -> None:
 def apply(directory: Path, packet: dict, plan: dict, clients, report) -> None:
     deadline = time.monotonic() + 3000
     check_plan(directory, packet, plan)
+    verify_bucket_encryption(packet, clients)
     cfn = clients("cloudformation")
     check_context(
         directory, packet, clients, {entry["stack_name"] for entry in plan["change_sets"]}
