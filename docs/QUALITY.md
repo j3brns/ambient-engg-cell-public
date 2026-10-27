@@ -185,3 +185,8 @@ Release packet regression checks also reject malformed authorization snapshots e
 when their file is present, exclude deleted historical stack resources, and bind
 the READY DEFAULT endpoint name, ARN and both versions to the selected runtime.
 Operational live-state verification captures hashed IAM authorization snapshots, including role IDs, trust, boundaries, attachments, inline documents and managed-policy default versions. Read-only preflight rejects physical identity or authorization drift and recognizes only approved literal IAM statement transitions; unresolved policy restructuring fails closed. Runtime verification reads exact code version, role/boundary, environment, lifecycle and READY DEFAULT endpoint version. Application checks read function bindings, reserved capacity, every mapping page, exact queue, scheduler state and targets. Focused SDK-double regressions cover hidden second-page mappings, role/policy drift, incomplete pagination, changed runtime configuration and exact boundary-update acceptance. These tests do not establish live provider permissions or production acceptance. Additional verification reads require separately reviewed read authority; no provisioning grant is added.
+
+Release integration tests cover exact per-stack capability sets, rejection of
+macros/nested stacks, bounded pagination, and ordering of attributed recovery,
+live preflight and execution. Final verification calls the live authorization,
+runtime and trigger owner in addition to checking full CloudFormation templates.

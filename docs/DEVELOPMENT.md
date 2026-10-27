@@ -170,3 +170,9 @@ requires an actual READY runtime/default endpoint and verifies the versioned S3 
 against that fresh package, then compares the runtime template and unchanged base stack.
 Immutable packet inputs live under inputs/ and are hashed separately from mutable
 plan/report journals. Preparation uploads nothing and grants no execution approval.
+
+Operational platform change sets bind the pinned CDK CLI's three capabilities
+(`IAM`, `NAMED_IAM`, `AUTO_EXPAND`); direct runtime/bootstrap requests bind only
+`NAMED_IAM`. Templates containing transforms or nested stacks are rejected.
+Apply first attributes and waits for previously started executions, then checks
+live authorization before any new execution, sharing one bounded deadline.

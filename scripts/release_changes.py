@@ -9,6 +9,37 @@ STACKS = {"CDKToolkit", "amb-sandbox", "amb-sandbox-MultiAgent", "ambient-agent-
 CAPABILITIES = ["CAPABILITY_NAMED_IAM"]
 
 
+def capabilities(name: str) -> list[str]:
+    if name not in STACKS:
+        raise ValueError("Unexpected release stack")
+    if name == "amb-sandbox-MultiAgent":
+        return ["CAPABILITY_IAM", "CAPABILITY_NAMED_IAM", "CAPABILITY_AUTO_EXPAND"]
+    return list(CAPABILITIES)
+
+
+def validate_expansion(value) -> None:
+    if isinstance(value, dict):
+        if (
+            "Transform" in value
+            or "Fn::Transform" in value
+            or value.get("Type") == "AWS::CloudFormation::Stack"
+        ):
+            raise ValueError("Release templates cannot contain transforms or nested stacks")
+        for child in value.values():
+            validate_expansion(child)
+    elif isinstance(value, list):
+        for child in value:
+            validate_expansion(child)
+
+
+def validate_capabilities(entry, observed) -> None:
+    allowed = capabilities(entry["stack_name"])
+    if sorted(entry["capabilities"]) != sorted(allowed) or sorted(
+        observed.get("Capabilities", [])
+    ) != sorted(allowed):
+        raise ValueError("Unexpected change set capabilities")
+
+
 def encoded(value: object) -> bytes:
     return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
 
@@ -94,7 +125,7 @@ def pages(
         token = page.get(response_token)
         if not token:
             return
-        if token in seen:
+        if token in seen or len(seen) >= 999:
             raise ValueError("Provider pagination did not advance")
         seen.add(token)
         arguments[request_token] = token
@@ -249,8 +280,8 @@ def inspect_identity(cfn, entry: dict, desired: dict) -> dict:
         or observed["ChangeSetId"] != entry["change_set_id"]
     ):
         raise ValueError("Change set name changed")
-    if set(observed.get("Capabilities", [])) != set(CAPABILITIES):
-        raise ValueError("Unexpected change set capabilities")
+    validate_capabilities(entry, observed)
+    validate_expansion(desired)
     if parameters(observed.get("Parameters", [])) != parameters(entry["parameters"]):
         raise ValueError("Change set parameters differ from review")
     if template(cfn, entry["stack_id"], entry["change_set_id"]) != desired:

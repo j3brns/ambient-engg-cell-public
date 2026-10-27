@@ -31,6 +31,7 @@ class FakeCloudFormation:
             "change_set_id": "reviewed-id",
             "change_set_name": "reviewed-name",
             "role_arn": None,
+            "capabilities": ["CAPABILITY_NAMED_IAM"],
             "parameters": [{"ParameterKey": "Qualifier", "ParameterValue": "sandbox"}],
         }
         self.change = {

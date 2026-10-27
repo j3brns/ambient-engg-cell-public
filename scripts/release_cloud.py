@@ -8,7 +8,8 @@ import time
 from pathlib import Path
 
 from scripts import release_changes as cf
-from scripts.release_runtime import runtime_template, upload_runtime, verify_runtime
+from scripts import release_live
+from scripts.release_runtime import runtime_template, upload_runtime
 from scripts.sandbox_assembly import CDK_VERSION
 
 
@@ -98,6 +99,7 @@ def check_backlog(packet: dict, clients, *, require_empty=True) -> None:
 
 
 def validate_template_scope(name: str, desired: dict, previous: dict | None) -> None:
+    cf.validate_expansion(desired)
     resources = desired["Resources"]
     if name == "ambient-agent-runtime" and sorted(r["Type"] for r in resources.values()) != [
         "AWS::BedrockAgentCore::Runtime",
@@ -177,7 +179,7 @@ def create_change(
         ).hexdigest(),
         "parameters": snapshot.get("parameters", []) if snapshot else [],
         "role_arn": snapshot.get("role_arn") if snapshot else None,
-        "capabilities": cf.CAPABILITIES,
+        "capabilities": cf.capabilities(name),
         "create_client_token": "release-plan-" + packet_sha[:32],
     }
     report.stack(name, change_name)
@@ -329,6 +331,7 @@ def check_plan(directory: Path, packet: dict, plan: dict) -> None:
 
 
 def apply(directory: Path, packet: dict, plan: dict, clients, report) -> None:
+    deadline = time.monotonic() + 3000
     check_plan(directory, packet, plan)
     cfn = clients("cloudformation")
     check_context(
@@ -340,10 +343,36 @@ def apply(directory: Path, packet: dict, plan: dict, clients, report) -> None:
         check_backlog(packet, clients, require_empty=activation_required(directory, packet))
     for entry in plan["change_sets"]:
         preflight_change(directory, packet, plan, entry, cfn, journal)
-    deadline = time.monotonic() + 3000
     for entry in plan["change_sets"]:
+        reconcile_change(directory, packet, plan, entry, cfn, journal, report, deadline)
+    release_live.preflight(directory, packet, plan, clients)
+    for entry in plan["change_sets"]:
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Release operation deadline exhausted before execution")
         apply_change(directory, packet, plan, entry, cfn, journal, report, deadline)
     verify(directory, packet, plan, clients, report)
+
+
+def reconcile_change(directory, packet, plan, entry, cfn, journal, report, deadline) -> None:
+    if entry["change_type"] == "NOOP":
+        return
+    preflight_change(directory, packet, plan, entry, cfn, journal)
+    observed = cf.inspect_change(
+        cfn,
+        entry,
+        expected_template(directory, entry),
+        previous_template(directory, packet, entry["stack_name"]),
+    )
+    if observed["execution_status"] in {"EXECUTE_IN_PROGRESS", "EXECUTE_COMPLETE"}:
+        report.checkpoint("wait_create" if entry["change_type"] == "CREATE" else "wait_update")
+        cf.wait_stack(
+            cfn,
+            entry["stack_id"],
+            "CREATE_COMPLETE" if entry["change_type"] == "CREATE" else "UPDATE_COMPLETE",
+            report,
+            deadline,
+        )
+        verify_stack(cfn, entry, expected_template(directory, entry))
 
 
 def execution_token(plan, name) -> str:
@@ -448,38 +477,11 @@ def verify(directory: Path, packet: dict, plan: dict, clients, report) -> dict:
             "stack_id": current["StackId"],
             "status": current["StackStatus"],
         }
-        if entry["stack_name"] == "ambient-agent-runtime":
-            results[entry["stack_name"]].update(verify_runtime(clients, packet, plan, current))
-    if packet["stage"] == "application":
-        boundary = packet["config"]["application_boundary_arn"]
-        meta = clients("iam").get_policy(PolicyArn=boundary)["Policy"]
-        document = clients("iam").get_policy_version(
-            PolicyArn=boundary, VersionId=meta["DefaultVersionId"]
-        )["PolicyVersion"]["Document"]
-        desired = expected_template(directory, plan["change_sets"][0])["Resources"][
-            "SandboxApplicationBoundary"
-        ]["Properties"]["PolicyDocument"]
-        if document != desired:
-            raise ValueError("Live application boundary differs from the release")
-        worker = clients("lambda").get_function_concurrency(
-            FunctionName="amb-sandbox-job-execution"
-        )
-        mappings = [
-            v
-            for page in cf.pages(
-                clients("lambda"),
-                "list_event_source_mappings",
-                request_token="Marker",
-                response_token="NextMarker",
-                FunctionName="amb-sandbox-job-execution",
-            )
-            for v in page["EventSourceMappings"]
-        ]
-        if (
-            "ReservedConcurrentExecutions" in worker
-            or len(mappings) != 1
-            or mappings[0]["State"] != "Enabled"
-            or mappings[0].get("ScalingConfig", {}).get("MaximumConcurrency") != 2
-        ):
-            raise ValueError("Live worker execution controls differ from the release")
-    return {"completed": True, "stage": packet["stage"], "stacks": results, "model_invoked": False}
+    live = release_live.verify(directory, packet, plan, clients)
+    return {
+        "completed": True,
+        "stage": packet["stage"],
+        "stacks": results,
+        "live": live,
+        "model_invoked": False,
+    }
