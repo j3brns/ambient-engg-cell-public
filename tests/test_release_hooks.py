@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 
 from scripts import release_changes as cf
 from scripts import release_cloud as cloud
-from tests.test_release_cloud import ReleaseCloudTests
+from tests import test_release_cloud as fixtures
 
 
 class CapabilityTests(unittest.TestCase):
@@ -42,7 +42,10 @@ class CapabilityTests(unittest.TestCase):
         self.assertEqual(client.operation.call_count, 1000)
 
 
-class HookTests(ReleaseCloudTests):
+class HookTests(unittest.TestCase):
+    def setUp(self):
+        fixtures.ReleaseCloudTests.setUp(self)
+
     def test_reconcile_before_live_before_mutation(self):
         events = []
         with (

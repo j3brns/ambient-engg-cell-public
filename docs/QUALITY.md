@@ -190,3 +190,5 @@ Release integration tests cover exact per-stack capability sets, rejection of
 macros/nested stacks, bounded pagination, and ordering of attributed recovery,
 live preflight and execution. Final verification calls the live authorization,
 runtime and trigger owner in addition to checking full CloudFormation templates.
+
+Release-hook tests reuse setup fixtures without inheriting or rediscovering the underlying transaction tests; combined counts describe distinct discovered test cases rather than duplicated inherited executions.
