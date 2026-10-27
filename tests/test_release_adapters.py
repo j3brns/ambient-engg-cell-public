@@ -1,5 +1,6 @@
 """Provider release contracts: fail before credentials and retain unknown outcomes."""
 
+import json
 import os
 import subprocess
 import tempfile
@@ -65,6 +66,70 @@ class ReleaseAdapterTests(unittest.TestCase):
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(output.read_text(), f"arn={role}\n")
 
+    def source_run_result(self, metadata, validation=False):
+        steps = self.github["jobs"]["release"]["steps"]
+        gate = next(
+            step["run"]
+            for step in steps
+            if step.get("name") == "Require completed same-source release run"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "metadata.json").write_text(json.dumps(metadata))
+            gh = root / "gh"
+            gh.write_text("#!/bin/sh\ncat metadata.json\n")
+            gh.chmod(0o700)
+            if validation:
+                (root / ".venv/bin").mkdir(parents=True)
+                executable = root / ".venv/bin/python"
+                executable.write_text("#!/bin/sh\nexit 7\n")
+                executable.chmod(0o700)
+                gate += "\n" + next(
+                    step["run"]
+                    for step in steps
+                    if step.get("name") == "Validate packet and approvals before authentication"
+                )
+                gate += "\ntouch authentication-started"
+            result = subprocess.run(
+                ["bash", "-euo", "pipefail", "-c", gate],
+                cwd=root,
+                env={
+                    **os.environ,
+                    "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
+                    "GITHUB_SHA": "a" * 40,
+                    "GITHUB_REPOSITORY": "owner/repository",
+                    "ARTIFACT_RUN_ID": "123",
+                    "OPERATION": "apply",
+                    "OPERATIONAL_STAGE": "runtime",
+                },
+                capture_output=True,
+                text=True,
+            )
+            self.assertFalse((root / "authentication-started").exists())
+            return result.returncode
+
+    def test_github_accepts_completed_failed_source_but_rejects_unbound_runs(self):
+        metadata = {
+            "status": "completed",
+            "conclusion": "failure",
+            "head_branch": "main",
+            "head_sha": "a" * 40,
+            "path": ".github/workflows/agent-release.yml",
+        }
+        for conclusion in ("success", "failure", "cancelled"):
+            with self.subTest(conclusion=conclusion):
+                self.assertEqual(self.source_run_result({**metadata, "conclusion": conclusion}), 0)
+        for field, value in (
+            ("status", "in_progress"),
+            ("conclusion", "skipped"),
+            ("head_branch", "feature"),
+            ("head_sha", "b" * 40),
+            ("path", ".github/workflows/other.yml"),
+        ):
+            with self.subTest(field=field):
+                self.assertNotEqual(self.source_run_result({**metadata, field: value}), 0)
+        self.assertEqual(self.source_run_result(metadata, validation=True), 7)
+
     def test_gitlab_invalid_packet_exits_before_token_or_role_selection(self):
         script = self.gitlab[".operational-release"]["script"][0]
         for action in ("plan", "apply", "verify"):
@@ -100,7 +165,7 @@ class ReleaseAdapterTests(unittest.TestCase):
             index("Record operation before setup"), index("Install locked release dependencies")
         )
         self.assertLess(
-            index("Require successful same-source release run"),
+            index("Require completed same-source release run"),
             index("Download preceding release packet and plan"),
         )
         self.assertLess(
@@ -125,6 +190,7 @@ class ReleaseAdapterTests(unittest.TestCase):
             job["concurrency"], {"group": "ambient-sandbox-delivery", "cancel-in-progress": False}
         )
         self.assertEqual(job["if"], "github.ref == 'refs/heads/main'")
+        self.assertIn("--extra agent", steps[index("Install locked release dependencies")]["run"])
         for variable in ("OPERATIONAL_APPROVED_PACKET_SHA256", "OPERATIONAL_APPROVED_PLAN_SHA256"):
             self.assertEqual(job["env"][variable], "${{ vars." + variable + " }}")
 
@@ -132,6 +198,10 @@ class ReleaseAdapterTests(unittest.TestCase):
         shared = self.gitlab[".operational-release"]
         self.assertEqual(shared["resource_group"], "ambient-sandbox-delivery")
         self.assertFalse(shared["interruptible"])
+        self.assertIn(
+            "uv sync --locked --extra platform --extra infrastructure --extra agent",
+            shared["before_script"],
+        )
         self.assertIn("adapter-start", shared["before_script"][0])
         self.assertIn("adapter-finish", shared["after_script"][0])
         self.assertEqual(shared["artifacts"]["when"], "always")

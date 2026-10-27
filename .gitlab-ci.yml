@@ -369,7 +369,7 @@ sandbox-destroy:
     cd "$CI_PROJECT_DIR"
     node --version
   - python -m pip install 'uv==0.11.33'
-  - uv sync --locked --extra platform --extra infrastructure
+  - uv sync --locked --extra platform --extra infrastructure --extra agent
   script:
   - |
     set -eu
