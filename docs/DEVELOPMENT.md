@@ -143,3 +143,6 @@ The source guard checks ancestor directories as well as leaf paths. Runtime ZIPs
 Before publishing assets or creating an operational UPDATE change set, rerun review_agent_features with --approved-sha256 and all reviewed inputs. Verification never rewrites the seal; packet generation additionally binds operational boundary inputs to that sealed descriptor.
 
 Runtime synthesis reads warning/error annotations from the emitted cloud-assembly manifest, avoiding nested JSII MetadataEntry conversion while preserving the strict gate. Runtime source-binding Git reads have explicit30-second timeouts; a hung metadata command cannot leave preparation waiting indefinitely.
+
+
+Operational release uses scripts.operational_release through the additive GitHub agent-release workflow and GitLab operational jobs. Both transport a source-bound packet and plan, validate approvals before OIDC sign-in, preserve operation reports through adapter failures, and use the existing sandbox delivery lock. Configure protected action/stage environments and separate read/plan/apply/verify roles as documented in GITLAB.md; local implementation does not commission those identities. CI verification remains read-only without private application JWTs or model-smoke opt-in.

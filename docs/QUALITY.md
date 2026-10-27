@@ -152,3 +152,6 @@ Operational approval verification recomputes the complete semantic review and fi
 
 Operational approval verification treats a supplied empty digest as an invalid verification request, never as permission to reseal. A real CLI regression changes an assembly after sealing, supplies an empty approval value, and requires nonzero exit with the original seal unchanged.
 The runtime warning/error gate and its negative tests inspect serialized assembly metadata, the same diagnostics consumed by deployment tooling. This avoids the pinned JSII nested-interface conversion failure in combined infrastructure runs; missing/malformed diagnostic metadata fails closed, and unsuppressed warnings/errors remain failures. Existing Git/source-binding regressions run with bounded metadata subprocesses.
+
+
+Operational adapter regressions execute role-selection shells for every action and missing-role case, and exercise rejected GitLab packet validation before credential setup. They also check protected approval-variable wiring, source-run validation order, manual same-pipeline dependencies, the shared delivery lock and unconditional packet/report retention. These local tests and YAML parsing do not establish provider schema acceptance, protected-environment enforcement, OIDC commissioning or live delivery.
