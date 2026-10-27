@@ -236,6 +236,9 @@ def submit_or_reuse(directory, packet, cfn, entry, desired, previous, journal, r
             journal.record(
                 operation, stack_id=entry["stack_id"], change_set_id=entry["change_set_id"]
             )
+            report.observe(
+                change={"StackId": entry["stack_id"], "ChangeSetId": entry["change_set_id"]}
+            )
     elif not journal.entry(operation).get("requested"):
         raise ValueError("Existing change set lacks this transaction's retained intent")
     observed = cf.wait_prepared(
@@ -411,6 +414,7 @@ def preflight_change(directory, packet, plan, entry, cfn, journal) -> None:
 def apply_change(directory, packet, plan, entry, cfn, journal, report, deadline) -> None:
     name = entry["stack_name"]
     report.stack(name, entry["change_set_name"])
+    report.observe(change={"StackId": entry["stack_id"], "ChangeSetId": entry.get("change_set_id")})
     desired = expected_template(directory, entry)
     if entry["change_type"] == "NOOP":
         verify_stack(cfn, entry, desired)

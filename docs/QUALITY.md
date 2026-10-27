@@ -192,3 +192,5 @@ live preflight and execution. Final verification calls the live authorization,
 runtime and trigger owner in addition to checking full CloudFormation templates.
 
 Release-hook tests reuse setup fixtures without inheriting or rediscovering the underlying transaction tests; combined counts describe distinct discovered test cases rather than duplicated inherited executions.
+
+Release receipts bind packet/plan digests before AWS client construction and preserve those identities through adapter authentication failure. Failure handling performs bounded existing CloudFormation diagnostic reads without replacing the original error; request IDs are persisted before waiting. Regression tests cover unavailable diagnostics and authentication checkpoints. Packet source Git reads have30-second deadlines, matching the CLI/build owners.

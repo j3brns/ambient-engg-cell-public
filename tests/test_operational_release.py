@@ -34,7 +34,17 @@ class ReleaseTests(unittest.TestCase):
 
     def cli(self, command, *extra):
         output = io.StringIO()
-        args = ["release", command, "--stage", "runtime", "--revision", REVISION, *extra]
+        args = [
+            "release",
+            command,
+            "--stage",
+            "runtime",
+            "--revision",
+            REVISION,
+            "--directory",
+            str(self.directory),
+            *extra,
+        ]
         with patch.object(sys, "argv", args), contextlib.redirect_stdout(output):
             code = release.main()
         self.assertNotIn("PRIVATE_PROVIDER_BODY", output.getvalue())
@@ -196,6 +206,31 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(self.cli("verify", "--invoke-smoke"), 1)
         self.assertFalse(json.loads(self.report.read_text())["completed"])
 
+    def test_diagnostic_failure_preserves_original_error(self):
+        def fail(args, report):
+            report.stack("ambient-agent-runtime", "ambient-release-runtime-abc")
+            raise TimeoutError("PRIVATE_PROVIDER_BODY")
+
+        with (
+            patch.object(release, "execute", side_effect=fail),
+            patch.object(release, "clients", side_effect=RuntimeError("PRIVATE_PROVIDER_BODY")),
+        ):
+            self.assertEqual(self.cli("apply"), 1)
+        self.assertEqual(json.loads(self.report.read_text())["error_type"], "TimeoutError")
+
+    def test_authentication_checkpoint_preserves_validated_artifact_identity(self):
+        self.packet_and_plan()
+        with patch.object(release, "validate", return_value=({}, None)):
+            self.assertEqual(self.cli("validate", "--for-action", "plan"), 0)
+        before = json.loads(self.report.read_text())["packet_sha256"]
+        self.assertEqual(
+            self.cli("adapter-start", "--action", "plan", "--phase", "authentication"), 0
+        )
+        self.assertEqual(self.cli("adapter-finish", "--action", "plan", "--status", "failure"), 0)
+        data = json.loads(self.report.read_text())
+        self.assertEqual(data["packet_sha256"], before)
+        self.assertFalse(data["completed"])
+
     def test_busy_local_attempt_does_not_overwrite_active_receipt(self):
         self.report.write_text("active attempt")
         with release.release_lock():
@@ -203,6 +238,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.report.read_text(), "active attempt")
 
     def test_validate_never_constructs_cloud_clients(self):
+        self.packet_and_plan()
         with (
             patch.object(release, "validate", return_value=({}, None)) as validate,
             patch.object(release, "clients") as clients,

@@ -185,9 +185,11 @@ def validate_application_config(app: dict) -> None:
 def require_source(revision: str) -> None:
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("Exact source revision required")
-    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    actual = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, timeout=30
+    ).strip()
     dirty = subprocess.check_output(
-        ["git", "status", "--porcelain", "--untracked-files=all"], cwd=ROOT, text=True
+        ["git", "status", "--porcelain", "--untracked-files=all"], cwd=ROOT, text=True, timeout=30
     )
     if actual != revision or dirty:
         raise ValueError("Prepare requires a clean exact source checkout")

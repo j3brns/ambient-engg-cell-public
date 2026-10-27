@@ -171,6 +171,13 @@ def valid_receipt(value, action: str, revision: str, account: str) -> bool:
         "error_type": lambda x: isinstance(x, str) and x in ERRORS,
         "adapter_status": lambda x: x in ("failure", "failed", "cancelled", "canceled", "success"),
     }
+    if release:
+        rules.update(
+            {
+                key: lambda x: token(x, r"[0-9a-f]{64}") is not None
+                for key in ("packet_sha256", "plan_sha256")
+            }
+        )
     rules.update(
         {
             key: timestamp

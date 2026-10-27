@@ -129,7 +129,7 @@ def identity(account: str) -> None:
 
 def adapter(args, action: str) -> int:
     retained = None
-    if args.command == "adapter-finish":
+    if args.command == "adapter-finish" or args.phase == "authentication":
         try:
             retained = decode(REPORT.read_text())
         except (OSError, ValueError):
@@ -151,6 +151,17 @@ def adapter(args, action: str) -> int:
     return 0
 
 
+def record_identity(report: OperationReport, directory: Path, include_plan=False) -> None:
+    report.data["packet_sha256"] = hashlib.sha256(
+        (directory / "packet.json").read_bytes()
+    ).hexdigest()
+    if include_plan:
+        report.data["plan_sha256"] = hashlib.sha256(
+            (directory / "plan.json").read_bytes()
+        ).hexdigest()
+    report.write()
+
+
 def execute(args, report: OperationReport) -> None:
     if args.command == "prepare":
         from scripts.release_packet import prepare, validate_config
@@ -169,12 +180,14 @@ def execute(args, report: OperationReport) -> None:
         identity(account)
         report.checkpoint("release_prepare")
         prepare(args.directory, args.revision, config, args.stage, clients, report)
+        record_identity(report, args.directory)
         print(
             "Packet SHA256:",
             hashlib.sha256((args.directory / "packet.json").read_bytes()).hexdigest(),
         )
         return
     packet, plan = validate(args, args.command)
+    record_identity(report, args.directory, plan is not None)
     report.checkpoint("identity_check")
     identity(packet["account"])
     from scripts import release_cloud
@@ -182,6 +195,7 @@ def execute(args, report: OperationReport) -> None:
     report.checkpoint("release_" + args.command)
     if args.command == "plan":
         release_cloud.plan(args.directory, packet, clients, report)
+        record_identity(report, args.directory, True)
         print(
             "Plan SHA256:", hashlib.sha256((args.directory / "plan.json").read_bytes()).hexdigest()
         )
@@ -259,6 +273,15 @@ def release_lock():
         os.close(fd)
 
 
+def finish_failure(report: OperationReport, error: Exception) -> None:
+    if report.current is not None:
+        try:
+            report.diagnostics(clients("cloudformation"))
+        except Exception:
+            pass  # Preserve the original failure when diagnostics are unavailable.
+    report.finish(error)
+
+
 def main() -> int:
     report = None
     try:
@@ -271,6 +294,15 @@ def main() -> int:
             if args.for_action is None:
                 raise ValueError("Validation target action required")
             validate(args, args.for_action)
+            retained = decode(REPORT.read_text()) if REPORT.exists() else None
+            report = OperationReport(
+                REPORT,
+                f"release-{args.stage}-{args.for_action}",
+                args.revision,
+                os.environ.get("AWS_ACCOUNT_ID", ""),
+                retained,
+            )
+            record_identity(report, args.directory, args.for_action in ("apply", "verify"))
             return 0
         with release_lock():
             report = OperationReport(
@@ -283,7 +315,7 @@ def main() -> int:
             try:
                 execute(args, report)
             except Exception as error:
-                report.finish(error)
+                finish_failure(report, error)
             else:
                 report.finish()
             print(json.dumps(report.data))
