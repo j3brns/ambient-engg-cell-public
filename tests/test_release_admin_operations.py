@@ -167,7 +167,7 @@ class AdminOperationsTests(unittest.TestCase):
             patch.object(cf, "inspect_scope"),
             patch.object(cf, "inspect_toolkit"),
             patch.object(cf, "bounded_changes", return_value=changes),
-            patch.object(admin, "_verify_toolkit_authorization"),
+            patch.object(admin, "verify_toolkit_authorization"),
         ):
             result = admin.plan("boundary", self.directory, self.review, self.clients, self.report)
         self.cfn.execute_change_set.assert_not_called()
@@ -276,7 +276,7 @@ class AdminOperationsTests(unittest.TestCase):
                 side_effect=lambda current, expected: compared.append(expected),
             ),
         ):
-            admin._verify_toolkit_authorization(
+            admin.verify_toolkit_authorization(
                 self.directory, self.review, self.desired, self.clients, completed=True
             )
         boundary = next(iter(compared[0]["policies"]))

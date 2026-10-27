@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from scripts import release_changes as cf
+from scripts.release_admin_verify import verify_toolkit_authorization
 
 ADMIN_STACK = "ambient-release-commissioning"
 SLR_NAME = "AWSServiceRoleForBedrockAgentCoreRuntimeIdentity"
@@ -299,7 +300,7 @@ def plan(kind: str, directory: Path, review: dict, clients, report) -> dict:
     cfn = clients("cloudformation")
     report.checkpoint("admin_preflight")
     if kind == "boundary":
-        _verify_toolkit_authorization(directory, review, desired, clients, completed=False)
+        verify_toolkit_authorization(directory, review, desired, clients, completed=False)
     journal = _journal(directory, review_sha)
     path = cf.safe_file(directory, "admin-plan.json")
     if path.exists():
@@ -472,7 +473,7 @@ def _verify(kind, directory, review, plan, desired, clients, report) -> None:
                     raise ValueError("Commissioned role metadata differs")
                 metadata[name] = {"arn": arn, "role_id": role["RoleId"]}
     else:
-        _verify_toolkit_authorization(directory, review, desired, clients, completed=True)
+        verify_toolkit_authorization(directory, review, desired, clients, completed=True)
         live_iam_verified = True
     if kind == "commissioning":
         live_iam_verified = False
@@ -489,34 +490,3 @@ def _verify(kind, directory, review, plan, desired, clients, report) -> None:
     temporary = path.with_suffix(".tmp")
     temporary.write_bytes(cf.encoded(value))
     temporary.replace(path)
-
-
-def _verify_toolkit_authorization(directory, review, desired, clients, completed: bool) -> None:
-    from scripts.release_authorization import (
-        capture_authorization,
-        compare_authorization,
-        validate_authorization,
-    )
-    from scripts.release_live import physical_resources
-
-    snapshot, _ = _load(directory, "inputs/toolkit-snapshot.json")
-    expected, _ = _load(directory, "inputs/toolkit-authorization.json")
-    identity, _ = _load(directory, "inputs/release-identity.json")
-    validate_authorization(expected, review["account"])
-    resources = physical_resources(clients("cloudformation"), review["stack_id"])
-    if sorted(resources, key=lambda value: value["logical_id"]) != sorted(
-        snapshot["resources"], key=lambda value: value["logical_id"]
-    ):
-        raise ValueError("Toolkit physical resource identities changed")
-    if completed:
-        boundary = identity["application_boundary_arn"]
-        if boundary not in expected["policies"]:
-            raise ValueError("Toolkit boundary is absent from the approved snapshot")
-        expected["policies"][boundary] = {
-            "version": None,
-            "document": desired["Resources"]["SandboxApplicationBoundary"]["Properties"][
-                "PolicyDocument"
-            ],
-        }
-    actual = capture_authorization(clients, resources, review["account"])
-    compare_authorization(actual, expected)
