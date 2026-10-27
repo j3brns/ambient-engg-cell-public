@@ -357,7 +357,7 @@ export default function AgentsPage() {
                     onChange={({ detail }) =>
                       setFormData({ ...formData, agentArn: detail.value })
                     }
-                    placeholder="arn:aws:bedrock:us-east-1:123456789012:agent/ABCDEFGHIJ"
+                    placeholder="arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/my_agent-AbCd123456"
                   />
                 </FormField>
 
