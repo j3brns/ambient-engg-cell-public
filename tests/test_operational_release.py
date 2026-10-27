@@ -109,7 +109,14 @@ class ReleaseTests(unittest.TestCase):
     def test_bad_prepare_config_fails_before_aws_client(self):
         with (
             patch.object(release, "require_source"),
-            patch.dict(sys.modules, {"scripts.release_packet": SimpleNamespace(prepare=Mock())}),
+            patch.dict(
+                sys.modules,
+                {
+                    "scripts.release_packet": SimpleNamespace(
+                        prepare=Mock(), validate_config=lambda value: value
+                    )
+                },
+            ),
             patch.dict(os.environ, {"OPERATIONAL_CONFIG_JSON": "PRIVATE_PROVIDER_BODY"}),
             patch.object(release, "clients") as clients,
         ):
@@ -152,6 +159,42 @@ class ReleaseTests(unittest.TestCase):
             with patch.object(release.subprocess, "check_output", side_effect=outputs):
                 with self.assertRaises(ValueError):
                     release.require_source(REVISION)
+
+    def test_failed_feature_check_retains_evidence_and_returns_nonzero(self):
+        import scripts
+
+        packet, plan, _ = self.packet_and_plan()
+        cloud = SimpleNamespace(verify=Mock(return_value={"verified": True}))
+        feature = SimpleNamespace(
+            verify_features=Mock(return_value={"failed": True, "accepted": False})
+        )
+        with (
+            patch.object(release, "validate", return_value=(packet, plan)),
+            patch.object(release, "identity"),
+            patch.object(scripts, "release_cloud", cloud, create=True),
+            patch.dict(sys.modules, {"scripts.release_verify": feature}),
+        ):
+            self.assertEqual(self.cli("verify"), 1)
+        retained = json.loads((self.directory / "operational-acceptance.json").read_text())
+        self.assertTrue(retained["features"]["failed"])
+        self.assertFalse(json.loads(self.report.read_text())["completed"])
+
+    def test_requested_paid_acceptance_cannot_pass_when_skipped(self):
+        import scripts
+
+        packet, plan, _ = self.packet_and_plan()
+        cloud = SimpleNamespace(verify=Mock(return_value={"verified": True}))
+        feature = SimpleNamespace(
+            verify_features=Mock(return_value={"failed": False, "accepted": False})
+        )
+        with (
+            patch.object(release, "validate", return_value=(packet, plan)),
+            patch.object(release, "identity"),
+            patch.object(scripts, "release_cloud", cloud, create=True),
+            patch.dict(sys.modules, {"scripts.release_verify": feature}),
+        ):
+            self.assertEqual(self.cli("verify", "--invoke-smoke"), 1)
+        self.assertFalse(json.loads(self.report.read_text())["completed"])
 
     def test_validate_never_constructs_cloud_clients(self):
         with (

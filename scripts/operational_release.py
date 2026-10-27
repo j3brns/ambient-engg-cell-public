@@ -152,7 +152,7 @@ def adapter(args, action: str) -> int:
 
 def execute(args, report: OperationReport) -> None:
     if args.command == "prepare":
-        from scripts.release_packet import prepare
+        from scripts.release_packet import prepare, validate_config
 
         require_source(args.revision)
         raw = (
@@ -160,7 +160,7 @@ def execute(args, report: OperationReport) -> None:
             if args.config
             else os.environ.get("OPERATIONAL_CONFIG_JSON", "")
         )
-        config = decode(raw)
+        config = validate_config(decode(raw))
         account = os.environ.get("AWS_ACCOUNT_ID", "")
         if config.get("account") != account or config.get("region") != "us-east-1":
             raise ValueError("Release config target mismatch")
@@ -198,6 +198,18 @@ def execute(args, report: OperationReport) -> None:
         output.write_text(
             json.dumps({"infrastructure": infrastructure, "features": features}, indent=2)
         )
+        print(
+            json.dumps(
+                {
+                    "infrastructure_verified": True,
+                    "feature_acceptance": features.get("accepted") is True,
+                    "full_application_acceptance": features.get("full_application_acceptance")
+                    is True,
+                }
+            )
+        )
+        if features.get("failed") or args.invoke_smoke and not features.get("accepted"):
+            raise RuntimeError("Requested feature verification did not complete successfully")
 
 
 def parser() -> argparse.ArgumentParser:

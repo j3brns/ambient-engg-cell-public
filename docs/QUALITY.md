@@ -159,3 +159,5 @@ Operational adapter regressions execute role-selection shells for every action a
 Operational release CLI tests reject empty/mismatched plan approval, changed plan files, duplicate JSON fields and wrong source identities before AWS use. Adapter setup/authentication failures retain sanitized incomplete operation reports; successful adapter finalization cannot invent application acceptance. Reporting extends the existing allowlisted owner for only the fixed operational stack names and release phases.
 
 Plan-file verification independently checks each approved template hash and rejects symlinks before SDK construction. Paid runtime and authenticated application probes have distinct retained phases, so interruptions remain attributable without recording response bodies.
+
+Explicitly requested feature checks must complete: failed checks or skipped requested paid acceptance produce a nonzero CLI result after sanitized evidence is persisted. Read-only verification prints separate infrastructure/feature/full-application acceptance flags; unrequested paid/authenticated checks never become fabricated passes.
