@@ -1,5 +1,7 @@
 """Administrator owns five ceilings, five roles and the retained service role."""
 
+import json
+
 from infrastructure.release_commissioning import runtime_config, synthesize
 from infrastructure.runtime_access import runtime_ceiling, runtime_trust
 from tests.test_release_commissioning import settings
@@ -16,8 +18,11 @@ def test_commissioning_has_only_bounded_roles_and_matching_boundaries(tmp_path):
     }
     assert len(roles) == len(policies) == 5
     assert len(resources) == 11
+    assert len(json.dumps(template, separators=(",", ":")).encode()) <= 51200
     for role in roles:
-        assert role["Policies"][0]["PolicyDocument"] == policies[role["PermissionsBoundary"]["Ref"]]
+        assert "Policies" not in role
+        assert role["ManagedPolicyArns"] == [role["PermissionsBoundary"]]
+        assert role["PermissionsBoundary"]["Ref"] in policies
         if role["Path"] == "/ambient-release/":
             assert role["MaxSessionDuration"] == 3600
             assert (

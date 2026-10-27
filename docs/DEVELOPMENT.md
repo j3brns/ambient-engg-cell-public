@@ -279,3 +279,8 @@ The two exact stack-resource scopes continue to constrain account and region.
 
 
 Admin snapshot validation now checks the four routine CI identities as well as the runtime ceiling. The committed commissioning configuration supplies the expected action policies and GitHub trust; the actual managed identity/boundary policy, role attachments, lack of inline policies, physical IDs and exact CloudFormation role/policy properties must match. Capturing a fresh snapshot cannot approve an admin-drifted permission ceiling. Routine source or scope changes that alter these policies require separate admin commissioning before preparing an acceptable packet.
+
+Each administrator-owned release/runtime role uses its ceiling managed policy
+as both its identity policy and permissions boundary. This preserves the same
+permission intersection while removing duplicate inline policy documents, keeping
+the commissioning template within the direct CloudFormation upload limit.

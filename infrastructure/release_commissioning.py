@@ -189,7 +189,7 @@ def add_runtime_identities(stack, settings: dict) -> None:
             assumed["Principal"]["Service"], conditions=assumed["Condition"]
         ),
         permissions_boundary=policy,
-        inline_policies={"RuntimeAccess": iam.PolicyDocument.from_json(document)},
+        managed_policies=[policy],
     )
     service_role = iam.CfnServiceLinkedRole(
         stack,
@@ -267,7 +267,7 @@ def synthesize(settings: dict, output: Path) -> dict:
                 assume_role_action=assumed["Action"],
             ),
             permissions_boundary=policy,
-            inline_policies={"OperationalRelease": iam.PolicyDocument.from_json(document)},
+            managed_policies=[policy],
         )
         resources = sorted(
             {
