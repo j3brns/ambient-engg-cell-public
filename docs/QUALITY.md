@@ -285,5 +285,6 @@ Local-session tests cover rejected approvals before AWS, source-role replacement
 wrong source/target accounts or identities, missing/expired temporary credentials,
 exact action-role assumption and absence of ambient-session fallback. They verify
 that endpoint overrides are disabled before client creation and that provider
-failures leave incomplete reports without secrets. These use SDK doubles; live
+failures leave incomplete reports without secrets. The dependency regression keeps
+Botocore's CRT login provider in the locked platform extra. These use SDK doubles; live
 SSO login, role assumption and protected-cloud acceptance remain separate gates.

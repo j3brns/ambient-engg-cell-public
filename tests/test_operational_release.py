@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import tempfile
+import tomllib
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -359,6 +360,12 @@ class SessionTests(unittest.TestCase):
         ):
             patcher.start()
             self.addCleanup(patcher.stop)
+
+    def test_platform_extra_installs_aws_login_provider_dependency(self):
+        project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
+        self.assertIn(
+            "botocore[crt]==1.43.118", project["project"]["optional-dependencies"]["platform"]
+        )
 
     def authenticate(self):
         release.authenticate(ACCOUNT, "apply", "ambient", self.packet)
