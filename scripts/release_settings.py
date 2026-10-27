@@ -85,3 +85,184 @@ def verify_object_encryption(head: dict, expected: dict) -> None:
         or head.get("BucketKeyEnabled", False) != expected["bucket_key_enabled"]
     ):
         raise ValueError("Runtime code object encryption differs from reviewed settings")
+
+
+ADMIN_STACK = "ambient-release-commissioning"
+SLR_NAME = "AWSServiceRoleForBedrockAgentCoreRuntimeIdentity"
+SLR_SERVICE = "runtime-identity.bedrock-agentcore.amazonaws.com"
+SLR_POLICY = (
+    "arn:aws:iam::aws:policy/aws-service-role/BedrockAgentCoreRuntimeIdentityServiceRolePolicy"
+)
+
+
+def ceiling_config(config: dict, runtime: dict) -> dict:
+    return {
+        **{
+            key: config[key]
+            for key in (
+                "account",
+                "region",
+                "runtime_name",
+                "model_id",
+                "guardrail_id",
+                "guardrail_version",
+            )
+        },
+        "bucket": runtime["code_bucket"],
+        "signal_bucket": runtime["signal_bucket"],
+        "code_kms_key_arn": runtime["code_encryption"]["key_arn"],
+        "code_bucket_key_enabled": runtime["code_encryption"]["bucket_key_enabled"],
+    }
+
+
+def check_admin_snapshot(directory, packet: dict) -> None:
+    import json
+
+    from infrastructure.runtime_access import (
+        runtime_boundary_arn,
+        runtime_ceiling,
+        runtime_role_arn,
+        runtime_trust,
+    )
+    from scripts.release_authorization import normalized, validate_authorization
+    from scripts.release_packet import artifact
+
+    snapshot = packet["snapshots"][ADMIN_STACK]
+    config = ceiling_config(packet["config"], packet["runtime"])
+    role_arn = runtime_role_arn(config["account"], config["runtime_name"])
+    boundary = runtime_boundary_arn(config["account"], config["runtime_name"])
+    expected = runtime_ceiling(config)
+    template = json.loads(artifact(directory, snapshot["template"]).read_text())
+    auth = json.loads(artifact(directory, snapshot["authorization"]).read_text())
+    validate_authorization(auth, config["account"])
+    check_admin_inventory(template, snapshot, role_arn, boundary)
+    if snapshot["role_ids"] != {arn: value["role_id"] for arn, value in auth["roles"].items()}:
+        raise ValueError("Admin role identity inventory is incomplete")
+    role = auth["roles"].get(role_arn)
+    if not role or (
+        role["role_id"] != snapshot["role_ids"].get(role_arn)
+        or role["path"] != "/ambient-agent-runtime/"
+        or role["boundary"] != boundary
+        or role["attached"] != []
+        or normalized(role["inline"]) != normalized({"RuntimeAccess": expected})
+        or normalized(role["trust"]) != normalized(runtime_trust(config))
+        or normalized(auth["policies"][boundary]["document"]) != normalized(expected)
+    ):
+        raise ValueError("Admin runtime authorization differs from the frozen configuration")
+    properties = template["Resources"]["RuntimeRole"]["Properties"]
+    if (
+        properties.get("RoleName") != role_arn.rsplit("/", 1)[-1]
+        or properties.get("Path") != "/ambient-agent-runtime/"
+        or properties.get("PermissionsBoundary") != {"Ref": "RuntimeBoundary"}
+        or normalized(properties.get("AssumeRolePolicyDocument"))
+        != normalized(runtime_trust(config))
+        or normalized(properties.get("Policies"))
+        != normalized([{"PolicyName": "RuntimeAccess", "PolicyDocument": expected}])
+        or normalized(template["Resources"]["RuntimeBoundary"]["Properties"]["PolicyDocument"])
+        != normalized(expected)
+    ):
+        raise ValueError("Admin runtime template differs from the frozen configuration")
+    check_identity_role(template, snapshot, auth, config["account"])
+
+
+def check_admin_inventory(template: dict, snapshot: dict, role: str, boundary: str) -> None:
+    resources = template["Resources"]
+    expected_types = (
+        ["AWS::IAM::Role"] * 5 + ["AWS::IAM::ManagedPolicy"] * 5 + ["AWS::IAM::ServiceLinkedRole"]
+    )
+    if sorted(item["Type"] for item in resources.values()) != sorted(expected_types):
+        raise ValueError("Admin commissioning must own all fixed IAM resources")
+    inventory = {item["logical_id"]: item for item in snapshot["resources"]}
+    if set(inventory) != set(resources) or any(
+        inventory[key]["type"] != resources[key]["Type"] for key in resources
+    ):
+        raise ValueError("Admin physical inventory differs from the commissioned template")
+    for logical, physical, kind in (
+        ("RuntimeRole", role.rsplit("/", 1)[-1], "AWS::IAM::Role"),
+        ("RuntimeBoundary", boundary, "AWS::IAM::ManagedPolicy"),
+        ("RuntimeIdentityServiceRole", SLR_NAME, "AWS::IAM::ServiceLinkedRole"),
+    ):
+        item = resources.get(logical, {})
+        if (
+            item.get("Type") != kind
+            or inventory[logical]["physical_id"] != physical
+            or item.get("DeletionPolicy") != "Retain"
+            or item.get("UpdateReplacePolicy") != "Retain"
+        ):
+            raise ValueError("Fixed admin IAM identity or retention differs")
+
+
+def check_identity_role(template: dict, snapshot: dict, auth: dict, account: str) -> None:
+    from scripts.release_authorization import normalized
+
+    path = f"/aws-service-role/{SLR_SERVICE}/"
+    arn = f"arn:aws:iam::{account}:role{path}{SLR_NAME}"
+    role = auth["roles"].get(arn)
+    trust = {
+        "Version": "2012-10-17",
+        "Statement": [
+            {"Effect": "Allow", "Principal": {"Service": SLR_SERVICE}, "Action": "sts:AssumeRole"}
+        ],
+    }
+    if not role or (
+        role["role_id"] != snapshot["role_ids"].get(arn)
+        or role["path"] != path
+        or role["boundary"] is not None
+        or role["attached"] != [SLR_POLICY]
+        or role["inline"] != {}
+        or normalized(role["trust"]) != normalized(trust)
+        or template["Resources"]["RuntimeIdentityServiceRole"]["Properties"].get("AWSServiceName")
+        != SLR_SERVICE
+    ):
+        raise ValueError("Admin runtime identity service role is absent or changed")
+
+
+def check_runtime_ownership(template: dict, resources: list, config: dict) -> None:
+    from infrastructure.runtime_access import runtime_role_arn
+
+    expected_role = runtime_role_arn(config["account"], config["runtime_name"])
+    owned = template["Resources"]
+    if (
+        set(owned) != {"Runtime"}
+        or owned["Runtime"]["Type"] != "AWS::BedrockAgentCore::Runtime"
+        or owned["Runtime"]["Properties"].get("RoleArn") != expected_role
+        or len(resources) != 1
+        or resources[0]["logical_id"] != "Runtime"
+        or resources[0]["type"] != "AWS::BedrockAgentCore::Runtime"
+    ):
+        raise ValueError("Routine runtime stack must own only Runtime using the fixed admin role")
+
+
+def admin_review(packet: dict, original: dict, desired: dict) -> dict:
+    import hashlib
+
+    from scripts.release_packet import canonical
+
+    return {
+        "schema": 1,
+        "source_revision": packet["source_revision"],
+        "account": packet["account"],
+        "region": packet["region"],
+        "stack_id": packet["snapshots"]["CDKToolkit"]["stack_id"],
+        "admin_required": original != desired,
+        "action": "admin_boundary_update",
+        "existing_template_sha256": hashlib.sha256(canonical(original)).hexdigest(),
+        "desired_template_sha256": hashlib.sha256(canonical(desired)).hexdigest(),
+    }
+
+
+def check_resource_identities(snapshot: dict) -> None:
+    resources = snapshot["resources"]
+    if not isinstance(resources, list) or any(
+        not isinstance(r, dict)
+        or set(r) != {"logical_id", "physical_id", "type"}
+        or not all(isinstance(v, str) and v for v in r.values())
+        for r in resources
+    ):
+        raise ValueError("Invalid resource identity inventory")
+    if len({r["logical_id"] for r in resources}) != len(resources):
+        raise ValueError("Duplicate resource identity")
+    if not isinstance(snapshot["outputs"], dict) or not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in snapshot["outputs"].items()
+    ):
+        raise ValueError("Invalid stack outputs")

@@ -18,6 +18,9 @@ from scripts.release_packet import (
     unlinked,
 )
 from scripts.release_settings import (
+    ADMIN_STACK,
+    admin_review,
+    check_admin_snapshot,
     discover_encryption,
     runtime_settings,
     verify_object_encryption,
@@ -69,7 +72,7 @@ def snapshot(directory: Path, name: str, config: dict, clients, optional=False) 
                 "type": value["ResourceType"],
             }
             resources.append(item)
-            if item["type"] == "AWS::IAM::Role":
+            if item["type"] in {"AWS::IAM::Role", "AWS::IAM::ServiceLinkedRole"}:
                 role = clients("iam").get_role(RoleName=item["physical_id"])["Role"]
                 role_ids[role["Arn"]] = role["RoleId"]
     return {
@@ -98,12 +101,14 @@ def identity_service_role(clients) -> bool:
         return True
     except Exception as error:
         if getattr(error, "response", {}).get("Error", {}).get("Code") == "NoSuchEntity":
-            return False
+            raise ValueError(
+                "Admin runtime identity service role must be commissioned first"
+            ) from error
         raise
 
 
 def snapshots(directory: Path, config: dict, stage: str, clients) -> dict:
-    result = {name: snapshot(directory, name, config, clients) for name in STACKS}
+    result = {name: snapshot(directory, name, config, clients) for name in (*STACKS, ADMIN_STACK)}
     runtime = snapshot(directory, RUNTIME_STACK, config, clients, optional=stage == "runtime")
     if runtime is not None:
         result[RUNTIME_STACK] = runtime
@@ -114,6 +119,7 @@ def prepare_runtime_package(directory, revision, config, snapshots, clients) -> 
     result = runtime_package(directory, revision, config, snapshots)
     result["code_encryption"] = discover_encryption(result["code_bucket"], config, clients)
     result["settings"] = runtime_settings(config, result)
+    check_admin_snapshot(directory, {"config": config, "runtime": result, "snapshots": snapshots})
     return result
 
 
@@ -175,6 +181,8 @@ def caller_roles(config: dict, platform: dict, clients) -> tuple[dict, dict]:
 
 
 def ready_runtime(config: dict, packet: dict, clients) -> dict:
+    from infrastructure.runtime_access import runtime_role_arn
+
     snapshot = packet["snapshots"][RUNTIME_STACK]
     arn = snapshot["outputs"]["AgentRuntimeArn"]
     runtime_id = arn.rsplit("/", 1)[-1]
@@ -183,7 +191,8 @@ def ready_runtime(config: dict, packet: dict, clients) -> dict:
         agentRuntimeId=runtime_id, endpointName="DEFAULT"
     )
     if (
-        current.get("status") != "READY"
+        current.get("roleArn") != runtime_role_arn(config["account"], config["runtime_name"])
+        or current.get("status") != "READY"
         or endpoint.get("status") != "READY"
         or endpoint.get("name") != "DEFAULT"
         or endpoint.get("agentRuntimeArn") != arn
@@ -381,6 +390,7 @@ def application(directory: Path, revision: str, config: dict, packet: dict, clie
         )["application_boundary"]
     )
     write_json(directory / "inputs/templates/CDKToolkit.json", desired)
+    write_json(directory / "inputs/admin-review.json", admin_review(packet, toolkit, desired))
     packet["templates"] = {
         "CDKToolkit": "inputs/templates/CDKToolkit.json",
         "amb-sandbox": "inputs/assembly/amb-sandbox.template.json",

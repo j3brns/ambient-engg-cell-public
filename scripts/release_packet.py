@@ -8,7 +8,14 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 from infrastructure.agent_access import validate_agent_access
-from scripts.release_settings import runtime_settings
+from scripts.release_settings import (
+    ADMIN_STACK,
+    admin_review,
+    check_admin_snapshot,
+    check_resource_identities,
+    check_runtime_ownership,
+    runtime_settings,
+)
 from scripts.review_agent_features import verify_operational
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +61,6 @@ PACKET_KEYS = {
 
 
 SIDE_EFFECTS = [
-    "AWSServiceRoleForBedrockAgentCoreRuntimeIdentity",
     "DEFAULT runtime endpoint",
     "Runtime workload identity",
     "Service-created runtime log group",
@@ -209,7 +215,7 @@ def prepare(directory: Path, revision: str, config: dict, stage: str, clients, r
     directory.mkdir(parents=True)
     (directory / "inputs").mkdir()
     packet = {
-        "schema": 1,
+        "schema": 2,
         "stage": stage,
         "source_revision": revision,
         "account": config["account"],
@@ -237,7 +243,7 @@ def prepare(directory: Path, revision: str, config: dict, stage: str, clients, r
 def check_snapshot(directory: Path, name: str, snapshot: dict, account: str) -> None:
     from scripts.release_live import validate_authorization
 
-    if name not in {*STACKS, RUNTIME_STACK} or not isinstance(snapshot, dict):
+    if name not in {*STACKS, ADMIN_STACK, RUNTIME_STACK} or not isinstance(snapshot, dict):
         raise ValueError("Unexpected snapshot")
     expected = {
         "stack_id",
@@ -280,23 +286,6 @@ def check_snapshot(directory: Path, name: str, snapshot: dict, account: str) -> 
             raise ValueError("Snapshot role identity is invalid")
 
 
-def check_resource_identities(snapshot: dict) -> None:
-    resources = snapshot["resources"]
-    if not isinstance(resources, list) or any(
-        not isinstance(r, dict)
-        or set(r) != {"logical_id", "physical_id", "type"}
-        or not all(isinstance(v, str) and v for v in r.values())
-        for r in resources
-    ):
-        raise ValueError("Invalid resource identity inventory")
-    if len({r["logical_id"] for r in resources}) != len(resources):
-        raise ValueError("Duplicate resource identity")
-    if not isinstance(snapshot["outputs"], dict) or not all(
-        isinstance(k, str) and isinstance(v, str) for k, v in snapshot["outputs"].items()
-    ):
-        raise ValueError("Invalid stack outputs")
-
-
 def check_runtime_package(directory: Path, packet: dict) -> None:
     runtime, config = packet["runtime"], packet["config"]
     keys = {
@@ -336,6 +325,11 @@ def check_runtime_package(directory: Path, packet: dict) -> None:
         "snapshots"
     ]["amb-sandbox-MultiAgent"]["outputs"].get("SignalUploadsBucketName"):
         raise ValueError("Runtime artifact or signal bucket differs from the existing stack")
+    if not any(
+        r["type"] == "AWS::S3::Bucket" and r["physical_id"] == runtime["signal_bucket"]
+        for r in packet["snapshots"]["amb-sandbox-MultiAgent"]["resources"]
+    ):
+        raise ValueError("Runtime signal bucket is not owned by the existing platform stack")
     archive = artifact(directory, runtime["package"])
     review = json.loads(artifact(directory, runtime["review"]).read_text())
     if digest(archive) != runtime["zip_sha256"] or review["zip_sha256"] != runtime["zip_sha256"]:
@@ -398,7 +392,7 @@ def verify_packet(directory: Path, revision: str, approved: str, stage: str) -> 
     if (
         not isinstance(packet, dict)
         or set(packet) != PACKET_KEYS
-        or packet["schema"] != 1
+        or packet["schema"] != 2
         or type(packet["schema"]) is not int
     ):
         raise ValueError("Unexpected packet schema")
@@ -412,7 +406,7 @@ def verify_packet(directory: Path, revision: str, approved: str, stage: str) -> 
     config = validate_config(packet["config"])
     if (
         packet["expected_side_effects"] != SIDE_EFFECTS
-        or type(packet["runtime_identity_service_role_present"]) is not bool
+        or packet["runtime_identity_service_role_present"] is not True
     ):
         raise ValueError("Unreviewed runtime service side effects")
     if (packet["account"], packet["region"]) != (config["account"], config["region"]):
@@ -421,6 +415,7 @@ def verify_packet(directory: Path, revision: str, approved: str, stage: str) -> 
         raise ValueError("Packet inputs changed")
     check_snapshots(directory, packet)
     check_runtime_package(directory, packet)
+    check_admin_snapshot(directory, packet)
     if stage == "application":
         check_application(directory, packet)
     elif packet["templates"]:
@@ -430,10 +425,20 @@ def verify_packet(directory: Path, revision: str, approved: str, stage: str) -> 
 
 def check_snapshots(directory: Path, packet: dict) -> None:
     snapshots = packet["snapshots"]
-    if not set(STACKS) <= set(snapshots) or set(snapshots) - {*STACKS, RUNTIME_STACK}:
+    if not {*STACKS, ADMIN_STACK} <= set(snapshots) or set(snapshots) - {
+        *STACKS,
+        ADMIN_STACK,
+        RUNTIME_STACK,
+    }:
         raise ValueError("Missing or unexpected stack snapshots")
     for name, snapshot in snapshots.items():
         check_snapshot(directory, name, snapshot, packet["account"])
+        if name == RUNTIME_STACK:
+            check_runtime_ownership(
+                json.loads(artifact(directory, snapshot["template"]).read_text()),
+                snapshot["resources"],
+                packet["config"],
+            )
 
 
 def check_application(directory: Path, packet: dict) -> None:
@@ -481,5 +486,9 @@ def check_application(directory: Path, packet: dict) -> None:
             runtime["callers"],
         )["application_boundary"]
     )
+    if json.loads(artifact(directory, "inputs/admin-review.json").read_text()) != admin_review(
+        packet, old, desired
+    ):
+        raise ValueError("Admin boundary review does not match the sealed proposal")
     if desired != expected:
         raise ValueError("Bootstrap changes exceed the selected boundary update")

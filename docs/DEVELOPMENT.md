@@ -244,3 +244,5 @@ using that external role; code versions cannot alter IAM. The pure
 `infrastructure/runtime_access.py` factory owns the reviewed Nova Lite, guardrail,
 signal bucket, code-prefix and KMS scopes. Model or data-scope changes need a new
 administrator proposal. Code artifacts remain content-addressed and version pinned.
+
+Operational packet preparation now requires ambient-release-commissioning in both stages. The admin stack owns the fixed runtime role, matching stable boundary and runtime-identity service-linked role; runtime deployment owns only Runtime. Existing operational configuration fields remain unchanged, with runtime role identity derived from account/name and frozen policy scope compared to discovered buckets/encryption. Application preparation seals inputs/admin-review.json beside the exact boundary-only Toolkit proposal. A required admin update is a review artifact, not routine deployment authority: after separately approved admin application, prepare a fresh source-bound packet before routine planning. No preparation path creates the service role or updates IAM.
