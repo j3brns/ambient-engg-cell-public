@@ -135,3 +135,5 @@ The operational runtime uses version-specific GetObjectVersion access for its co
 
 
 `python -m infrastructure.agent_runtime_stack --settings <reviewed-json> --output <fresh-directory>` applies AwsSolutionsChecks and fails on any unsuppressed CDK warning/error. The runtime role and its own boundary have only resource-specific IAM5 exceptions: generated runtime log names/streams,read-only selected signal objects,and Resource:* for regional log discovery and namespace-constrained metrics. The accompanying action/resource/condition contracts prevent that last exception from concealing a future policy expansion. This strict gate is specific to the new runtime stack; it does not rewrite the existing application's separately reviewed warning policy. Inspect the generated nag CSV alongside the template before commissioning.
+
+Runtime package inputs must be ordinary tracked files/directories,not symlinks to external sources; the builder verifies this before staging so the source revision binds the copied bytes.

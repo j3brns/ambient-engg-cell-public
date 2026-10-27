@@ -134,3 +134,30 @@ def test_source_binding_rejects_dirty_copied_root_files(tmp_path, relative):
     target.write_text("unreviewed executable source or licence")
     with pytest.raises(ValueError, match="Commit runtime source"):
         source_revision(tmp_path)
+
+
+def test_source_binding_rejects_committed_links_before_copy(tmp_path):
+    repository = tmp_path / "repo"
+    target = repository / "src/ambient_cell/__init__.py"
+    target.parent.mkdir(parents=True)
+    outside = tmp_path / "outside.py"
+    outside.write_text("outside revision")
+    target.symlink_to(outside)
+    subprocess.run(["git", "init", "-q"], cwd=repository, check=True)
+    subprocess.run(["git", "add", "."], cwd=repository, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "commit",
+            "-qm",
+            "fixture",
+        ],
+        cwd=repository,
+        check=True,
+    )
+    with pytest.raises(ValueError, match="symlinks"):
+        source_revision(repository)

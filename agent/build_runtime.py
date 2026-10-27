@@ -149,6 +149,10 @@ def source_revision(repository: Path) -> str:
         "pyproject.toml",
         "uv.lock",
     ]
+    for relative in paths:
+        source = repository / relative
+        if source.is_symlink() or any(path.is_symlink() for path in source.rglob("*")):
+            raise ValueError("Runtime source inputs must not contain symlinks")
     dirty = subprocess.check_output(
         ["git", "status", "--porcelain", "--untracked-files=all", "--", *paths],
         cwd=repository,
