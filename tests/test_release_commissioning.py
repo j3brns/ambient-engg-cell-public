@@ -116,6 +116,88 @@ class CommissioningTests(unittest.TestCase):
                 self.assertEqual((directory / "commissioning.json").read_bytes(), before)
                 self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
 
+    def test_old_mutable_ceiling_commissioning_schema_is_rejected(self):
+        import hashlib
+
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "old"
+
+            def synthesize(config, output):
+                output.mkdir()
+                (output / "roles.json").write_text('{"Resources":{}}')
+                return {"Resources": {}}
+
+            with (
+                patch.object(packet, "require_source"),
+                patch.object(packet, "synthesize", side_effect=synthesize),
+            ):
+                packet.prepare(directory, REVISION, settings(), operational())
+                manifest = directory / "commissioning.json"
+                value = json.loads(manifest.read_text())
+                value["schema"] = 1
+                raw = packet.canonical(value)
+                manifest.write_bytes(raw)
+                with self.assertRaises(ValueError):
+                    packet.verify(directory, REVISION, hashlib.sha256(raw).hexdigest())
+
+    def test_boundary_export_is_admin_only_and_does_not_grant_execution(self):
+        from scripts import release_packet, release_settings
+
+        with tempfile.TemporaryDirectory() as temporary:
+            release = Path(temporary) / "application"
+            inputs = release / "inputs"
+            inputs.mkdir(parents=True)
+            old = {
+                "Resources": {
+                    "SandboxApplicationBoundary": {
+                        "Properties": {"PolicyDocument": {"Statement": []}}
+                    }
+                }
+            }
+            desired = json.loads(json.dumps(old))
+            desired["Resources"]["SandboxApplicationBoundary"]["Properties"]["PolicyDocument"][
+                "Statement"
+            ] = [{"Effect": "Deny", "Action": "iam:*", "Resource": "*"}]
+            (inputs / "old.json").write_text(json.dumps(old))
+            (inputs / "desired.json").write_text(json.dumps(desired))
+            source = {
+                "source_revision": REVISION,
+                "account": "619827396949",
+                "region": "us-east-1",
+                "snapshots": {
+                    "CDKToolkit": {
+                        "stack_id": "fixed-stack-id",
+                        "template": "inputs/old.json",
+                        "role_arn": None,
+                        "parameters": [{"ParameterKey": "Keep", "ParameterValue": "original"}],
+                    }
+                },
+                "templates": {"CDKToolkit": "inputs/desired.json"},
+                "runtime": {
+                    "arn": "fixed-runtime-arn",
+                    "callers": {"chat_execution": "fixed-role-arn"},
+                    "caller_role_ids": {"chat_execution": "fixed-role-id"},
+                },
+            }
+            output = Path(temporary) / "admin-review"
+            with (
+                patch.object(packet, "require_source"),
+                patch.object(release_packet, "verify_packet", return_value=source) as verify,
+            ):
+                digest = packet.prepare_boundary(output, REVISION, release, "a" * 64)
+            verify.assert_called_once_with(release, REVISION, "a" * 64, "application")
+            review = json.loads((output / "admin-boundary.json").read_text())
+            self.assertEqual(len(digest), 64)
+            self.assertEqual(review["parameters"], source["snapshots"]["CDKToolkit"]["parameters"])
+            self.assertTrue(review["use_previous_parameters"])
+            self.assertTrue(review["routine_execution_forbidden"])
+            self.assertTrue(review["admin_required"])
+            self.assertFalse(review["approved"])
+            self.assertEqual(
+                review["desired_template_sha256"],
+                release_settings.admin_review(source, old, desired)["desired_template_sha256"],
+            )
+
     def test_unknown_action_cannot_expand_trust(self):
         with self.assertRaises(ValueError):
             setup.trust(settings(), "destroy")

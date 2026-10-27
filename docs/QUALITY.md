@@ -267,3 +267,7 @@ Administrator IAM synthesis checks require each of the five roles to attach its
 ceiling as both its sole managed identity policy and permissions boundary, without
 an inline duplicate. The eleven-resource template must fit the 51,200-byte direct
 CloudFormation template limit; runtime IAM and service-role retention is unchanged.
+
+Admin handoff tests reject old mutable-IAM commissioning schemas and export only source-bound,administrator-required boundary proposals with preserved parameters and routine-execution prohibition. The command performs no AWS calls. Live ceiling/source-drift and direct/indirect IAM escape tests remain separate from template synthesis.
+
+The admin commissioning packet schema is now2 and describes11IAMresources; oldmutable-ceiling proposals are explicitly rejected. Stable policies are reused as both role identity grants and permission boundaries,avoiding duplicated documents.

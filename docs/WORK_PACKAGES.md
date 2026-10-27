@@ -112,3 +112,8 @@ Serial receipts: adapterscc06c4d/3f722b0 integrated asc4a8232/dc628d2; GitLab re
 ## GitHub release commissioning packet —27 October2026
 
 Root integrates in /home/julesb/ambient-release-commissioning,branchfeat/operational-release-commissioning,from mergedPR28/main e6b4b81. agent_runtime owns direct sealed asset publication and encryption drift checks in isolated branches; operational_packet owns exact KMS discovery/runtime scope in isolatedwork/runtime-code-kms; chat_permissions owns pure action-policy generation/counterexamples in isolatedwork/release-permissions. Root owns typed commissioning stack,offline GitHub request/approval packet,tests and existing owning documentation. Separate indexes/worktrees and serial cherry-picks preserve earlier work. The owner selected GitHub only. All AWS diagnostics use read-only AWS CLI; no IAM/provider/environment/resource mutation or source merge is authorised by this preparation task.
+
+
+## Stable admin ceilings —27 October2026
+
+Root integration /home/julesb/ambient-admin-ceilings frommain6ab81f44 ownsCLIadminhandoff,docs and verification. Infra/operational_packet owns runtime_access/runtime-only stack/adminIAM; permission/chat_permissions owns explicitroutine IAM denies and sourceexecutor contracts; packet/adapters owns mandatoryfrozenadmin snapshots/sourceCIprofile checks; cloud/agent_runtime owns routine scope/admin gate/live executorproof. Independent reviewer remains read-only. All useisolatedbranches/worktrees/indexes; no cloud/IAMchanges are authorised by implementation. Profileambient is debug-readonly. Earliermutable-IAM eight-resource packets are retired.
