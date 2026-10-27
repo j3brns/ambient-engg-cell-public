@@ -194,3 +194,26 @@ not grant the preparer permissions. The packet records the resolved key ARN and
 bucket-key mode. The runtime role and boundary receive only `kms:Decrypt` for
 that key, restricted to S3, the owning account and the code object context
 (or bucket context when bucket keys are enabled). No key policies or grants change.
+`infrastructure.release_permissions.build_permissions` is the offline owner for the
+four operational action policies. It validates the existing account, region,
+bootstrap bucket, observed IAM inventory, scheduler/queue/table and encryption key;
+it performs no SDK calls. Plan publishes only conditional new S3 objects and
+creates named change sets, with no role assumption or execution grant. Apply
+executes only the three release stacks and administers the exact runtime role,
+runtime boundary and application boundary. Existing CDK roles are read-only inputs;
+only the platform's existing execution role may be passed to CloudFormation.
+Read-only IAM metadata uses the derived application path and fixed CDK qualifier
+patterns to fit the 6144-character managed-policy limit. AWS-managed policies are
+read as metadata, never attached by these grants. Encryption discovery is separate
+from key use: decrypt/data-key grants require the exact key, S3 service, account
+and bootstrap object encryption context.
+
+These policies do not enforce approved policy contents. Apply's named IAM policy
+writes remain privileged administration. AgentCore runtime creation requires a
+regional wildcard resource; mapping enumeration also requires a wildcard. Workload
+identity creation/deletion covers the default directory and the selected agent-name
+prefix for service lifecycle/rollback. No VPC, capacity-provider, credential-provider,
+model invocation, runtime invocation or GitLab trust is introduced. Trust and
+protected-environment configuration have a separate commissioning owner. The
+source checks and review packet remain necessary; this generator does not grant
+cloud execution approval.

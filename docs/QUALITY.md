@@ -205,3 +205,11 @@ Runtime code encryption tests cover unchanged AES256 permissions, exact regional
 AWS-managed S3 key discovery, default-disabled bucket keys, and Decrypt restricted
 to S3, the account and the object encryption context (bucket context with bucket
 keys). Preparation rejects key or object-encryption drift before sealing inputs.
+Operational commissioning policy tests evaluate effective action/resource/condition
+matches, including wrong accounts/resources, missing conditional-write headers,
+CloudFormation role/name bindings, exact IAM mutation scope, required runtime
+boundary at role creation, PassRole service restrictions, service-linked/workload
+identity scope, encryption context and intentional wildcard disclosures. All four
+policies are checked against the 6144-character managed-policy ceiling with the
+observed AWS-managed policy metadata inventory. Offline matching tests do not
+replace IAM Access Analyzer, CloudFormation review or live permissions evidence.
