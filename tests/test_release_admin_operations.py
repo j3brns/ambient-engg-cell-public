@@ -215,6 +215,7 @@ class AdminOperationsTests(unittest.TestCase):
             patch.object(admin, "check_plan", return_value=(self.desired, self.old)),
             patch.object(admin, "_inspect", return_value={"execution_status": "AVAILABLE"}),
             patch.object(admin, "_snapshot", return_value=current),
+            patch.object(admin, "verify_toolkit_authorization"),
         ):
             self.cfn.execute_change_set.side_effect = TimeoutError("PRIVATE_PROVIDER_BODY")
             with self.assertRaises(TimeoutError):
@@ -229,6 +230,41 @@ class AdminOperationsTests(unittest.TestCase):
         self.assertNotIn(
             "PRIVATE_PROVIDER_BODY", (self.directory / "admin-state/transaction.json").read_text()
         )
+
+    def test_preapply_toolkit_iam_drift_blocks_execution(self):
+        plan = {
+            "review_sha256": "a" * 64,
+            "packet_sha256": "a" * 64,
+            "stack_name": "CDKToolkit",
+            "stack_id": self.review["stack_id"],
+            "change_set_name": "ambient-admin-boundary-abc",
+            "change_set_id": (
+                f"arn:aws:cloudformation:us-east-1:{ACCOUNT}:changeSet/"
+                "ambient-admin-boundary-abc/def"
+            ),
+        }
+        current = {
+            "StackId": plan["stack_id"],
+            "StackStatus": "UPDATE_COMPLETE",
+            "RoleARN": None,
+            "Parameters": self.review["parameters"],
+        }
+        with (
+            patch.object(admin, "check_plan", return_value=(self.desired, self.old)),
+            patch.object(admin, "_load", return_value=(plan, b"{}")),
+            patch.object(admin, "_inspect", return_value={"execution_status": "AVAILABLE"}),
+            patch.object(admin, "_snapshot", return_value=current),
+            patch.object(
+                admin,
+                "verify_toolkit_authorization",
+                side_effect=ValueError("live IAM drift"),
+            ),
+        ):
+            with self.assertRaisesRegex(ValueError, "live IAM drift"):
+                admin.apply(
+                    "boundary", self.directory, self.review, plan, self.clients, self.report
+                )
+        self.cfn.execute_change_set.assert_not_called()
 
     def test_cross_authority_plan_is_rejected(self):
         plan = {

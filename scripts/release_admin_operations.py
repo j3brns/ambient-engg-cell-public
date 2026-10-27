@@ -411,6 +411,8 @@ def apply(kind: str, directory: Path, review: dict, plan: dict, clients, report)
         _snapshot(cfn, plan, previous)
         if previous is None:
             _absent_identities(directory, review, desired, clients)
+        else:
+            verify_toolkit_authorization(directory, review, desired, clients, completed=False)
         journal.record("execute", requested=True, token=token, change_set_id=plan["change_set_id"])
         report.checkpoint("admin_apply")
         cfn.execute_change_set(
