@@ -301,3 +301,15 @@ Schema 3 rejects earlier OIDC commissioning packets and writes a local authority
 plan with no GitHub environment requests. Session credentials never enter artifacts.
 
 Release schema3 includes authority={authority_mode,source_role_arn,source_role_id}, derived from the committed local-sso commissioning configuration. Operational application configuration remains unchanged. The profile name is a local CLI selection and is not an artifact authority field. Packet verification requires exact equality to the source authority before checking live-snapshot bindings; old GitHub-mode packets must be prepared again. Current SSO caller and target-role identity checks remain the CLI owner’s responsibility, with credentials kept out of packets. Local authentication does not supply the separate packet/plan/admin approvals.
+The local operational CLI reads its authority from committed commissioning
+settings and checks packet/plan approval and clean source before authentication.
+`--profile` selects the SSO profile (otherwise `AWS_PROFILE`, then `ambient`).
+The source session may only identify itself, read the exact source/action role
+identities and assume the fixed role for the requested action. The source and
+assumed identities must match their expected account, role name and RoleId.
+All operational and diagnostic clients use the verified temporary action session;
+missing or expired credentials fail without falling back to SSO. Credentials
+remain in memory, are never exported, and are discarded when the CLI finishes.
+SDK clients and credential-provider clients ignore configured endpoint overrides.
+The 3600-second action session is never renewed automatically during a release;
+unknown outcomes retain the existing reconciliation requirements.

@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from scripts.sandbox_reporting import OperationReport, reporting_failure, utc_now
@@ -14,6 +15,8 @@ from scripts.sandbox_reporting import OperationReport, reporting_failure, utc_no
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "dist/verification/operational-release.json"
 ACTIONS = ("prepare", "plan", "apply", "verify")
+_SESSION = None
+_SESSION_EXPIRY = None
 
 
 def unique_object(pairs):
@@ -58,8 +61,14 @@ def read_plan(directory: Path, packet: dict, approved: str) -> dict:
     if hashlib.sha256(data).hexdigest() != approved:
         raise ValueError("Release plan approval mismatch")
     plan = decode(data.decode())
-    if plan.get("schema") != 1 or any(
-        plan.get(key) != packet[key] for key in ("source_revision", "stage", "account", "region")
+    if (
+        not isinstance(packet.get("authority"), dict)
+        or plan.get("schema") != 2
+        or plan.get("authority") != packet.get("authority")
+        or any(
+            plan.get(key) != packet[key]
+            for key in ("source_revision", "stage", "account", "region")
+        )
     ):
         raise ValueError("Plan identity does not match packet")
     if (
@@ -108,23 +117,125 @@ def validate(args, action: str) -> tuple[dict, dict | None]:
     return packet, plan
 
 
-def clients(service: str):
-    import boto3
+def sdk_client(session, service):
     from botocore.config import Config
 
-    # Mutations are reconciled by the cloud owner, never blindly retried by the SDK.
-    return boto3.client(
-        service,
+    config = Config(
         region_name="us-east-1",
-        config=Config(connect_timeout=5, read_timeout=30, retries={"total_max_attempts": 1}),
+        ignore_configured_endpoint_urls=True,
+        connect_timeout=5,
+        read_timeout=30,
+        retries={"total_max_attempts": 1},
     )
+    # Credential-provider clients (including SSO refresh) inherit this default too.
+    session._session.set_default_client_config(config)
+    return session.client(service, region_name="us-east-1", config=config)
 
 
-def identity(account: str) -> None:
-    if not re.fullmatch(r"[0-9]{12}", account):
-        raise ValueError("Configure AWS_ACCOUNT_ID")
-    if clients("sts").get_caller_identity()["Account"] != account:
-        raise ValueError("Wrong release AWS account")
+def clients(service: str):
+    if (
+        _SESSION is None
+        or _SESSION_EXPIRY is None
+        or _SESSION_EXPIRY <= datetime.now(timezone.utc) + timedelta(seconds=60)
+    ):
+        raise RuntimeError("No verified bounded action session is available")
+    return sdk_client(_SESSION, service)
+
+
+def assumed_identity(value, account, role_name, role_id):
+    expected = rf"arn:aws:sts::{account}:assumed-role/{re.escape(role_name)}/[A-Za-z0-9_+=,.@-]+"
+    if (
+        value.get("Account") != account
+        or not re.fullmatch(expected, value.get("Arn", ""))
+        or not value.get("UserId", "").startswith(role_id + ":")
+    ):
+        raise ValueError("AWS session identity does not match the approved role")
+
+
+def source_authority(account, packet):
+    from scripts.release_settings import authority_binding
+
+    authority = authority_binding()
+    if (
+        authority.get("authority_mode") != "local-sso"
+        or not authority.get("source_role_arn", "").startswith(
+            f"arn:aws:iam::{account}:role/aws-reserved/sso.amazonaws.com/"
+        )
+        or not re.fullmatch(r"AROA[A-Z0-9]+", authority.get("source_role_id", ""))
+    ):
+        raise ValueError("Exact local SSO source authority required")
+    if packet is not None and packet.get("authority") != authority:
+        raise ValueError("Packet authority differs from the checked-out source")
+    return authority
+
+
+def authenticate(account: str, action: str, profile: str, packet=None) -> None:
+    global _SESSION, _SESSION_EXPIRY
+    _SESSION = None
+    _SESSION_EXPIRY = None
+    if not re.fullmatch(r"[0-9]{12}", account) or action not in ACTIONS or not profile:
+        raise ValueError("Exact account, action and local profile required")
+    authority = source_authority(account, packet)
+    target = f"arn:aws:iam::{account}:role/ambient-release/ambient-release-{action}"
+    target_id = (
+        None
+        if packet is None
+        else packet["snapshots"]["ambient-release-commissioning"]["role_ids"].get(target)
+    )
+    if packet is not None and not re.fullmatch(r"AROA[A-Z0-9]+", target_id or ""):
+        raise ValueError("Approved action role identity is missing")
+    import boto3
+
+    source = boto3.Session(profile_name=profile, region_name="us-east-1")
+    sts = sdk_client(source, "sts")
+    source_name = authority["source_role_arn"].rsplit("/", 1)[-1]
+    assumed_identity(sts.get_caller_identity(), account, source_name, authority["source_role_id"])
+    iam = sdk_client(source, "iam")
+    role = iam.get_role(RoleName=source_name)["Role"]
+    if (
+        role.get("Arn") != authority["source_role_arn"]
+        or role.get("RoleId") != authority["source_role_id"]
+    ):
+        raise ValueError("Local SSO source role has changed")
+    if packet is None:
+        target_role = iam.get_role(RoleName=f"ambient-release-{action}")["Role"]
+        target_id = target_role.get("RoleId", "")
+        if target_role.get("Arn") != target or not re.fullmatch(r"AROA[A-Z0-9]+", target_id):
+            raise ValueError("Bounded action role identity is invalid")
+    response = sts.assume_role(
+        RoleArn=target, RoleSessionName=f"ambient-local-{action}", DurationSeconds=3600
+    )
+    credentials = response["Credentials"]
+    validate_credentials(credentials)
+    scoped = boto3.Session(
+        aws_access_key_id=credentials["AccessKeyId"],
+        aws_secret_access_key=credentials["SecretAccessKey"],
+        aws_session_token=credentials["SessionToken"],
+        region_name="us-east-1",
+    )
+    assumed_identity(
+        sdk_client(scoped, "sts").get_caller_identity(),
+        account,
+        f"ambient-release-{action}",
+        target_id,
+    )
+    _SESSION = scoped
+    _SESSION_EXPIRY = credentials["Expiration"]
+
+
+def validate_credentials(credentials):
+    if not isinstance(credentials, dict) or any(
+        not isinstance(credentials.get(key), str) or not credentials[key].strip()
+        for key in ("AccessKeyId", "SecretAccessKey", "SessionToken")
+    ):
+        raise ValueError("Assumption did not return complete temporary credentials")
+    expiry = credentials.get("Expiration")
+    if (
+        not isinstance(expiry, datetime)
+        or expiry.tzinfo is None
+        or expiry <= datetime.now(timezone.utc) + timedelta(seconds=60)
+    ):
+        raise ValueError("Assumed action session is expired or incomplete")
 
 
 def adapter(args, action: str) -> int:
@@ -177,7 +288,7 @@ def execute(args, report: OperationReport) -> None:
         if config.get("account") != account or config.get("region") != "us-east-1":
             raise ValueError("Release config target mismatch")
         report.checkpoint("identity_check")
-        identity(account)
+        authenticate(account, args.command, args.profile)
         report.checkpoint("release_prepare")
         prepare(args.directory, args.revision, config, args.stage, clients, report)
         record_identity(report, args.directory)
@@ -189,7 +300,7 @@ def execute(args, report: OperationReport) -> None:
     packet, plan = validate(args, args.command)
     record_identity(report, args.directory, plan is not None)
     report.checkpoint("identity_check")
-    identity(packet["account"])
+    authenticate(packet["account"], args.command, args.profile, packet)
     from scripts import release_cloud
 
     report.checkpoint("release_" + args.command)
@@ -238,6 +349,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--revision", required=True)
     result.add_argument("--directory", type=Path, default=ROOT / "dist/operational-release")
     result.add_argument("--config", type=Path)
+    result.add_argument("--profile", default=os.environ.get("AWS_PROFILE", "ambient"))
     result.add_argument(
         "--approved-sha256", default=os.environ.get("OPERATIONAL_APPROVED_PACKET_SHA256", "")
     )
@@ -283,6 +395,9 @@ def finish_failure(report: OperationReport, error: Exception) -> None:
 
 
 def main() -> int:
+    global _SESSION, _SESSION_EXPIRY
+    _SESSION = None
+    _SESSION_EXPIRY = None
     report = None
     try:
         args = parser().parse_args()
@@ -325,6 +440,9 @@ def main() -> int:
         return 1
     except Exception:
         return reporting_failure(report)
+    finally:
+        _SESSION = None
+        _SESSION_EXPIRY = None
 
 
 if __name__ == "__main__":
