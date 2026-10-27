@@ -92,6 +92,7 @@ class CommissioningTests(unittest.TestCase):
             def synthesize(config, output):
                 output.mkdir()
                 (output / "roles.json").write_text('{"Resources":{}}')
+                return {"Resources": {}}
 
             with (
                 patch.object(packet, "require_source"),

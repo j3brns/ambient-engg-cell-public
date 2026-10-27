@@ -25,7 +25,11 @@ def prepare(output: Path, revision: str, settings: dict, operational: dict) -> s
     (inputs / "github-environments.json").write_bytes(canonical(plan))
     documents = build_permissions(settings["permissions"])
     (inputs / "permissions.json").write_bytes(canonical(documents))
-    synthesize(settings, inputs / "assembly")
+    template = synthesize(settings, inputs / "assembly")
+    compact_template = canonical(template)
+    if len(compact_template) > 51200:
+        raise ValueError("Commissioning template exceeds direct review limit")
+    (inputs / "commissioning-template.json").write_bytes(compact_template)
     review = {
         "schema": 1,
         "source_revision": revision,

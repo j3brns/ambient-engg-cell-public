@@ -231,3 +231,5 @@ JSON assets. Only the exact packet-bound platform template is excluded from CDK
 asset uploads, after its sealed hash is checked; the versioned operational
 template prefix owns that upload. Other JSON/file assets remain selected, and
 a changed template fails validation even though its duplicate upload is skipped.
+
+The commissioning packet retains both the emitted assembly and a canonical compact template within CloudFormation's direct validation size bound, so IAM review does not require uploading a template first.
