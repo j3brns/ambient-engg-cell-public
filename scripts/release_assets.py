@@ -161,7 +161,8 @@ def publish(
 
 
 def platform_assets(directory: Path, packet: dict):
-    assembly = cf.safe_file(directory, packet["templates"]["amb-sandbox-MultiAgent"]).parent
+    platform_template = cf.safe_file(directory, packet["templates"]["amb-sandbox-MultiAgent"])
+    assembly = platform_template.parent
     manifest = json.loads(sealed_file(directory, packet, assembly / "manifest.json"))
     validate_assets(assembly, manifest["artifacts"], packet["account"])
     platform = manifest["artifacts"]["amb-sandbox-MultiAgent"]
@@ -178,6 +179,8 @@ def platform_assets(directory: Path, packet: dict):
             local = cf.safe_file(assembly, source["path"])
             files = source_files(directory, packet, local) if source["packaging"] == "zip" else None
             data = zip_bytes(files) if files is not None else sealed_file(directory, packet, local)
+            if local == platform_template:
+                continue  # Published separately with a pinned version under the template prefix.
             for destination in asset["destinations"].values():
                 key = destination["objectKey"]
                 if not re.fullmatch(r"[a-f0-9]{64}\.(zip|json)", key):

@@ -225,3 +225,9 @@ wrong object key or bucket-key settings, and bucket drift blocking publishing
 and apply before writes. Legacy AES256 application ZIP reuse remains covered
 alongside strict encryption verification for newly uploaded objects and runtime
 code. These tests use injected clients and do not change AWS encryption settings.
+
+The publisher regression includes the CDK stack-template file alongside ZIP and
+JSON assets. Only the exact packet-bound platform template is excluded from CDK
+asset uploads, after its sealed hash is checked; the versioned operational
+template prefix owns that upload. Other JSON/file assets remain selected, and
+a changed template fails validation even though its duplicate upload is skipped.

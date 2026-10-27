@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import io
+import json
 import tempfile
 import unittest
 import zipfile
@@ -222,3 +223,82 @@ class DirectChangeSetTests(unittest.TestCase):
                 )
             cfn.create_change_set.assert_called_once()
             cfn.execute_change_set.assert_not_called()
+
+
+class ManifestAssetTests(unittest.TestCase):
+    def test_bound_platform_template_only_is_excluded(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            assembly = directory / "inputs" / "assembly"
+            assembly.mkdir(parents=True)
+            template = "amb-sandbox-MultiAgent.template.json"
+            (assembly / template).write_text('{"Resources": {}}')
+            (assembly / "other.json").write_text('{"data": "keep"}')
+            code = assembly / "asset.code"
+            code.mkdir()
+            (code / "index.py").write_text("pass")
+            account = "619827396949"
+            bucket = f"cdk-hnb659fds-assets-{account}-us-east-1"
+            entries = {}
+            for identity, source, packaging, suffix in (
+                (
+                    "27552e54b10791636bdadcdcbe038525a97b5a2474854bde2c8e434172d42179",
+                    template,
+                    "file",
+                    "json",
+                ),
+                ("b" * 64, "asset.code", "zip", "zip"),
+                ("c" * 64, "other.json", "file", "json"),
+            ):
+                entries[identity] = {
+                    "source": {"path": source, "packaging": packaging},
+                    "destinations": {
+                        f"{account}-us-east-1-2c22fdae": {
+                            "bucketName": bucket,
+                            "objectKey": f"{identity}.{suffix}",
+                            "region": "us-east-1",
+                            "assumeRoleArn": f"arn:${{AWS::Partition}}:iam::{account}:role/cdk-hnb659fds-file-publishing-role-{account}-us-east-1",
+                        }
+                    },
+                }
+            (assembly / "platform.assets.json").write_text(
+                json.dumps({"version": "55.0.0", "files": entries, "dockerImages": {}})
+            )
+            (assembly / "manifest.json").write_text(
+                json.dumps(
+                    {
+                        "version": "55.0.0",
+                        "artifacts": {
+                            "amb-sandbox-MultiAgent": {
+                                "type": "aws:cloudformation:stack",
+                                "dependencies": ["platform.assets"],
+                            },
+                            "platform.assets": {
+                                "type": "cdk:asset-manifest",
+                                "properties": {"file": "platform.assets.json"},
+                            },
+                        },
+                    }
+                )
+            )
+            packet = {
+                "account": account,
+                "templates": {"amb-sandbox-MultiAgent": f"inputs/assembly/{template}"},
+                "files": {
+                    path.relative_to(directory).as_posix(): hashlib.sha256(
+                        path.read_bytes()
+                    ).hexdigest()
+                    for path in assembly.rglob("*")
+                    if path.is_file()
+                },
+            }
+            published = list(assets.platform_assets(directory, packet))
+            self.assertEqual(
+                [item[0]["objectKey"] for item in published],
+                ["b" * 64 + ".zip", "c" * 64 + ".json"],
+            )
+            self.assertTrue(assets.equivalent_zip(published[0][1], {"index.py": b"pass"}))
+            self.assertEqual(published[1][1], b'{"data": "keep"}')
+            (assembly / template).write_text("changed")
+            with self.assertRaisesRegex(ValueError, "sealed"):
+                list(assets.platform_assets(directory, packet))
