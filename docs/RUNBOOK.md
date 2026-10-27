@@ -330,6 +330,31 @@ Primary references: [AWS provider schemas](https://docs.aws.amazon.com/AWSCloudF
 
 This is a prepared activation path, not evidence that live features are enabled. Preserve the running base/platform stacks and existing toolkit. The infrastructure-only GitHub/GitLab delivery workflow deliberately rejects this mode; do not weaken it or use its first-creation command to update the running application.
 
+Use the shared `python -m scripts.operational_release` owner for repeatable releases. The GitHub Agent operational release workflow and GitLab operational-release jobs call this same implementation. AWS CLI is restricted to read-only debugging; provisioning belongs to this owner and pinned CDK. Do not execute an ad-hoc CLI deployment beside the release workflow.
+
+Copy `config/operational-release.example.json` into a private ignored file and set the exact approved account, model/guardrail, existing application configuration and delegated roles. For CI, supply the same JSON through OPERATIONAL_CONFIG_JSON. Configuration must contain no credentials or application session tokens. The packet records its configuration and source, so changes require a fresh preparation and approval.
+
+Each release has two stages, runtime then application, with the same four commands. Use a clean checkout of the exact approved commit and locked dependencies; set AWS_ACCOUNT_ID and us-east-1 explicitly. Local AWS_PROFILE may select an already authorised session; CI uses separately commissioned OIDC roles.
+
+```bash
+python -m scripts.operational_release prepare --stage runtime --revision "$SOURCE_SHA" --config "$PRIVATE_CONFIG"
+# Review packet.json and approve its printed SHA256 in the protected environment.
+python -m scripts.operational_release plan --stage runtime --revision "$SOURCE_SHA"
+# Review plan.json, exact templates and changes; approve the printed plan SHA256.
+python -m scripts.operational_release apply --stage runtime --revision "$SOURCE_SHA"
+python -m scripts.operational_release verify --stage runtime --revision "$SOURCE_SHA"
+```
+
+Use OPERATIONAL_APPROVED_PACKET_SHA256 for plan/apply/verify and OPERATIONAL_APPROVED_PLAN_SHA256 for apply/verify. Neither command infers approval from a successful preceding job. `prepare` performs read-only AWS discovery plus credential-isolated builds. **Plan is a mutation:** it uploads approved assets and creates unexecuted change sets. `apply` executes only the exact approved change sets after re-reading their full contents and current identities. It never rebuilds or reseals the artifact. `verify` reads the deployed result; it makes no model calls by default.
+
+After the runtime is READY, prepare a fresh directory with `--stage application` and repeat plan/apply/verify against that directory. Application preparation discovers the real runtime and current caller roles, preserves the base stack, and binds the boundary/application updates to those identities. Never substitute a guessed runtime ARN or reuse a runtime-stage approval for the application stage. Use a new packet directory for each source candidate; keep prior packet/plan/evidence for reconciliation.
+
+Retain dist/operational-release and dist/verification/operational-*.json. On interruption, rerun the same action with the same packet and approvals; the engine reconciles live immutable identities before continuing. It does not assume a timed-out mutation failed. If AWS state cannot be proven, stop with an incomplete receipt and use read-only diagnostics. Do not delete change sets, roles or stacks to make a retry pass. GitHub accepts artifacts from completed same-source failed/cancelled runs after validating their identity and contents; GitLab preserves artifacts and supports manual job retries.
+
+Verification receipts distinguish infrastructure checks from authenticated and paid acceptance. A successful read-only verification job is not proof that the whole application works. For explicitly approved local acceptance, pass `--invoke-smoke` and optionally `--token-file <private-Cognito-ID-token-file>` to verify. Tokens stay outside artifacts; never put them in workflow inputs or console output. The existing acceptance matrix below defines the remaining feature evidence.
+
+Before any provider execution, commission the action-specific READ/PLAN/APPLY/VERIFY roles and protected environments described in GITLAB.md, including required reviewers and main-only deployment branches. Workflow names do not create those protections. Review extra diagnostic read permissions separately; this source change does not grant IAM authority or configure OIDC trust.
+
 The reviewed profile enables the existing Chat,Jobs,human handover,S3 listing/reading,signals andschedules. It binds one exact same-account/us-east-1 AgentCore runtime to the two exact current ChatExecution andTaskExecution role ARNs. Platform direct model/IAM/STS access stays denied; other platform roles retain their AgentCore deny. The worker uses unreserved account capacity and SQS maximum concurrency2,avoiding the failed20-unit reservation while the regional quota is10. No account quota increase or blanket AWS grant is needed.
 
 ### Prepare the runtime without cloud changes
