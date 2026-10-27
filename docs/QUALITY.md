@@ -217,3 +217,5 @@ Apply receipt regressions check access to published ZIP/template metadata, rejec
 unrelated objects/accounts and retain the absence of publication, role-assumption
 and out-of-scope IAM mutation authority. Size tests use the observed scheduler and
 KMS key identities; the compact Lambda metadata scope is tested as read-only.
+
+Commissioning tests bind exact GitHub provider/audience/two-environment trust per action,main-only branch requests and reviewer settings without manufacturing artifact approvals. Packet verification rejects source/hash/file tampering and keeps operational email configuration private to generated artifacts. Actual CDK synthesis proves exactly four roles/four managed boundaries and identical inline/boundary documents,with no workload/bootstrap/provider resources. Policy tests inspect effective grants,scope limits,conditional publication and excluded plan/apply powers; static checks do not prove live OIDC or CloudFormation execution.

@@ -1,0 +1,46 @@
+{
+  "permissions": {
+    "account": "619827396949",
+    "region": "us-east-1",
+    "bucket": "cdk-hnb659fds-assets-619827396949-us-east-1",
+    "application_boundary_arn": "arn:aws:iam::619827396949:policy/ambient-sandbox-application-boundary",
+    "runtime_name": "ambient_cell_agent",
+    "role_arns": [
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-CustomCDKBucketDeployment869-fYZDZyAvhUpv",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-CustomS3AutoDeleteObjectsCus-LqY7h2KNB9xQ",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-ambsandboxAgentManagementRol-sM0Fv7gIWfPx",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-ambsandboxChatExecutionRole3-pVS2GIjpf5Gt",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-ambsandboxChatManagementRole-l1x3Pfb5l3dM",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-ambsandboxConversationManage-de7oT2AoG1SX",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-ambsandboxMultiAgentAPICloud-KrWmfLdFvMSR",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-ambsandboxSchedulerRoleFC685-UTnnemiHlDxe",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-ambsandboxSignalManagementRo-EWVfv4ucwinL",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-ambsandboxSignalProcessorRol-ZLUU9B7MHGsX",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-ambsandboxTaskExecutionRoleF-0wIXn7qkLaxQ",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-MultiAgent-ambsandboxTaskManagementRole-9W7J6aIc2A5B",
+      "arn:aws:iam::619827396949:role/ambient-sandbox/ed02965619cde618/amb-sandbox-ambsandboxAuthenticatedRole3108E559-UfcBtRVwqIBT",
+      "arn:aws:iam::619827396949:role/cdk-hnb659fds-cfn-exec-role-619827396949-us-east-1",
+      "arn:aws:iam::619827396949:role/cdk-hnb659fds-deploy-role-619827396949-us-east-1",
+      "arn:aws:iam::619827396949:role/cdk-hnb659fds-file-publishing-role-619827396949-us-east-1",
+      "arn:aws:iam::619827396949:role/cdk-hnb659fds-image-publishing-role-619827396949-us-east-1",
+      "arn:aws:iam::619827396949:role/cdk-hnb659fds-lookup-role-619827396949-us-east-1"
+    ],
+    "policy_arns": [
+      "arn:aws:iam::619827396949:policy/ambient-sandbox-application-boundary",
+      "arn:aws:iam::619827396949:policy/ambient-sandbox-application-boundary-execution-ed02965619-1",
+      "arn:aws:iam::619827396949:policy/ambient-sandbox-application-boundary-execution-ed02965619-2",
+      "arn:aws:iam::619827396949:policy/ambient-sandbox-application-boundary-execution-ed02965619-3",
+      "arn:aws:iam::aws:policy/ReadOnlyAccess",
+      "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
+      "arn:aws:iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs"
+    ],
+    "scheduler_rule_arn": "arn:aws:events:us-east-1:619827396949:rule/amb-sandbox-MultiAgent-ambsandboxSchedulerRuleBB52F-EMcl2I0px6lv",
+    "queue_arn": "arn:aws:sqs:us-east-1:619827396949:amb-sandbox-job-execution-queue",
+    "task_table_arn": "arn:aws:dynamodb:us-east-1:619827396949:table/amb-sandbox-job-registry",
+    "code_kms_key_arn": "arn:aws:kms:us-east-1:619827396949:key/0cc14010-5432-4e90-a495-d515cf1b20bc"
+  },
+  "repository": "j3brns/ambient-engg-cell-public",
+  "repository_id": 1432605582,
+  "reviewer_id": 145933556,
+  "repository_owner_id": 145933556
+}
