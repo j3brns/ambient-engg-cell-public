@@ -35,10 +35,36 @@ def boundary_review(directory: Path):
         "Statement": [{"Effect": "Deny", "Action": "iam:*", "Resource": "*"}]
     }
     files = {}
+    boundary_arn = f"arn:aws:iam::{ACCOUNT}:policy/ambient-sandbox-application-boundary"
+    toolkit_resources = [
+        {
+            "logical_id": "SandboxApplicationBoundary",
+            "physical_id": boundary_arn,
+            "type": "AWS::IAM::ManagedPolicy",
+        }
+    ]
+    authorization = {
+        "schema": 1,
+        "account": ACCOUNT,
+        "roles": {},
+        "policies": {
+            boundary_arn: {
+                "version": "v1",
+                "document": old["Resources"]["SandboxApplicationBoundary"]["Properties"][
+                    "PolicyDocument"
+                ],
+            }
+        },
+    }
     for name, value in (
         ("inputs/existing-template.json", old),
         ("inputs/desired-template.json", desired),
-        ("inputs/release-identity.json", {"account": ACCOUNT}),
+        (
+            "inputs/release-identity.json",
+            {"account": ACCOUNT, "application_boundary_arn": boundary_arn},
+        ),
+        ("inputs/toolkit-snapshot.json", {"resources": toolkit_resources}),
+        ("inputs/toolkit-authorization.json", authorization),
     ):
         raw = encoded(value)
         (directory / name).write_bytes(raw)
@@ -141,6 +167,7 @@ class AdminOperationsTests(unittest.TestCase):
             patch.object(cf, "inspect_scope"),
             patch.object(cf, "inspect_toolkit"),
             patch.object(cf, "bounded_changes", return_value=changes),
+            patch.object(admin, "_verify_toolkit_authorization"),
         ):
             result = admin.plan("boundary", self.directory, self.review, self.clients, self.report)
         self.cfn.execute_change_set.assert_not_called()
@@ -233,6 +260,31 @@ class AdminOperationsTests(unittest.TestCase):
         }
         with self.assertRaises(ValueError):
             admin.check_plan("boundary", self.directory, self.review, plan)
+
+    def test_completed_boundary_verification_requires_live_default_document(self):
+        from scripts import release_authorization, release_live
+
+        snapshot = json.loads((self.directory / "inputs/toolkit-snapshot.json").read_text())
+        actual = json.loads((self.directory / "inputs/toolkit-authorization.json").read_text())
+        compared = []
+        with (
+            patch.object(release_live, "physical_resources", return_value=snapshot["resources"]),
+            patch.object(release_authorization, "capture_authorization", return_value=actual),
+            patch.object(
+                release_authorization,
+                "compare_authorization",
+                side_effect=lambda current, expected: compared.append(expected),
+            ),
+        ):
+            admin._verify_toolkit_authorization(
+                self.directory, self.review, self.desired, self.clients, completed=True
+            )
+        boundary = next(iter(compared[0]["policies"]))
+        self.assertIsNone(compared[0]["policies"][boundary]["version"])
+        self.assertEqual(
+            compared[0]["policies"][boundary]["document"],
+            self.desired["Resources"]["SandboxApplicationBoundary"]["Properties"]["PolicyDocument"],
+        )
 
 
 if __name__ == "__main__":

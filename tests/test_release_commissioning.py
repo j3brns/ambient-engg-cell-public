@@ -1,5 +1,7 @@
 """Commissioning packets bind exact local SSO role trust and immutable identities."""
 
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -241,6 +243,7 @@ class CommissioningTests(unittest.TestCase):
             with (
                 packet._admin_lock(args.output),
                 patch.object(packet, "_run_admin_locked") as operation,
+                contextlib.redirect_stdout(io.StringIO()),
             ):
                 self.assertEqual(packet._run_admin(args), 1)
             operation.assert_not_called()
