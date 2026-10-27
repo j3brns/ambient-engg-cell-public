@@ -25,10 +25,10 @@ def configuration():
         "role_arns": [f"arn:aws:iam::{ACCOUNT}:role{role_path(BOUNDARY)}application"],
         "policy_arns": [BOUNDARY, *sorted(AWS_POLICIES)]
         + [f"{BOUNDARY}-execution-{suffix}-{i}" for i in (1, 2, 3)],
-        "scheduler_rule_arn": f"arn:aws:events:us-east-1:{ACCOUNT}:rule/amb-sandbox-MultiAgent-Scheduler-123",
+        "scheduler_rule_arn": f"arn:aws:events:us-east-1:{ACCOUNT}:rule/amb-sandbox-MultiAgent-ambsandboxSchedulerRuleBB52F-EMcl2I0px6lv",
         "queue_arn": f"arn:aws:sqs:us-east-1:{ACCOUNT}:amb-sandbox-job-execution-queue",
         "task_table_arn": f"arn:aws:dynamodb:us-east-1:{ACCOUNT}:table/amb-sandbox-job-registry",
-        "code_kms_key_arn": f"arn:aws:kms:us-east-1:{ACCOUNT}:key/11111111-2222-3333-4444-555555555555",
+        "code_kms_key_arn": f"arn:aws:kms:us-east-1:{ACCOUNT}:key/0cc14010-5432-4e90-a495-d515cf1b20bc",
     }
 
 
@@ -295,3 +295,32 @@ class ReleasePermissionsTests(unittest.TestCase):
             self.assertFalse(allows(policy, "iam:PutRolePolicy", cdk))
             self.assertFalse(allows(policy, "iam:UpdateAssumeRolePolicy", cdk))
             self.assertFalse(allows(policy, "iam:GetRole", cdk.replace(ACCOUNT, "111111111111")))
+
+    def test_apply_reads_published_receipts_without_publication_authority(self):
+        policy = self.policies["apply"]
+        bucket = f"arn:aws:s3:::{self.config['bucket']}"
+        for resource in (
+            bucket + "/" + "a" * 64 + ".zip",
+            bucket + "/ambient-operational-templates/template.json",
+        ):
+            self.assertTrue(allows(policy, "s3:GetObject", resource))
+            self.assertTrue(allows(policy, "s3:GetObjectVersion", resource))
+            self.assertFalse(allows(policy, "s3:PutObject", resource, {"s3:if-none-match": "*"}))
+            self.assertFalse(
+                allows(policy, "s3:GetObject", resource.replace(ACCOUNT, "111111111111"))
+            )
+        self.assertFalse(allows(policy, "s3:GetObject", bucket + "/unrelated.json"))
+        self.assertFalse(allows(policy, "sts:AssumeRole", ROLE))
+        self.assertFalse(allows(policy, "iam:PutRolePolicy", ROLE + "-other"))
+
+    def test_apply_lambda_metadata_namespace_is_read_only(self):
+        function = f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:amb-sandbox-agent-management"
+        self.assertTrue(allows(self.policies["apply"], "lambda:GetFunctionConfiguration", function))
+        self.assertFalse(allows(self.policies["apply"], "lambda:UpdateFunctionCode", function))
+        self.assertFalse(
+            allows(
+                self.policies["apply"],
+                "lambda:GetFunctionConfiguration",
+                function.replace("amb-sandbox-", "other-"),
+            )
+        )

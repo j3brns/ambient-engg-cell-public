@@ -217,3 +217,8 @@ model invocation, runtime invocation or GitLab trust is introduced. Trust and
 protected-environment configuration have a separate commissioning owner. The
 source checks and review packet remain necessary; this generator does not grant
 cloud execution approval.
+Apply also reads the content-addressed root ZIP assets and reviewed template JSON
+objects to verify publication receipts before execution; it cannot publish them.
+Its Lambda metadata reads cover the `amb-sandbox-*` function namespace to keep the
+managed policy within6144 characters. This broader read scope does not add any
+Lambda mutation or invocation permission.

@@ -213,3 +213,7 @@ identity scope, encryption context and intentional wildcard disclosures. All fou
 policies are checked against the 6144-character managed-policy ceiling with the
 observed AWS-managed policy metadata inventory. Offline matching tests do not
 replace IAM Access Analyzer, CloudFormation review or live permissions evidence.
+Apply receipt regressions check access to published ZIP/template metadata, reject
+unrelated objects/accounts and retain the absence of publication, role-assumption
+and out-of-scope IAM mutation authority. Size tests use the observed scheduler and
+KMS key identities; the compact Lambda metadata scope is tested as read-only.

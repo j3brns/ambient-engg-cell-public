@@ -127,10 +127,8 @@ def reads(c: dict, action: str) -> list[dict]:
         actions += " cloudformation:ListStackResources iam:ListRolePolicies iam:GetRolePolicy iam:ListAttachedRolePolicies iam:GetPolicy iam:GetPolicyVersion"
         resources += sorted(set(c["policy_arns"]) | {c["runtime_boundary"]})
         actions += " lambda:GetFunctionConfiguration bedrock-agentcore:GetAgentRuntime bedrock-agentcore:GetAgentRuntimeEndpoint"
-        resources += [
-            f"arn:aws:lambda:us-east-1:{account}:function:amb-sandbox-{n}"
-            for n in ("chat-execution", "job-execution", "scheduler")
-        ]
+        names = ("*",) if action == "apply" else ("chat-execution", "job-execution", "scheduler")
+        resources += [f"arn:aws:lambda:us-east-1:{account}:function:amb-sandbox-{n}" for n in names]
         resources += [c["runtime"], c["runtime"] + "/runtime-endpoint/DEFAULT"]
     if action in ("apply", "verify"):
         actions += " cloudformation:DescribeStackEvents lambda:GetFunctionConcurrency events:DescribeRule events:ListTargetsByRule"
@@ -155,7 +153,7 @@ def reads(c: dict, action: str) -> list[dict]:
 def storage(c: dict, action: str) -> list[dict]:
     bucket = "arn:aws:s3:::" + c["bucket"]
     objects = [bucket + "/operational-runtime/*.zip"]
-    if action == "plan":
+    if action in ("plan", "apply"):
         objects += [
             bucket + "/" + "?" * 64 + ".zip",
             bucket + "/ambient-operational-templates/*.json",
