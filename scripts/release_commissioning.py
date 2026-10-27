@@ -373,7 +373,12 @@ def _run_admin_locked(args) -> int:
         report.finish(error)
         print(
             json.dumps(
-                {"completed": False, "applied": False, "error_type": report.data["error_type"]}
+                {
+                    "completed": False,
+                    "applied": None,
+                    "outcome": "incomplete",
+                    "error_type": report.data["error_type"],
+                }
             )
         )
         return 1
