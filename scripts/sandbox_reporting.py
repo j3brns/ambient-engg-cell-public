@@ -65,6 +65,8 @@ PHASES = {
     "wait_update",
     "runtime_ready",
     "verify_features",
+    "invoke_smoke",
+    "application_smoke",
 }
 ERRORS = {"TimeoutError", "CalledProcessError", "ValueError", "RuntimeError", "OperationError"}
 TIME = r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z"

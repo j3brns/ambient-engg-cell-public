@@ -66,7 +66,11 @@ def read_plan(directory: Path, packet: dict, approved: str) -> dict:
         != hashlib.sha256((directory / "packet.json").read_bytes()).hexdigest()
     ):
         raise ValueError("Plan belongs to a different packet")
-    files = plan.get("files")
+    verify_plan_files(directory, plan.get("files"))
+    return plan
+
+
+def verify_plan_files(directory: Path, files: object) -> None:
     if not isinstance(files, dict) or not files:
         raise ValueError("Plan file inventory required")
     for name, expected in files.items():
@@ -86,7 +90,6 @@ def read_plan(directory: Path, packet: dict, approved: str) -> dict:
                 raise ValueError("Plan files must not use symlinks")
         if not target.is_file() or hashlib.sha256(target.read_bytes()).hexdigest() != expected:
             raise ValueError("Reviewed plan file changed")
-    return plan
 
 
 def validate(args, action: str) -> tuple[dict, dict | None]:
