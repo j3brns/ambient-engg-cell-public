@@ -223,6 +223,18 @@ class CommissioningTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             setup.trust(settings(), "destroy")
 
+    def test_boundary_admin_review_requires_exact_clean_source_before_artifacts(self):
+        with (
+            patch.object(
+                packet, "require_source", side_effect=ValueError("dirty source")
+            ) as source,
+            patch.object(Path, "read_bytes") as artifact,
+        ):
+            with self.assertRaisesRegex(ValueError, "dirty source"):
+                packet._approved_review("boundary", Path("unused"), REVISION, "a" * 64)
+        source.assert_called_once_with(REVISION)
+        artifact.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

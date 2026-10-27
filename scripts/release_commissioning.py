@@ -248,6 +248,7 @@ def verify(output: Path, revision: str, approved: str) -> dict:
 
 
 def _approved_review(kind: str, output: Path, revision: str, approved: str) -> dict:
+    require_source(revision)
     if not re.fullmatch(r"[0-9a-f]{64}", approved):
         raise ValueError("Exact administrator review approval required")
     name = "commissioning.json" if kind == "commissioning" else "admin-boundary.json"
