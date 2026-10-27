@@ -278,7 +278,7 @@ and change-set creation even if the stack template itself has not changed.
 The two exact stack-resource scopes continue to constrain account and region.
 
 
-Admin snapshot validation now checks the four routine CI identities as well as the runtime ceiling. The committed commissioning configuration supplies the expected action policies and GitHub trust; the actual managed identity/boundary policy, role attachments, lack of inline policies, physical IDs and exact CloudFormation role/policy properties must match. Capturing a fresh snapshot cannot approve an admin-drifted permission ceiling. Routine source or scope changes that alter these policies require separate admin commissioning before preparing an acceptable packet.
+Admin snapshot validation now checks the four routine CI identities as well as the runtime ceiling. The committed commissioning configuration supplies the expected action policies and exact local SSO principal trust; the actual managed identity/boundary policy, role attachments, lack of inline policies, physical IDs and exact CloudFormation role/policy properties must match. Capturing a fresh snapshot cannot approve an admin-drifted permission ceiling. Routine source or scope changes that alter these policies require separate admin commissioning before preparing an acceptable packet.
 
 Each administrator-owned release/runtime role uses its ceiling managed policy
 as both its identity policy and permissions boundary. This preserves the same
@@ -292,3 +292,5 @@ packet records the source role ARN and immutable RoleId. Local preflight must
 compare both against a fresh `GetRole` result and stop if the role was replaced.
 Schema 3 rejects earlier OIDC commissioning packets and writes a local authority
 plan with no GitHub environment requests. Session credentials never enter artifacts.
+
+Release schema3 includes authority={authority_mode,source_role_arn,source_role_id}, derived from the committed local-sso commissioning configuration. Operational application configuration remains unchanged. The profile name is a local CLI selection and is not an artifact authority field. Packet verification requires exact equality to the source authority before checking live-snapshot bindings; old GitHub-mode packets must be prepared again. Current SSO caller and target-role identity checks remain the CLI owner’s responsibility, with credentials kept out of packets. Local authentication does not supply the separate packet/plan/admin approvals.

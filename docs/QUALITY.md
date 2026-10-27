@@ -246,7 +246,7 @@ one runtime and no IAM resources. Stable artifact reads cover versioned ZIPs in
 `operational-runtime/`; KMS context uses that prefix, or the reviewed bucket context
 with bucket keys, while IAM/STS/AgentCore administration stays explicitly denied.
 
-Release packet schema2 retires mutable-IAM runtime packets. Both stages require a stable admin commissioning snapshot, captured fixed-role and service-linked-role identities, and exact runtime trust and shared identity/boundary managed-policy document matching the frozen-scope factory, with no inline runtime policies. Tests reject omitted admin/SLR prerequisites, old schema, IAM-owned runtime stacks, changed model/guardrail/signal/encryption scope, role or boundary drift, and altered admin-review decisions even when packet/file digests are recomputed. Existing source ZIP, content-addressed key, S3 version/checksum/encryption and base-stack invariants remain enforced. These are offline packet checks; live authorization and admin execution require separate acceptance.
+Release packet schema3 retires mutable-IAM and GitHub/OIDC-mode runtime packets. Its exact authority object binds local-sso mode and the source SSO role ARN/RoleId to committed commissioning settings; changing those values or resealing an older-mode packet cannot pass verification. Both stages require a stable admin commissioning snapshot, captured fixed-role and service-linked-role identities, and exact runtime trust and shared identity/boundary managed-policy document matching the frozen-scope factory, with no inline runtime policies. Tests reject omitted admin/SLR prerequisites, old schema, IAM-owned runtime stacks, changed model/guardrail/signal/encryption scope, role or boundary drift, and altered admin-review decisions even when packet/file digests are recomputed. Existing source ZIP, content-addressed key, S3 version/checksum/encryption and base-stack invariants remain enforced. These are offline packet checks; live authorization and admin execution require separate acceptance.
 Administrator-ceiling regressions reject runtime-owned IAM, routine Toolkit or
 commissioning targets, managed-policy deltas and caller boundary changes. A
 bootstrap candidate mismatch blocks planning before asset publication. Live tests
@@ -261,7 +261,7 @@ approve changing the existing bootstrap executor to make a routine release pass.
 other name prefixes and reject foreign account/region, nested, base, toolkit and admin-stack execution.
 
 
-Fresh admin snapshots must also match all four source-generated CI profiles and numeric repository-bound trust policies. Regressions alter both captured IAM and the corresponding CloudFormation policy to add iam:* or remove explicit denies, and replace trust with a foreign principal; every action is rejected. Template-only changes, missing identity attachments and exact role/policy property drift are also rejected. The expected profiles come from committed operational-commissioning.json and the existing permission/trust factories, not from the captured snapshot itself.
+Fresh admin snapshots must also match all four source-generated action profiles and exact local SSO principal trust policies. Regressions alter both captured IAM and the corresponding CloudFormation policy to add iam:* or remove explicit denies, and replace trust with a foreign principal; every action is rejected. Template-only changes, missing identity attachments and exact role/policy property drift are also rejected. The expected profiles come from committed operational-commissioning.json and the existing permission/trust factories, not from the captured snapshot itself.
 
 Administrator IAM synthesis checks require each of the five roles to attach its
 ceiling as both its sole managed identity policy and permissions boundary, without
@@ -277,3 +277,5 @@ RoleIds, replacement roles and prior OIDC packet schemas. Actual synthesis keeps
 eleven IAM resources and exact `sts:AssumeRole` trust for all four bounded action
 roles, with no federated principal. The local authority artifact proposes no
 repository environment changes and does not grant packet or plan approval.
+
+Local authority regressions reject prior OIDC trust even when added consistently to both the captured role and its CloudFormation template, changed SSO RoleId/ARN, extra authority fields and older packet schemas. A non-local authority mode fails preparation before any cloud reads. Existing privilege-tampering regressions still exercise all four policies; packet authority metadata does not itself establish a current authenticated session or deployment approval.

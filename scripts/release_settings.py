@@ -344,3 +344,10 @@ def check_ci_template(template, snapshot, role, policy, expected, trust):
         or normalized(policy_props) != normalized(expected_policy)
     ):
         raise ValueError("Admin CI template differs from source-owned ceiling")
+
+
+def authority_binding() -> dict:
+    settings = commissioning_settings()
+    if settings.get("authority_mode") != "local-sso":
+        raise ValueError("Operational releases require source-bound local SSO authority")
+    return {key: settings[key] for key in ("authority_mode", "source_role_arn", "source_role_id")}
