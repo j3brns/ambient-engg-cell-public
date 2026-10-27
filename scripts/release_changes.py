@@ -12,8 +12,6 @@ CAPABILITIES = ["CAPABILITY_NAMED_IAM"]
 def capabilities(name: str) -> list[str]:
     if name not in STACKS:
         raise ValueError("Unexpected release stack")
-    if name == "amb-sandbox-MultiAgent":
-        return ["CAPABILITY_IAM", "CAPABILITY_NAMED_IAM", "CAPABILITY_AUTO_EXPAND"]
     return list(CAPABILITIES)
 
 
@@ -108,8 +106,8 @@ class Journal:
             raise ValueError("Malformed transaction operation")
         return value
 
-    def record(self, name: str, **values) -> None:
-        self.data["operations"][name] = {**self.entry(name), **values}
+    def record(self, operation: str, **values) -> None:
+        self.data["operations"][operation] = {**self.entry(operation), **values}
         temporary = self.path.with_suffix(".tmp")
         temporary.write_bytes(encoded(self.data))
         temporary.replace(self.path)

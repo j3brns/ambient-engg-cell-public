@@ -171,8 +171,19 @@ against that fresh package, then compares the runtime template and unchanged bas
 Immutable packet inputs live under inputs/ and are hashed separately from mutable
 plan/report journals. Preparation uploads nothing and grants no execution approval.
 
-Operational platform change sets bind the pinned CDK CLI's three capabilities
-(`IAM`, `NAMED_IAM`, `AUTO_EXPAND`); direct runtime/bootstrap requests bind only
-`NAMED_IAM`. Templates containing transforms or nested stacks are rejected.
+Operational change sets use direct SDK requests with only `NAMED_IAM`. The
+application publisher reads sealed CDK file assets without invoking the CDK
+deploy CLI or assuming its deployment role. Templates containing transforms or
+nested stacks are rejected.
 Apply first attributes and waits for previously started executions, then checks
 live authorization before any new execution, sharing one bounded deadline.
+
+Application planning conditionally publishes sealed file assets to the existing
+versioned bootstrap bucket and binds their object versions in the reviewed plan.
+Existing CDK ZIPs are reused only when every contained file matches the sealed
+source; different ZIP timestamps/compression alone do not require replacement.
+The full platform template uses a content-addressed, immutable S3 version in the
+CreateChangeSet request. CloudFormation keeps its existing execution role and
+parameters. Neither the publisher nor the planning role executes change sets.
+Ambiguous upload outcomes retain intent and require inspection; apply rejects
+latest-version drift because CDK application assets reference unversioned keys.

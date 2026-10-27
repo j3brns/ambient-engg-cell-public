@@ -15,7 +15,7 @@ class ReleaseCloudTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
-        self.packet = {"stage": "runtime", "snapshots": {}, "runtime": {}}
+        self.packet = {"account": "123", "stage": "runtime", "snapshots": {}, "runtime": {}}
         self.entry = {
             "stack_name": "ambient-agent-runtime",
             "stack_id": "stack-id",

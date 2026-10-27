@@ -2,15 +2,12 @@
 
 import hashlib
 import json
-import os
-import subprocess
 import time
 from pathlib import Path
 
+from scripts import release_assets, release_live
 from scripts import release_changes as cf
-from scripts import release_live
 from scripts.release_runtime import runtime_template, upload_runtime
-from scripts.sandbox_assembly import CDK_VERSION
 
 
 def expected_template(directory: Path, entry: dict) -> dict:
@@ -119,38 +116,6 @@ def validate_template_scope(name: str, desired: dict, previous: dict | None) -> 
             raise ValueError("Only the application boundary document may change in bootstrap")
 
 
-def prepare_application_change(directory: Path, packet: dict, name: str, journal, report) -> None:
-    assembly = cf.safe_file(directory, packet["templates"]["amb-sandbox-MultiAgent"]).parent
-    report.checkpoint("prepare_change_set")
-    journal.record("prepare:amb-sandbox-MultiAgent", requested=True, name=name)
-    subprocess.run(
-        [
-            "npx",
-            "--yes",
-            f"aws-cdk@{CDK_VERSION}",
-            "deploy",
-            "amb-sandbox-MultiAgent",
-            "--exclusively",
-            "--app",
-            str(assembly),
-            "--require-approval",
-            "never",
-            "--ci",
-            "--method",
-            "prepare-change-set",
-            "--change-set-name",
-            name,
-            "--previous-parameters",
-        ],
-        cwd=Path(__file__).resolve().parents[1],
-        env=dict(os.environ),
-        check=True,
-        timeout=1200,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-    )
-
-
 def create_change(
     directory: Path,
     packet: dict,
@@ -186,6 +151,8 @@ def create_change(
     if previous == desired:
         cf.snapshot_matches(directory, cfn, snapshot)
         return {**entry, "change_type": "NOOP", "change_set_id": None, "changes": []}
+    if name == "amb-sandbox-MultiAgent":
+        entry.update(release_assets.prepare(directory, packet, desired, clients, journal))
     return submit_or_reuse(directory, packet, cfn, entry, desired, previous, journal, report)
 
 
@@ -213,32 +180,30 @@ def submit_or_reuse(directory, packet, cfn, entry, desired, previous, journal, r
             token=entry["create_client_token"],
             template_sha256=entry["template_sha256"],
         )
+        request = {
+            "StackName": entry["stack_id"],
+            "ChangeSetName": entry["change_set_name"],
+            "ChangeSetType": entry["change_type"],
+            "TemplateBody": cf.encoded(desired).decode(),
+            "Parameters": [
+                {"ParameterKey": p["ParameterKey"], "UsePreviousValue": True}
+                for p in entry["parameters"]
+            ],
+            "Capabilities": entry["capabilities"],
+            "ClientToken": entry["create_client_token"],
+            "Description": "Reviewed operational packet " + journal.data["packet_sha256"],
+        }
         if name == "amb-sandbox-MultiAgent":
-            prepare_application_change(directory, packet, entry["change_set_name"], journal, report)
-        else:
-            request = {
-                "StackName": entry["stack_id"],
-                "ChangeSetName": entry["change_set_name"],
-                "ChangeSetType": entry["change_type"],
-                "TemplateBody": cf.encoded(desired).decode(),
-                "Parameters": [
-                    {"ParameterKey": p["ParameterKey"], "UsePreviousValue": True}
-                    for p in entry["parameters"]
-                ],
-                "Capabilities": entry["capabilities"],
-                "ClientToken": entry["create_client_token"],
-                "Description": "Reviewed operational packet " + journal.data["packet_sha256"],
-            }
-            if entry["role_arn"]:
-                request["RoleARN"] = entry["role_arn"]
-            response = cfn.create_change_set(**request)
-            entry["stack_id"], entry["change_set_id"] = response["StackId"], response["Id"]
-            journal.record(
-                operation, stack_id=entry["stack_id"], change_set_id=entry["change_set_id"]
+            request.pop("TemplateBody")
+            request["TemplateURL"] = release_assets.template_url(
+                entry["template_object"], packet["region"]
             )
-            report.observe(
-                change={"StackId": entry["stack_id"], "ChangeSetId": entry["change_set_id"]}
-            )
+        if entry["role_arn"]:
+            request["RoleARN"] = entry["role_arn"]
+        response = cfn.create_change_set(**request)
+        entry["stack_id"], entry["change_set_id"] = response["StackId"], response["Id"]
+        journal.record(operation, stack_id=entry["stack_id"], change_set_id=entry["change_set_id"])
+        report.observe(change={"StackId": entry["stack_id"], "ChangeSetId": entry["change_set_id"]})
     elif not journal.entry(operation).get("requested"):
         raise ValueError("Existing change set lacks this transaction's retained intent")
     observed = cf.wait_prepared(
@@ -348,6 +313,7 @@ def apply(directory: Path, packet: dict, plan: dict, clients, report) -> None:
         preflight_change(directory, packet, plan, entry, cfn, journal)
     for entry in plan["change_sets"]:
         reconcile_change(directory, packet, plan, entry, cfn, journal, report, deadline)
+    release_assets.verify_receipts(plan, packet["account"], clients)
     release_live.preflight(directory, packet, plan, clients)
     for entry in plan["change_sets"]:
         if time.monotonic() >= deadline:
