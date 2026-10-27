@@ -1,6 +1,7 @@
 """Build a sealed Linux ARM64 AgentCore CodeZip from the root lock; never publish."""
 
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -9,7 +10,7 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import yaml
 
@@ -94,6 +95,35 @@ def dependency_commands(repository: Path, requirements: Path, package: Path) -> 
     ]
 
 
+def normalize_records(files: dict[str, Path]) -> None:
+    """RECORD must describe packaged files, not excluded host launchers/bytecode."""
+    for name, path in files.items():
+        if not name.endswith(".dist-info/RECORD"):
+            continue
+        rows = []
+        with path.open(encoding="utf-8", newline="") as stream:
+            for row in csv.reader(stream):
+                if len(row) != 3:
+                    raise ValueError("Malformed dependency RECORD")
+                recorded = PurePosixPath(row[0])
+                if recorded.as_posix() in files:
+                    rows.append(row)
+                    continue
+                parts = list(recorded.parts)
+                while parts and parts[0] == "..":
+                    parts.pop(0)
+                if (
+                    parts
+                    and parts[0] == "bin"
+                    or "__pycache__" in parts
+                    or recorded.suffix in {".pyc", ".pyo"}
+                ):
+                    continue
+                raise ValueError("Dependency RECORD references an unreviewed missing file")
+        with path.open("w", encoding="utf-8", newline="") as stream:
+            csv.writer(stream, lineterminator="\n").writerows(sorted(rows))
+
+
 def archive_package(package: Path, destination: Path) -> dict[str, str]:
     """Deterministic archive metadata and modes; exclude architecture-specific bytecode."""
     files = {}
@@ -115,6 +145,7 @@ def archive_package(package: Path, destination: Path) -> dict[str, str]:
             files[path.relative_to(package).as_posix()] = path
     if not files or sum(path.stat().st_size for path in files.values()) > MAX_UNZIPPED_BYTES:
         raise ValueError("Empty or oversized runtime package")
+    normalize_records(files)
     directories = sorted(
         {parent.as_posix() for name in files for parent in Path(name).parents if str(parent) != "."}
     )
@@ -150,8 +181,12 @@ def source_revision(repository: Path) -> str:
         "uv.lock",
     ]
     for relative in paths:
-        source = repository / relative
-        if source.is_symlink() or any(path.is_symlink() for path in source.rglob("*")):
+        source = repository
+        for component in Path(relative).parts:
+            source = source / component
+            if source.is_symlink():
+                raise ValueError("Runtime source inputs must not contain symlinks")
+        if any(path.is_symlink() for path in source.rglob("*")):
             raise ValueError("Runtime source inputs must not contain symlinks")
     dirty = subprocess.check_output(
         ["git", "status", "--porcelain", "--untracked-files=all", "--", *paths],

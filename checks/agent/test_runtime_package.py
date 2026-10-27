@@ -161,3 +161,57 @@ def test_source_binding_rejects_committed_links_before_copy(tmp_path):
     )
     with pytest.raises(ValueError, match="symlinks"):
         source_revision(repository)
+
+
+@pytest.mark.parametrize("ancestor", ["src", "src/ambient_cell", "LICENSES"])
+def test_source_binding_rejects_committed_ancestor_links(tmp_path, ancestor):
+    repository = tmp_path / "repo"
+    repository.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "__init__.py").write_text("outside code")
+    (outside / "agent").mkdir()
+    (outside / "ambient-MIT-0.txt").write_text("outside licence")
+    link = repository / ancestor
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(outside, target_is_directory=True)
+    subprocess.run(["git", "init", "-q"], cwd=repository, check=True)
+    subprocess.run(["git", "add", "."], cwd=repository, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "commit",
+            "-qm",
+            "fixture",
+        ],
+        cwd=repository,
+        check=True,
+    )
+    with pytest.raises(ValueError, match="symlinks"):
+        source_revision(repository)
+
+
+def test_record_omits_host_launcher_hashes_and_is_reproducible(tmp_path):
+    package = tmp_path / "package"
+    (package / "demo.dist-info").mkdir(parents=True)
+    (package / "demo.py").write_text("pass")
+    record = package / "demo.dist-info/RECORD"
+
+    def install_record(host):
+        record.write_text(
+            f"../../../bin/demo,sha256={host},123\ndemo.py,sha256=code,4\ndemo.dist-info/RECORD,,\n"
+        )
+
+    install_record("host-one")
+    archive_package(package, tmp_path / "one.zip")
+    install_record("host-two")
+    archive_package(package, tmp_path / "two.zip")
+    assert (tmp_path / "one.zip").read_bytes() == (tmp_path / "two.zip").read_bytes()
+    assert "bin/demo" not in record.read_text()
+    record.write_text("missing_module.py,sha256=missing,1\n")
+    with pytest.raises(ValueError, match="unreviewed missing file"):
+        archive_package(package, tmp_path / "bad.zip")
