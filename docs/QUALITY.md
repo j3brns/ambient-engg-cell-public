@@ -233,3 +233,5 @@ template prefix owns that upload. Other JSON/file assets remain selected, and
 a changed template fails validation even though its duplicate upload is skipped.
 
 The commissioning packet retains both the emitted assembly and a canonical compact template within CloudFormation's direct validation size bound, so IAM review does not require uploading a template first.
+Change-set condition regressions cover both name and immutable ARN inputs, reject
+other name prefixes and reject foreign account/region, nested and base-stack execution.

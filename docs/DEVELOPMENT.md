@@ -233,3 +233,6 @@ check before execution. Runtime code and newly uploaded objects must report the
 reviewed algorithm, exact key ARN and bucket-key setting. Existing application
 assets encrypted with AES256 remain reusable after content verification; this
 exception does not admit objects encrypted under an unexpected KMS key.
+Apply's ChangeSetName condition accepts both the reviewed release name and its
+immutable change-set ARN form, matching the actual ExecuteChangeSet parameter.
+The three exact stack-resource scopes continue to constrain account and region.

@@ -212,7 +212,11 @@ def applying(c: dict) -> list[dict]:
         grant(
             "cloudformation:ExecuteChangeSet",
             [c["stacks"][i] for i in (0, 2, 3)],
-            {"StringLike": {"cloudformation:ChangeSetName": "ambient-release-*"}},
+            {
+                "StringLike": {
+                    "cloudformation:ChangeSetName": ["ambient-release-*", "*/ambient-release-*/*"]
+                }
+            },
         )
     ]
     result += [

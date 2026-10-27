@@ -50,7 +50,10 @@ def allows(policy, action, resource, context=None):
                 elif operator == "StringEquals":
                     matched = actual == expected
                 elif operator == "StringLike":
-                    matched = isinstance(actual, str) and fnmatch.fnmatchcase(actual, expected)
+                    patterns = expected if isinstance(expected, list) else [expected]
+                    matched = isinstance(actual, str) and any(
+                        fnmatch.fnmatchcase(actual, pattern) for pattern in patterns
+                    )
                 else:
                     raise AssertionError(operator)
                 accepted = accepted and matched
@@ -322,5 +325,43 @@ class ReleasePermissionsTests(unittest.TestCase):
                 self.policies["apply"],
                 "lambda:GetFunctionConfiguration",
                 function.replace("amb-sandbox-", "other-"),
+            )
+        )
+
+    def test_apply_change_set_name_accepts_bound_immutable_arn(self):
+        policy = self.policies["apply"]
+        prefix = f"arn:aws:cloudformation:us-east-1:{ACCOUNT}:"
+        names = (
+            "ambient-release-reviewed",
+            prefix + "changeSet/ambient-release-reviewed/identifier",
+        )
+        for stack_name in ("CDKToolkit", "amb-sandbox-MultiAgent", "ambient-agent-runtime"):
+            stack = prefix + f"stack/{stack_name}/identifier"
+            for name in names:
+                context = {"cloudformation:ChangeSetName": name}
+                self.assertTrue(allows(policy, "cloudformation:ExecuteChangeSet", stack, context))
+                for foreign in (
+                    stack.replace(ACCOUNT, "111111111111"),
+                    stack.replace("us-east-1", "us-west-2"),
+                    stack.replace(stack_name + "/", stack_name + "-Nested/"),
+                ):
+                    self.assertFalse(
+                        allows(policy, "cloudformation:ExecuteChangeSet", foreign, context)
+                    )
+            for name in ("unreviewed", prefix + "changeSet/unreviewed/identifier"):
+                self.assertFalse(
+                    allows(
+                        policy,
+                        "cloudformation:ExecuteChangeSet",
+                        stack,
+                        {"cloudformation:ChangeSetName": name},
+                    )
+                )
+        self.assertFalse(
+            allows(
+                policy,
+                "cloudformation:ExecuteChangeSet",
+                prefix + "stack/amb-sandbox/id",
+                {"cloudformation:ChangeSetName": names[1]},
             )
         )
