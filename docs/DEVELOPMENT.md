@@ -236,3 +236,11 @@ exception does not admit objects encrypted under an unexpected KMS key.
 Apply's ChangeSetName condition accepts both the reviewed release name and its
 immutable change-set ARN form, matching the actual ExecuteChangeSet parameter.
 The three exact stack-resource scopes continue to constrain account and region.
+
+The administrator commissioning assembly now owns the stable runtime execution
+role, matching ceiling and runtime-identity service-linked role. All three retain
+on stack deletion. Runtime releases synthesize only `AWS::BedrockAgentCore::Runtime`
+using that external role; code versions cannot alter IAM. The pure
+`infrastructure/runtime_access.py` factory owns the reviewed Nova Lite, guardrail,
+signal bucket, code-prefix and KMS scopes. Model or data-scope changes need a new
+administrator proposal. Code artifacts remain content-addressed and version pinned.

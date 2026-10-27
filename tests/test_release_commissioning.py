@@ -18,6 +18,13 @@ REVISION = "a" * 40
 def settings():
     return {
         "permissions": configuration(),
+        "runtime": {
+            "model_id": "amazon.nova-lite-v1:0",
+            "guardrail_id": "guardrail123",
+            "guardrail_version": "1",
+            "signal_bucket": "reviewed-signals",
+            "code_bucket_key_enabled": False,
+        },
         "repository": "j3brns/ambient-engg-cell-public",
         "repository_id": 1432605582,
         "repository_owner_id": 145933556,

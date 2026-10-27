@@ -235,3 +235,10 @@ a changed template fails validation even though its duplicate upload is skipped.
 The commissioning packet retains both the emitted assembly and a canonical compact template within CloudFormation's direct validation size bound, so IAM review does not require uploading a template first.
 Change-set condition regressions cover both name and immutable ARN inputs, reject
 other name prefixes and reject foreign account/region, nested and base-stack execution.
+
+Administrator-ceiling regression checks synthesize all eleven commissioning
+resources and verify runtime role/boundary equality, constrained service trust,
+retention and exact service-linked-role service binding. Runtime assemblies contain
+one runtime and no IAM resources. Stable artifact reads cover versioned ZIPs in
+`operational-runtime/`; KMS context uses that prefix, or the reviewed bucket context
+with bucket keys, while IAM/STS/AgentCore administration stays explicitly denied.
