@@ -220,3 +220,25 @@ def test_packet_retains_all_exact_source_inputs(tmp_path):
     for name, source in inputs.items():
         assert (output / "inputs" / name).read_bytes() == source.read_bytes()
         assert f"inputs/{name}" in review["validation_files"]
+
+
+def test_operational_review_changes_only_the_application_boundary():
+    prefix = f"arn:aws:iam::{ACCOUNT}:role{role_path(BOUNDARY)}amb-sandbox-MultiAgent-ambsandbox"
+    callers = {
+        "chat_execution": prefix + "ChatExecutionRole3-abcdefghijkl",
+        "job_execution": prefix + "TaskExecutionRoleF-abcdefghijkl",
+    }
+    runtime = f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:runtime/ambient_hello-abcdefghij"
+    baseline = custom_template(standard(), ACCOUNT, [CALLER], BOUNDARY)
+    updated = custom_template(standard(), ACCOUNT, [CALLER], BOUNDARY, runtime, callers)
+    old_boundary = baseline["Resources"].pop("SandboxApplicationBoundary")
+    new_boundary = updated["Resources"].pop("SandboxApplicationBoundary")
+    assert updated == baseline
+    old_boundary["Properties"].pop("PolicyDocument")
+    document = new_boundary["Properties"].pop("PolicyDocument")
+    assert new_boundary == old_boundary
+    grant = next(s for s in document["Statement"] if s["Sid"] == "SelectedAgentRuntimeInvocation")
+    assert grant["Action"] == ["bedrock-agentcore:InvokeAgentRuntime"]
+    assert grant["Condition"] == {"ArnEquals": {"aws:PrincipalArn": list(callers.values())}}
+    with pytest.raises(ValueError):
+        custom_template(standard(), ACCOUNT, [CALLER], BOUNDARY, runtime, None)

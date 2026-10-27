@@ -1,0 +1,248 @@
+"""Explicit-input AgentCore CodeZip stack; synthesis never publishes or invokes."""
+
+import argparse
+import json
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+from aws_cdk import App, CfnOutput, CliCredentialsStackSynthesizer, Environment, Stack
+from aws_cdk import aws_bedrockagentcore as agentcore
+from aws_cdk import aws_iam as iam
+from constructs import Construct
+
+
+@dataclass(frozen=True)
+class RuntimeSettings:
+    account: str
+    region: str
+    runtime_name: str
+    code_bucket: str
+    code_key: str
+    code_version: str
+    model_id: str
+    model_resource_arns: tuple[str, ...]
+    guardrail_id: str
+    guardrail_version: str
+    signal_bucket: str
+
+    def __post_init__(self):
+        if not re.fullmatch(r"[0-9]{12}", self.account) or self.region != "us-east-1":
+            raise ValueError("Explicit reviewed account and us-east-1 are required")
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,47}", self.runtime_name):
+            raise ValueError("Invalid AgentCore runtime name")
+        for bucket in (self.code_bucket, self.signal_bucket):
+            if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", bucket):
+                raise ValueError("Exact S3 bucket names are required")
+        if not re.fullmatch(r"[A-Za-z0-9._/-]+", self.code_key) or ".." in self.code_key:
+            raise ValueError("Exact source object key is required")
+        if not self.code_version or self.code_version == "null" or len(self.code_version) > 1024:
+            raise ValueError("A versioned source object is required")
+        if not re.fullmatch(r"[a-z0-9]{1,64}", self.guardrail_id):
+            raise ValueError("Exact guardrail ID is required")
+        if not re.fullmatch(r"[1-9][0-9]*", self.guardrail_version):
+            raise ValueError("A published guardrail version is required")
+        self._validate_models()
+
+    def _validate_models(self):
+        if not re.fullmatch(r"[A-Za-z0-9._:-]+", self.model_id):
+            raise ValueError("Exact model identifier is required")
+        if not self.model_resource_arns or len(set(self.model_resource_arns)) != len(
+            self.model_resource_arns
+        ):
+            raise ValueError("An explicit unique model resource inventory is required")
+        model_suffix = self.model_id.removeprefix("us.")
+        for arn in self.model_resource_arns:
+            foundation = re.fullmatch(
+                r"arn:aws:bedrock:(us-east-1|us-east-2|us-west-2)::foundation-model/(.+)", arn
+            )
+            profile = (
+                f"arn:aws:bedrock:{self.region}:{self.account}:inference-profile/{self.model_id}"
+            )
+            if arn == profile and self.model_id.startswith("us."):
+                continue
+            if not foundation or foundation.group(2) != model_suffix:
+                raise ValueError("Model grant must identify only the selected model/profile")
+        if not self.model_id.startswith("us.") and self.model_resource_arns != (
+            f"arn:aws:bedrock:{self.region}::foundation-model/{self.model_id}",
+        ):
+            raise ValueError("Regional model requires its exact regional resource")
+        if self.model_id.startswith("us.") and (
+            profile not in self.model_resource_arns
+            or not any(":foundation-model/" in arn for arn in self.model_resource_arns)
+        ):
+            raise ValueError("Inference profile and its reviewed model destinations are required")
+
+    @property
+    def guardrail_arn(self) -> str:
+        return f"arn:aws:bedrock:{self.region}:{self.account}:guardrail/{self.guardrail_id}"
+
+
+def runtime_policy(settings: RuntimeSettings) -> dict:
+    """The runtime can use its selected model, guardrail and read-only signal bucket."""
+    log_prefix = (
+        f"arn:aws:logs:{settings.region}:{settings.account}:log-group:"
+        f"/aws/bedrock-agentcore/runtimes/{settings.runtime_name}-*"
+    )
+    return {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Sid": "SelectedModel",
+                "Effect": "Allow",
+                "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+                "Resource": list(settings.model_resource_arns),
+                "Condition": {
+                    "StringEquals": {
+                        "bedrock:GuardrailIdentifier": (
+                            f"{settings.guardrail_arn}:{settings.guardrail_version}"
+                        )
+                    }
+                },
+            },
+            {
+                "Sid": "SelectedGuardrail",
+                "Effect": "Allow",
+                "Action": ["bedrock:ApplyGuardrail"],
+                "Resource": settings.guardrail_arn,
+            },
+            {
+                "Sid": "RuntimeLogs",
+                "Effect": "Allow",
+                "Action": [
+                    "logs:CreateLogGroup",
+                    "logs:CreateLogStream",
+                    "logs:DescribeLogStreams",
+                    "logs:PutLogEvents",
+                ],
+                "Resource": [log_prefix, log_prefix + ":*"],
+            },
+            {
+                "Sid": "RuntimeMetrics",
+                "Effect": "Allow",
+                "Action": ["cloudwatch:PutMetricData"],
+                "Resource": "*",
+                "Condition": {"StringEquals": {"cloudwatch:namespace": "bedrock-agentcore"}},
+            },
+            {
+                "Sid": "ReadRuntimeArtifact",
+                "Effect": "Allow",
+                "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+                "Resource": f"arn:aws:s3:::{settings.code_bucket}/{settings.code_key}",
+                "Condition": {"StringEquals": {"s3:ResourceAccount": settings.account}},
+            },
+            {
+                "Sid": "ListSignalUploads",
+                "Effect": "Allow",
+                "Action": ["s3:ListBucket"],
+                "Resource": f"arn:aws:s3:::{settings.signal_bucket}",
+                "Condition": {"StringEquals": {"s3:ResourceAccount": settings.account}},
+            },
+            {
+                "Sid": "ReadSignalUploads",
+                "Effect": "Allow",
+                "Action": ["s3:GetObject"],
+                "Resource": f"arn:aws:s3:::{settings.signal_bucket}/*",
+                "Condition": {"StringEquals": {"s3:ResourceAccount": settings.account}},
+            },
+            {
+                "Sid": "NoAdministrationOrChaining",
+                "Effect": "Deny",
+                "Action": ["iam:*", "sts:*", "bedrock-agentcore:*"],
+                "Resource": "*",
+            },
+        ],
+    }
+
+
+class AgentRuntimeStack(Stack):
+    """A dedicated runtime and role, separate from restricted application bootstrap roles."""
+
+    def __init__(self, scope: Construct, construct_id: str, settings: RuntimeSettings):
+        super().__init__(
+            scope,
+            construct_id,
+            env=Environment(account=settings.account, region=settings.region),
+            synthesizer=CliCredentialsStackSynthesizer(),
+        )
+        policy = runtime_policy(settings)
+        ceiling = iam.ManagedPolicy(
+            self,
+            "RuntimeBoundary",
+            managed_policy_name=f"{settings.runtime_name}-boundary",
+            path="/ambient-agent-runtime/",
+            document=iam.PolicyDocument.from_json(policy),
+        )
+        role = iam.Role(
+            self,
+            "RuntimeRole",
+            role_name=f"{settings.runtime_name}-execution",
+            path="/ambient-agent-runtime/",
+            assumed_by=iam.ServicePrincipal(
+                "bedrock-agentcore.amazonaws.com",
+                conditions={
+                    "StringEquals": {"aws:SourceAccount": settings.account},
+                    "ArnLike": {
+                        "aws:SourceArn": (
+                            f"arn:aws:bedrock-agentcore:{settings.region}:{settings.account}:"
+                            f"runtime/{settings.runtime_name}-*"
+                        )
+                    },
+                },
+            ),
+            permissions_boundary=ceiling,
+            inline_policies={"RuntimeAccess": iam.PolicyDocument.from_json(policy)},
+        )
+        runtime = agentcore.CfnRuntime(
+            self,
+            "Runtime",
+            agent_runtime_name=settings.runtime_name,
+            role_arn=role.role_arn,
+            agent_runtime_artifact=agentcore.CfnRuntime.AgentRuntimeArtifactProperty(
+                code_configuration=agentcore.CfnRuntime.CodeConfigurationProperty(
+                    code=agentcore.CfnRuntime.CodeProperty(
+                        s3=agentcore.CfnRuntime.S3LocationProperty(
+                            bucket=settings.code_bucket,
+                            prefix=settings.code_key,
+                            version_id=settings.code_version,
+                        )
+                    ),
+                    entry_point=["app.py"],
+                    runtime="PYTHON_3_13",
+                )
+            ),
+            network_configuration=agentcore.CfnRuntime.NetworkConfigurationProperty(
+                network_mode="PUBLIC"
+            ),
+            protocol_configuration="HTTP",
+            lifecycle_configuration=agentcore.CfnRuntime.LifecycleConfigurationProperty(
+                idle_runtime_session_timeout=60, max_lifetime=300
+            ),
+            environment_variables={
+                "AMBIENT_AGENT_CONFIG": "/var/task/agent/config.yaml",
+                "AGENT_S3_BUCKET_NAME": settings.signal_bucket,
+                "OTEL_SDK_DISABLED": "true",
+            },
+        )
+        CfnOutput(self, "AgentRuntimeArn", value=runtime.ref)
+        CfnOutput(self, "AgentRuntimeId", value=runtime.attr_agent_runtime_id)
+        CfnOutput(self, "RuntimeRoleArn", value=role.role_arn)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--settings", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if args.output.exists():
+        raise ValueError("Use a fresh assembly output directory")
+    values = json.loads(args.settings.read_text())
+    values["model_resource_arns"] = tuple(values["model_resource_arns"])
+    settings = RuntimeSettings(**values)
+    app = App(outdir=str(args.output))
+    AgentRuntimeStack(app, "ambient-agent-runtime", settings)
+    app.synth()
+
+
+if __name__ == "__main__":
+    main()

@@ -10,6 +10,8 @@ from typing import List, Optional
 
 from aws_cdk import Token
 
+from .agent_access import runtime_resources
+
 
 def nag_account(stack) -> str:
     """The account id as cdk-nag renders it in IAM5 finding text.
@@ -48,7 +50,7 @@ def agent_runtime_resource_arns(stack, account: Optional[str] = None) -> List[st
     region than the backend stack without granting a bare `*` region
     wildcard. Each region contributes both the runtime resource and
     the runtime-endpoint resource, since InvokeAgentRuntime authorizes
-    against either.
+    against both.
 
     `account` defaults to `stack.account` (correct for real IAM policy
     resources, where an unresolved token becomes a CFN intrinsic).
@@ -64,3 +66,16 @@ def agent_runtime_resource_arns(stack, account: Optional[str] = None) -> List[st
             f"arn:aws:bedrock-agentcore:{region}:{account}:runtime/*/runtime-endpoint/*"
         )
     return resources
+
+
+def execution_runtime_resources(stack) -> list[str]:
+    """Operational profiles bind only the selected runtime to the matching caller."""
+    if stack.config.enable_agent_features:
+        return runtime_resources(stack.config.agent_runtime_arn)
+    return agent_runtime_resource_arns(stack)
+
+
+def execution_runtime_conditions(stack, caller: str) -> dict | None:
+    if stack.config.enable_agent_features:
+        return {"ArnEquals": {"aws:PrincipalArn": stack.config.agent_caller_role_arns[caller]}}
+    return None

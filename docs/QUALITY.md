@@ -121,3 +121,8 @@ provider adapters keep the same module CLI. These offline checks add no AWS read
 do not raise quotas, and do not certify account capacity for non-rehearsal deployments.
 
 Smoke modes: 16 offline regression tests cover basic acceptance with explicit authenticated skips, authenticated token requirements and complete acceptance, rejected tokens, public API access, malformed responses and preserved failure observations. Both CI adapters select basic mode; local tests do not establish live GitLab execution or a new deployed smoke result.
+
+
+Operational AgentCore preparation has offline contracts for root-lock/hash-based ARM64 dependency packaging,deterministic ZIP modes and bounds,credential-free build subprocesses,exact model/guardrail/S3/log resources,service-constrained runtime trust and absence of inherited bootstrap deployment roles. The model output cap rejects boolean,string,nonpositive and excessive values; all four existing tools remain available. Runtime synthesis creates no duplicate service-owned log group and does not assert that retention or runtime calls succeeded. Python3.13/ARM64 wheel inspection and native compatibility checks are separate from the repository's locked Python3.11 tests; actual managed deployment,guardrail enforcement,log retention and authenticated application execution remain live gates.
+
+Graph failure regression checks that returned output and structured execution-metric logs contain only the exception type,never arbitrary provider exception text. Native archive checks reject non-ARM64 ELF binaries as well as symlinks and host bytecode; target wheel installation remains frozen and hash-checked.

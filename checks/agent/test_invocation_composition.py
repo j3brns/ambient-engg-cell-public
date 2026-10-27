@@ -134,7 +134,7 @@ def test_bounded_session_caches_evict_and_recreate_together(agent_factory):
     assert all(list(cache) == ["first"] for cache in caches)
 
 
-def test_graph_failure_is_sanitized_and_context_is_restored(agent_factory):
+def test_graph_failure_is_sanitized_and_context_is_restored(agent_factory, caplog):
     agent, graph = agent_factory()
     graph.invoke.side_effect = RuntimeError("private backend detail")
     previous = current_execution_state.get()
@@ -143,6 +143,8 @@ def test_graph_failure_is_sanitized_and_context_is_restored(agent_factory):
     assert response["error"] == "An internal error occurred."
     assert response["execution_trace"] == []
     assert current_execution_state.get() is previous
+    assert all("private backend detail" not in repr(record.__dict__) for record in caplog.records)
+    assert any(getattr(record, "error", None) == "RuntimeError" for record in caplog.records)
 
 
 def test_result_composition_preserves_multiblock_text_and_trace_truncation():

@@ -169,7 +169,8 @@ def create_task_execution_function(stack) -> _lambda.Function:
             actions=[
                 "bedrock-agentcore:InvokeAgentRuntime",
             ],
-            resources=runtime_permissions.agent_runtime_resource_arns(stack),
+            resources=runtime_permissions.execution_runtime_resources(stack),
+            conditions=runtime_permissions.execution_runtime_conditions(stack, "job_execution"),
         )
     )
 
@@ -203,7 +204,13 @@ def create_task_execution_function(stack) -> _lambda.Function:
         },
         # Infrastructure-only rehearsals cannot execute jobs or reserve account capacity.
         # Normal deployments retain the existing concurrent model-invocation cap.
-        reserved_concurrent_executions=0 if stack.config.disable_agent_execution else 20,
+        reserved_concurrent_executions=(
+            0
+            if stack.config.disable_agent_execution
+            else None
+            if stack.config.enable_agent_features
+            else 20
+        ),
     )
 
     # Wire SQS as an event source for the same Lambda. API Gateway
@@ -215,6 +222,7 @@ def create_task_execution_function(stack) -> _lambda.Function:
             batch_size=1,
             report_batch_item_failures=True,
             enabled=False if stack.config.disable_agent_execution else None,
+            max_concurrency=2 if stack.config.enable_agent_features else None,
         )
     )
 
