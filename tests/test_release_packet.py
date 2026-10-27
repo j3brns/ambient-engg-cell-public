@@ -229,7 +229,14 @@ class CloudFixture:
         }
 
     def get_agent_runtime_endpoint(self, **kwargs):
-        return {"status": "READY", "liveVersion": "1", "targetVersion": "1"}
+        return {
+            "status": "READY",
+            "liveVersion": "1",
+            "targetVersion": "1",
+            "name": "DEFAULT",
+            "agentRuntimeArn": RUNTIME,
+            "agentRuntimeEndpointArn": RUNTIME + "/runtime-endpoint/DEFAULT",
+        }
 
     def head_object(self, **kwargs):
         assert kwargs["ExpectedBucketOwner"] == ACCOUNT and kwargs["ChecksumMode"] == "ENABLED"
@@ -263,7 +270,10 @@ class ReleasePacketTests(unittest.TestCase):
 
         def authorization(directory, name, resources, config, clients):
             relative = f"inputs/snapshots/{name}-authorization.json"
-            prepare.write_json(directory / relative, {"roles": {}, "policies": {}})
+            prepare.write_json(
+                directory / relative,
+                {"schema": 1, "account": ACCOUNT, "roles": {}, "policies": {}},
+            )
             return relative
 
         self.authorizations = patch.object(
@@ -308,8 +318,25 @@ class ReleasePacketTests(unittest.TestCase):
             packet.verify_packet(directory, REVISION, approved, "runtime")
 
     def test_existing_runtime_snapshot_is_retained(self):
-        _, result = self.prepare()
-        self.assertIn(packet.RUNTIME_STACK, result["snapshots"])
+        self.cloud.resource_rows[packet.RUNTIME_STACK].append(
+            {"ResourceStatus": "DELETE_COMPLETE", "ResourceType": "AWS::IAM::Role"}
+        )
+        directory, result = self.prepare()
+        snapshot = result["snapshots"][packet.RUNTIME_STACK]
+        self.assertEqual(snapshot["resources"], [])
+        prepare.write_json(directory / snapshot["authorization"], {"roles": {}, "policies": {}})
+        with self.assertRaisesRegex(ValueError, "Malformed authorization snapshot"):
+            packet.check_snapshot(directory, packet.RUNTIME_STACK, snapshot, ACCOUNT)
+
+    def test_endpoint_identity_is_bound_to_default_runtime(self):
+        snapshot = {"outputs": {"AgentRuntimeArn": RUNTIME}}
+        inputs = {"snapshots": {packet.RUNTIME_STACK: snapshot}}
+        for key in self.cloud.get_agent_runtime_endpoint():
+            endpoint = self.cloud.get_agent_runtime_endpoint()
+            endpoint[key] = "wrong"
+            with patch.object(self.cloud, "get_agent_runtime_endpoint", return_value=endpoint):
+                with self.assertRaises(ValueError):
+                    prepare.ready_runtime(config(), inputs, self.cloud.client)
 
     def test_application_discovers_actual_runtime_role_ids_and_preserves_base(self):
         directory, result = self.prepare("application")

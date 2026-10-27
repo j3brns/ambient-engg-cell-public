@@ -180,3 +180,7 @@ S3 version/checksum mismatch and base-stack changes. Runtime ZIP inventories bin
 contained files to package review metadata. Config validation runs without AWS or CDK
 imports; immutable inputs are distinct from post-prepare plan/report output. These tests
 do not establish live IAM read access, service availability or approval of a release.
+
+Release packet regression checks also reject malformed authorization snapshots even
+when their file is present, exclude deleted historical stack resources, and bind
+the READY DEFAULT endpoint name, ARN and both versions to the selected runtime.

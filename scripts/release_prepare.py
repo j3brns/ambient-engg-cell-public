@@ -57,6 +57,8 @@ def snapshot(directory: Path, name: str, config: dict, clients, optional=False) 
     role_ids = {}
     for page in cfn.get_paginator("list_stack_resources").paginate(StackName=stack["StackId"]):
         for value in page["StackResourceSummaries"]:
+            if value.get("ResourceStatus") == "DELETE_COMPLETE":
+                continue
             item = {
                 "logical_id": value["LogicalResourceId"],
                 "physical_id": value["PhysicalResourceId"],
@@ -173,6 +175,9 @@ def ready_runtime(config: dict, packet: dict, clients) -> dict:
     if (
         current.get("status") != "READY"
         or endpoint.get("status") != "READY"
+        or endpoint.get("name") != "DEFAULT"
+        or endpoint.get("agentRuntimeArn") != arn
+        or endpoint.get("agentRuntimeEndpointArn") != arn + "/runtime-endpoint/DEFAULT"
         or current.get("agentRuntimeArn") != arn
         or current.get("agentRuntimeName") != config["runtime_name"]
         or endpoint.get("liveVersion") != current.get("agentRuntimeVersion")

@@ -232,6 +232,8 @@ def prepare(directory: Path, revision: str, config: dict, stage: str, clients, r
 
 
 def check_snapshot(directory: Path, name: str, snapshot: dict, account: str) -> None:
+    from scripts.release_live import validate_authorization
+
     if name not in {*STACKS, RUNTIME_STACK} or not isinstance(snapshot, dict):
         raise ValueError("Unexpected snapshot")
     expected = {
@@ -250,7 +252,9 @@ def check_snapshot(directory: Path, name: str, snapshot: dict, account: str) -> 
     ):
         raise ValueError("Snapshot stack identity is invalid")
     artifact(directory, snapshot["template"])
-    artifact(directory, snapshot["authorization"])
+    validate_authorization(
+        json.loads(artifact(directory, snapshot["authorization"]).read_text()), account
+    )
     if snapshot["role_arn"] is not None and not re.fullmatch(
         rf"arn:aws:iam::{account}:role/[A-Za-z0-9_+=,.@/-]+", snapshot["role_arn"]
     ):
