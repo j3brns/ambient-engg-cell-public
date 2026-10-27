@@ -51,6 +51,8 @@ class CeilingTests(unittest.TestCase):
             (directory / "old.json").write_text(json.dumps(old))
             (directory / "desired.json").write_text(json.dumps({"Resources": {}}))
             packet = {
+                "schema": 3,
+                "authority": release_settings.authority_binding(),
                 "stage": "application",
                 "templates": {"CDKToolkit": "desired.json"},
                 "snapshots": {"CDKToolkit": {"template": "old.json", "stack_id": "toolkit"}},

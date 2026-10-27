@@ -268,7 +268,9 @@ CloudFormation template limit; runtime IAM and service-role retention is unchang
 
 Admin handoff tests reject old mutable-IAM commissioning schemas and export only source-bound,administrator-required boundary proposals with preserved parameters and routine-execution prohibition. The command performs no AWS calls. Live ceiling/source-drift and direct/indirect IAM escape tests remain separate from template synthesis.
 
-The admin commissioning packet schema is now2 and describes11IAMresources; oldmutable-ceiling proposals are explicitly rejected. Stable policies are reused as both role identity grants and permission boundaries,avoiding duplicated documents.
+The admin commissioning packet schema is now3 and describes11IAMresources; old mutable-ceiling and OIDC proposals are explicitly rejected. Stable policies are reused as both role identity grants and permission boundaries,avoiding duplicated documents.
+
+Local-authority regressions reject prior OIDC packet/plan schemas, changed source or target RoleIds, unapproved plans, configured endpoint overrides and administrator fallback. Administrator-operation tests cover boundary-only scope, plan-without-execution, cross-authority reuse and lost execution acknowledgements without replay. Actual CDK synthesis is revalidated against source policy/trust factories, so a self-consistent edited packet cannot grant extra IAM authority.
 
 Local SSO commissioning tests reject wrong-account/root principals, ambiguous
 RoleIds, replacement roles and prior OIDC packet schemas. Actual synthesis keeps

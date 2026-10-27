@@ -131,6 +131,117 @@ def authority_plan(settings: dict, operational_config: dict) -> dict:
     }
 
 
+def validate_admin_template(template: dict, settings: dict) -> None:
+    """Reject commissioning templates that differ from the source-owned IAM model."""
+    validate_settings(settings)
+    if not isinstance(template, dict) or set(template) != {"Resources"}:
+        raise ValueError("Commissioning template must contain only reviewed resources")
+    resources = template["Resources"]
+    if not isinstance(resources, dict) or len(resources) != 11:
+        raise ValueError("Commissioning template must contain exactly eleven resources")
+    expected_logicals = set()
+    profiles = build_permissions(settings["permissions"])
+    for action, document in profiles.items():
+        expected_logicals.update(_validate_action_identity(resources, settings, action, document))
+    expected_logicals.update(_validate_runtime_identities(resources, settings))
+    if set(resources) != expected_logicals:
+        raise ValueError("Commissioning template contains an unreviewed resource")
+
+
+def _find_identity(resources: dict, kind: str, field: str, name: str):
+    matches = [
+        (logical, value)
+        for logical, value in resources.items()
+        if value.get("Type") == kind and value.get("Properties", {}).get(field) == name
+    ]
+    if len(matches) != 1:
+        raise ValueError("Commissioning identity is absent or duplicated")
+    return matches[0]
+
+
+def _validate_policy(properties: dict, name: str, path: str, document: dict) -> None:
+    from scripts.release_authorization import normalized
+
+    if set(properties) != {"Description", "ManagedPolicyName", "Path", "PolicyDocument"} or (
+        properties["ManagedPolicyName"] != name
+        or properties["Path"] != path
+        or normalized(properties["PolicyDocument"]) != normalized(document)
+    ):
+        raise ValueError("Commissioning managed policy differs from source")
+
+
+def _validate_action_identity(resources, settings, action, document) -> set[str]:
+    from scripts.release_authorization import normalized
+
+    role_name = f"ambient-release-{action}"
+    policy_name = role_name + "-boundary"
+    role_id, role = _find_identity(resources, "AWS::IAM::Role", "RoleName", role_name)
+    policy_id, policy = _find_identity(
+        resources, "AWS::IAM::ManagedPolicy", "ManagedPolicyName", policy_name
+    )
+    expected = {
+        "AssumeRolePolicyDocument": trust(settings, action),
+        "ManagedPolicyArns": [{"Ref": policy_id}],
+        "MaxSessionDuration": 3600,
+        "Path": "/ambient-release/",
+        "PermissionsBoundary": {"Ref": policy_id},
+        "RoleName": role_name,
+    }
+    if set(role.get("Properties", {})) != set(expected) or normalized(
+        role["Properties"]
+    ) != normalized(expected):
+        raise ValueError("Commissioning action role differs from source")
+    _validate_policy(policy.get("Properties", {}), policy_name, "/ambient-release/", document)
+    return {role_id, policy_id}
+
+
+def _validate_runtime_identities(resources, settings) -> set[str]:
+    from scripts.release_authorization import normalized
+
+    runtime = runtime_config(settings)
+    role_name = runtime["runtime_name"] + "-execution"
+    policy_name = runtime["runtime_name"] + "-boundary"
+    role_id, role = _find_identity(resources, "AWS::IAM::Role", "RoleName", role_name)
+    policy_id, policy = _find_identity(
+        resources, "AWS::IAM::ManagedPolicy", "ManagedPolicyName", policy_name
+    )
+    service_roles = [
+        (logical, value)
+        for logical, value in resources.items()
+        if value.get("Type") == "AWS::IAM::ServiceLinkedRole"
+    ]
+    if len(service_roles) != 1:
+        raise ValueError("Runtime identity service role is absent or duplicated")
+    service_id, service = service_roles[0]
+    expected = {
+        "AssumeRolePolicyDocument": runtime_trust(runtime),
+        "ManagedPolicyArns": [{"Ref": policy_id}],
+        "Path": "/ambient-agent-runtime/",
+        "PermissionsBoundary": {"Ref": policy_id},
+        "RoleName": role_name,
+    }
+    if set(role.get("Properties", {})) != set(expected) or normalized(
+        role["Properties"]
+    ) != normalized(expected):
+        raise ValueError("Fixed runtime role differs from source")
+    _validate_policy(
+        policy.get("Properties", {}),
+        policy_name,
+        "/ambient-agent-runtime/",
+        runtime_ceiling(runtime),
+    )
+    retained = {"DeletionPolicy": "Retain", "UpdateReplacePolicy": "Retain"}
+    if any(role.get(key) != value for key, value in retained.items()) or any(
+        policy.get(key) != value for key, value in retained.items()
+    ):
+        raise ValueError("Fixed runtime IAM must retain on deletion and replacement")
+    if service.get("Properties") != {
+        "AWSServiceName": "runtime-identity.bedrock-agentcore.amazonaws.com"
+    } or any(service.get(key) != value for key, value in retained.items()):
+        raise ValueError("Runtime identity service role differs from source")
+    return {role_id, policy_id, service_id}
+
+
 def add_runtime_identities(stack, settings: dict) -> None:
     from aws_cdk import RemovalPolicy
     from aws_cdk import aws_iam as iam
@@ -262,10 +373,5 @@ def synthesize(settings: dict, output: Path) -> dict:
     ):
         raise ValueError("Commissioning synthesis has unresolved diagnostics")
     template = json.loads((output / f"{STACK_NAME}.template.json").read_text())
-    if sorted(resource["Type"] for resource in template["Resources"].values()) != sorted(
-        ["AWS::IAM::Role", "AWS::IAM::ManagedPolicy"] * 5 + ["AWS::IAM::ServiceLinkedRole"]
-    ):
-        raise ValueError(
-            "Commissioning must contain exactly five roles, five boundaries and one service-linked role"
-        )
+    validate_admin_template(template, settings)
     return template

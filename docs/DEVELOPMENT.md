@@ -248,6 +248,8 @@ The offline release commissioning owner synthesizes only four named OIDC roles a
 
 GitHub commissioning binds the repository's observed immutable subject prefix,including owner/repository numeric IDs. Do not substitute legacy textual subjects or change repository customization to match a policy. Generated role-name/path and action-environment pairs are fixed; private operational email config stays in protected generated artifacts.
 
+Private-repository releases use the exact local SSO source role to assume one bounded action role at a time. The CLI validates source, packet and plan identities before authentication; SDK clients disable configured endpoint overrides and use only in-memory temporary credentials from the assumed action role. Administrator commissioning and boundary operations use the source SSO session only after exact review/plan approval checks and retain separate journals. They never infer approval from a successful routine action.
+
 Runtime and application publishing refresh the bootstrap bucket encryption and
 AWS-managed S3 key metadata against the packet before writing. Apply repeats this
 check before execution. Runtime code and newly uploaded objects must report the

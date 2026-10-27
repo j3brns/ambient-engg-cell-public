@@ -100,6 +100,7 @@ class CommissioningTests(unittest.TestCase):
             with (
                 patch.object(packet, "require_source"),
                 patch.object(packet, "synthesize", side_effect=synthesize),
+                patch.object(packet, "validate_admin_template"),
             ):
                 approved = packet.prepare(directory, REVISION, settings(), operational())
                 before = (directory / "commissioning.json").read_bytes()
@@ -161,16 +162,30 @@ class CommissioningTests(unittest.TestCase):
             ] = [{"Effect": "Deny", "Action": "iam:*", "Resource": "*"}]
             (inputs / "old.json").write_text(json.dumps(old))
             (inputs / "desired.json").write_text(json.dumps(desired))
+            (inputs / "authorization.json").write_text(
+                json.dumps({"schema": 1, "account": "619827396949", "roles": {}, "policies": {}})
+            )
             source = {
                 "source_revision": REVISION,
+                "authority": {
+                    "authority_mode": "local-sso",
+                    "source_role_arn": "fixed-source-role",
+                    "source_role_id": "fixed-source-id",
+                },
                 "account": "619827396949",
                 "region": "us-east-1",
+                "config": {
+                    "application_boundary_arn": "arn:aws:iam::619827396949:policy/ambient-sandbox-application-boundary"
+                },
                 "snapshots": {
                     "CDKToolkit": {
                         "stack_id": "fixed-stack-id",
                         "template": "inputs/old.json",
+                        "authorization": "inputs/authorization.json",
                         "role_arn": None,
                         "parameters": [{"ParameterKey": "Keep", "ParameterValue": "original"}],
+                        "resources": [],
+                        "role_ids": {},
                     }
                 },
                 "templates": {"CDKToolkit": "inputs/desired.json"},
@@ -193,7 +208,12 @@ class CommissioningTests(unittest.TestCase):
             self.assertTrue(review["use_previous_parameters"])
             self.assertTrue(review["routine_execution_forbidden"])
             self.assertTrue(review["admin_required"])
+            self.assertEqual(
+                json.loads((output / "inputs/toolkit-snapshot.json").read_text()),
+                source["snapshots"]["CDKToolkit"],
+            )
             self.assertFalse(review["approved"])
+            self.assertEqual(review["authority"], source["authority"])
             self.assertEqual(
                 review["desired_template_sha256"],
                 release_settings.admin_review(source, old, desired)["desired_template_sha256"],

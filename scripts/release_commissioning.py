@@ -3,12 +3,98 @@
 import argparse
 import hashlib
 import json
+import os
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 
-from infrastructure.release_commissioning import authority_plan, synthesize, validate_settings
+from infrastructure.release_commissioning import (
+    authority_plan,
+    synthesize,
+    validate_admin_template,
+    validate_settings,
+)
 from infrastructure.release_permissions import build_permissions
 from scripts.release_packet import canonical, inventory, require_source, unlinked
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+class AdminReport:
+    """Small sanitized receipt used before and during administrator changes."""
+
+    def __init__(self, path: Path, action: str, revision: str):
+        self.path = path
+        self.current = None
+        self.data = {
+            "action": action,
+            "source_revision": revision,
+            "started_at": _now(),
+            "updated_at": _now(),
+            "completed": False,
+            "outcome": "incomplete",
+            "checkpoints": [],
+            "stacks": [],
+        }
+        self.write()
+
+    def write(self) -> None:
+        self.data["updated_at"] = _now()
+        temporary = self.path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(self.data, indent=2) + "\n")
+        temporary.replace(self.path)
+
+    def checkpoint(self, phase: str) -> None:
+        if phase not in {
+            "admin_preflight",
+            "admin_plan",
+            "admin_apply",
+            "admin_wait",
+            "admin_verify",
+        }:
+            raise ValueError("Unknown administrator phase")
+        self.data["phase"] = phase
+        self.data["checkpoints"].append({"phase": phase, "at": _now()})
+        self.write()
+
+    def stack(self, name: str, change_name: str) -> None:
+        self.current = {
+            "stack_name": name,
+            "change_set_name": change_name,
+            "last_observed_state": "UNKNOWN",
+        }
+        self.data["stacks"].append(self.current)
+        self.write()
+
+    def observe(self, stack=None, change=None) -> None:
+        if self.current is None:
+            return
+        for source, key, target in (
+            (stack, "StackId", "stack_id"),
+            (stack, "StackStatus", "last_observed_state"),
+            (change, "StackId", "stack_id"),
+            (change, "ChangeSetId", "change_set_id"),
+            (change, "Status", "change_set_state"),
+        ):
+            value = (source or {}).get(key)
+            if isinstance(value, str) and len(value) <= 2048:
+                self.current[target] = value
+        self.current["observed_at"] = _now()
+        self.write()
+
+    def finish(self, error=None) -> None:
+        self.data["finished_at"] = _now()
+        self.data["completed"] = error is None
+        self.data["outcome"] = "succeeded" if error is None else "incomplete"
+        if error is not None:
+            self.data["error_type"] = (
+                type(error).__name__
+                if type(error).__name__ in {"ValueError", "RuntimeError", "TimeoutError"}
+                else "OperationError"
+            )
+        self.write()
 
 
 def prepare(output: Path, revision: str, settings: dict, operational: dict) -> str:
@@ -90,18 +176,25 @@ def prepare_boundary(output: Path, revision: str, release: Path, packet_sha: str
     (inputs / "release-identity.json").write_bytes(
         canonical(
             {
+                "account": packet["account"],
                 "packet_sha256": packet_sha,
+                "application_boundary_arn": packet["config"]["application_boundary_arn"],
+                "executor_role_arn": snapshot["role_arn"],
                 "runtime_arn": packet["runtime"]["arn"],
                 "callers": packet["runtime"]["callers"],
                 "caller_role_ids": packet["runtime"]["caller_role_ids"],
             }
         )
     )
+    (inputs / "toolkit-snapshot.json").write_bytes(canonical(snapshot))
+    authorization = json.loads(artifact(release, snapshot["authorization"]).read_text())
+    (inputs / "toolkit-authorization.json").write_bytes(canonical(authorization))
     review = {
         **summary,
         "schema": 2,
         "kind": "administrator_boundary_update",
         "release_packet_sha256": packet_sha,
+        "authority": packet["authority"],
         "approved": False,
         "role_arn": snapshot["role_arn"],
         "parameters": snapshot["parameters"],
@@ -136,6 +229,8 @@ def verify(output: Path, revision: str, approved: str) -> dict:
         raise ValueError("Commissioning packet files changed")
     settings = json.loads((output / "inputs/settings.json").read_text())
     validate_settings(settings)
+    template = json.loads((output / "inputs/commissioning-template.json").read_text())
+    validate_admin_template(template, settings)
     if any(
         review.get(key) != settings[key]
         for key in (
@@ -152,18 +247,120 @@ def verify(output: Path, revision: str, approved: str) -> dict:
     return review
 
 
+def _approved_review(kind: str, output: Path, revision: str, approved: str) -> dict:
+    if not re.fullmatch(r"[0-9a-f]{64}", approved):
+        raise ValueError("Exact administrator review approval required")
+    name = "commissioning.json" if kind == "commissioning" else "admin-boundary.json"
+    raw = (output / name).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != approved:
+        raise ValueError("Administrator review approval mismatch")
+    review = json.loads(raw)
+    if review.get("source_revision") != revision:
+        raise ValueError("Administrator review source mismatch")
+    if kind == "commissioning":
+        verify(output, revision, approved)
+    else:
+        from scripts.release_admin_operations import _input
+
+        _input(kind, output, review)
+    return review
+
+
+def _approved_plan(kind: str, output: Path, review: dict, approved: str) -> dict:
+    from scripts.release_admin_operations import check_plan
+
+    if not re.fullmatch(r"[0-9a-f]{64}", approved):
+        raise ValueError("Exact administrator plan approval required")
+    raw = (output / "admin-plan.json").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != approved:
+        raise ValueError("Administrator plan approval mismatch")
+    plan = json.loads(raw)
+    check_plan(kind, output, review, plan)
+    return plan
+
+
+def _admin_clients(profile: str, review: dict):
+    import boto3
+
+    from infrastructure.release_commissioning import validate_source_role
+    from scripts.operational_release import assumed_identity, sdk_client
+
+    if not profile:
+        raise ValueError("Explicit local SSO profile required")
+    settings = json.loads(
+        (Path(__file__).resolve().parents[1] / "config/operational-commissioning.json").read_text()
+    )
+    authority = {
+        key: review.get(key) for key in ("authority_mode", "source_role_arn", "source_role_id")
+    }
+    if review.get("authority") is not None:
+        authority = review["authority"]
+    expected = {key: settings[key] for key in authority}
+    if authority != expected or authority.get("authority_mode") != "local-sso":
+        raise ValueError("Administrator authority differs from source")
+    session = boto3.Session(profile_name=profile, region_name="us-east-1")
+    sts = sdk_client(session, "sts")
+    account = settings["permissions"]["account"]
+    role_name = settings["source_role_arn"].rsplit("/", 1)[-1]
+    assumed_identity(sts.get_caller_identity(), account, role_name, settings["source_role_id"])
+    role = sdk_client(session, "iam").get_role(RoleName=role_name)["Role"]
+    validate_source_role(settings, role)
+    return lambda service: sdk_client(session, service)
+
+
+def _run_admin(args) -> int:
+    from scripts import release_admin_operations as operation
+
+    review = _approved_review(args.kind, args.output, args.revision, args.approved_sha256)
+    plan = (
+        _approved_plan(args.kind, args.output, review, args.approved_plan_sha256)
+        if args.action == "apply"
+        else None
+    )
+    report = AdminReport(
+        args.output / "admin-operation.json", f"admin-{args.kind}-{args.action}", args.revision
+    )
+    try:
+        report.checkpoint("admin_preflight")
+        clients = _admin_clients(args.profile, review)
+        if args.action == "plan":
+            plan = operation.plan(args.kind, args.output, review, clients, report)
+            digest = hashlib.sha256((args.output / "admin-plan.json").read_bytes()).hexdigest()
+            print(json.dumps({"admin_plan_sha256": digest, "executed": False}))
+        else:
+            operation.apply(args.kind, args.output, review, plan, clients, report)
+            print(json.dumps({"applied": True, "verified": True, "kind": args.kind}))
+    except Exception as error:
+        report.finish(error)
+        print(
+            json.dumps(
+                {"completed": False, "applied": False, "error_type": report.data["error_type"]}
+            )
+        )
+        return 1
+    report.finish()
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "verify", "boundary"))
+    parser.add_argument("action", choices=("prepare", "verify", "boundary", "plan", "apply"))
     parser.add_argument("--revision", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--kind", choices=("commissioning", "boundary"))
+    parser.add_argument("--profile", default=os.environ.get("AWS_PROFILE", "ambient"))
     parser.add_argument("--settings", type=Path)
     parser.add_argument("--release-directory", type=Path)
     parser.add_argument("--packet-sha256", default="")
     parser.add_argument("--operational-config", type=Path)
     parser.add_argument("--approved-sha256", default="")
+    parser.add_argument("--approved-plan-sha256", default="")
     args = parser.parse_args()
     try:
+        if args.action in ("plan", "apply"):
+            if args.kind is None:
+                raise ValueError("Administrator operation kind required")
+            return _run_admin(args)
         if args.action == "boundary":
             if args.release_directory is None:
                 raise ValueError("Source-bound application packet required")

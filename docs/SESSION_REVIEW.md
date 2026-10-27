@@ -135,3 +135,8 @@ Independent review caught default textual GitHub subjects in the initial new-rol
 ## Immutable IAM ceiling ownership —27 October2026
 
 The prior commissioning design correctly disclosed privileged Apply access,but writable runtime role+ceiling allowed delegated account administration. The owner requested removing that authority. Stable IAM now belongs to a separate admin stack; routine stacks cannot own it and routine profiles explicitly deny IAM administration. PassRole must be audited through the delegated executor's source-defined effective denies,not only the direct actor policy or a fresh captured snapshot. Routine app planning must stop before writes when an admin boundary transition remains. IAM permission boundaries do not universally constrain resource-policy session grants,so acceptance claims remain limited to immutable IAM ceilings.
+
+
+## Private repository release authority —27 October2026
+
+GitHub rejected the proposed environment protections on the private repository's current plan. The owner selected a local SSO release path,not public visibility or a review bypass. Each action uses a distinct bounded role trusted by the exact Identity Center permission-set role and bound to its immutable RoleId; role credentials stay in memory and administrator fallback is forbidden. This protects routine role sessions but does not sandbox hostile code running as the local administrator user. Unverified legacy GitHub deploy/destroy trust is a separate issue; do not change it without explicit approval.
