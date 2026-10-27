@@ -126,3 +126,15 @@ Smoke modes: 16 offline regression tests cover basic acceptance with explicit au
 Operational AgentCore preparation has offline contracts for root-lock/hash-based ARM64 dependency packaging,deterministic ZIP modes and bounds,credential-free build subprocesses,exact model/guardrail/S3/log resources,service-constrained runtime trust and absence of inherited bootstrap deployment roles. The model output cap rejects boolean,string,nonpositive and excessive values; all four existing tools remain available. Runtime synthesis creates no duplicate service-owned log group and does not assert that retention or runtime calls succeeded. Python3.13/ARM64 wheel inspection and native compatibility checks are separate from the repository's locked Python3.11 tests; actual managed deployment,guardrail enforcement,log retention and authenticated application execution remain live gates.
 
 Graph failure regression checks that returned output and structured execution-metric logs contain only the exception type,never arbitrary provider exception text. Native archive checks reject non-ARM64 ELF binaries as well as symlinks and host bytecode; target wheel installation remains frozen and hash-checked.
+
+
+Operational assembly review is a separate offline seal, not permission to bypass the
+infrastructure-only validator or execute an update. Regression tests bind the two
+actual caller functions to distinct assembly-owned roles, exact caller/runtime grants,
+all role boundaries/denies, both helper creation denies, unreserved execution, bounded
+worker polling, scheduler targets and tracing-off. Correctly shaped but misdirected
+policies/triggers, missing controls, capacity additions and external/symlink assets
+fail before a review seal is written. Real operational synthesis is also reviewed.
+The resulting ready_to_apply=false receipt binds source, file hashes and exact access
+inputs; fresh physical caller/stack checks, persisted-work inspection and explicit
+UPDATE change-set review remain live gates. No AWS call or mutation is made by this CLI.
