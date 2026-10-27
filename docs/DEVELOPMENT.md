@@ -207,21 +207,35 @@ patterns to fit the 6144-character managed-policy limit. AWS-managed policies ar
 read as metadata, never attached by these grants. Encryption discovery is separate
 from key use: decrypt/data-key grants require the exact key, S3 service, account
 and bootstrap object encryption context.
+`infrastructure.release_permissions.build_permissions` owns the four routine release
+profiles without SDK effects. It validates account, region, bootstrap bucket,
+observed IAM inventory, scheduler/queue/table and encryption key. Plan publishes
+conditional new objects and creates change sets only for runtime/platform; apply
+executes only those two stacks. CDKToolkit and the admin commissioning stack are
+read-only. Routine IAM permissions are reads plus exact PassRole: plan may pass
+the existing CDK executor to CloudFormation; apply may pass the fixed admin-owned
+runtime role to AgentCore. All profiles explicitly deny IAM policy, trust, boundary
+and role mutation and STS role assumption. IAM reads include the admin CI/runtime
+roles, their ceilings and the existing runtime identity service-linked role.
 
-These policies do not enforce approved policy contents. Apply's named IAM policy
-writes remain privileged administration. AgentCore runtime creation requires a
-regional wildcard resource; mapping enumeration also requires a wildcard. Workload
-identity creation/deletion covers the default directory and the selected agent-name
-prefix for service lifecycle/rollback. No VPC, capacity-provider, credential-provider,
-model invocation, runtime invocation or GitLab trust is introduced. Trust and
-protected-environment configuration have a separate commissioning owner. The
-source checks and review packet remain necessary; this generator does not grant
-cloud execution approval.
-Apply also reads the content-addressed root ZIP assets and reviewed template JSON
-objects to verify publication receipts before execution; it cannot publish them.
-Its Lambda metadata reads cover the `amb-sandbox-*` function namespace to keep the
-managed policy within6144 characters. This broader read scope does not add any
-Lambda mutation or invocation permission.
+`executor_policy_documents` returns the source-owned existing CDK execution policy
+documents for live comparison before delegation. Their BoundaryImmutable,
+NoBoundaryRemoval and NoIamOutsideApplicationRoles denies prevent the passed
+executor from editing admin-owned roles or managed ceilings. This establishes
+immutable IAM administration boundaries, not a claim that all effective service
+permissions are immune to resource-policy changes. Live policy/trust verification
+and protected source approval remain required. Model/tool/data-scope changes need
+an admin-owned proposal; routine releases cannot rewrite those ceilings.
+
+The derived application path and CDK qualifier scope read-only IAM metadata. Apply
+reads `amb-sandbox-*` Lambda metadata and sealed asset/template receipts without
+Lambda mutation, invocation or S3 publication. Runtime creation and mapping
+enumeration require regional wildcard resources. Workload identity lifecycle uses
+the default directory and agent-name prefix; the IAM service-linked role must
+already exist. Encryption discovery is separate from exact-key use, constrained
+to S3, the owning account and bootstrap object encryption context. No VPC,
+capacity-provider, credential-provider, model/runtime invocation or GitLab trust
+is introduced by these profiles; trust/environment setup has a separate owner.
 
 The offline release commissioning owner synthesizes only four named OIDC roles and four matching managed boundaries using explicit account/provider/resource inputs. Its GitHub environment plan is data,not API execution. Policy generation is pure Python; actual CDK synthesis uses the same strict warning/error gate and resource-specific IAM5 dispositions. The CLI creates no providers,environments or role assignments and never fills release approval variables.
 
@@ -261,3 +275,4 @@ absence of inline policies or a role boundary must match the reviewed bootstrap
 contract. Live authorization capture then verifies the same role and default
 policy versions/documents. An executor policy change therefore blocks publication
 and change-set creation even if the stack template itself has not changed.
+The two exact stack-resource scopes continue to constrain account and region.

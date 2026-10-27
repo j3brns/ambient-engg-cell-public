@@ -1,15 +1,15 @@
 """Offline commissioning permissions; review grants separately from source approval.
 
 Runtime creation and Lambda mapping enumeration require wildcard resources.
-Apply can rewrite the two named ceilings and runtime role policies: these grants
-are privileged administration, not an immutable permission ceiling.
+Routine releases cannot change IAM policy, trust or boundary documents.
+Human-administered ceilings and the retained CDK executor constrain delegation.
 """
 
 import hashlib
 import json
 import re
 
-from infrastructure.bootstrap_policies import role_path
+from infrastructure.bootstrap_policies import build_policies, role_path
 
 FIELDS = {
     "account",
@@ -25,6 +25,7 @@ FIELDS = {
     "code_kms_key_arn",
 }
 AWS_POLICIES = {
+    "arn:aws:iam::aws:policy/aws-service-role/BedrockAgentCoreRuntimeIdentityServiceRolePolicy",
     "arn:aws:iam::aws:policy/ReadOnlyAccess",
     "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole",
     "arn:aws:iam::aws:policy/service-role/AmazonAPIGatewayPushToCloudWatchLogs",
@@ -68,6 +69,14 @@ def identities(config: dict) -> dict:
         base + f"role/cdk-hnb659fds-{kind}-role-{account}-us-east-1"
         for kind in ("deploy", "file-publishing", "image-publishing", "lookup", "cfn-exec")
     ]
+    c["ci_roles"] = [
+        base + f"role/ambient-release/ambient-release-{action}"
+        for action in ("prepare", "plan", "apply", "verify")
+    ]
+    c["ci_boundaries"] = [
+        base + f"policy/ambient-release/ambient-release-{action}-boundary"
+        for action in ("prepare", "plan", "apply", "verify")
+    ]
     c["path"] = role_path(c["application_boundary_arn"])
     validate_inventory(c)
     regional = f"arn:aws:{{service}}:us-east-1:{account}:"
@@ -83,7 +92,13 @@ def identities(config: dict) -> dict:
         raise ValueError("Exact same-account resource identities required")
     c["stacks"] = [
         regional.format(service="cloudformation") + f"stack/{n}/*"
-        for n in ("CDKToolkit", "amb-sandbox", "amb-sandbox-MultiAgent", "ambient-agent-runtime")
+        for n in (
+            "CDKToolkit",
+            "amb-sandbox",
+            "amb-sandbox-MultiAgent",
+            "ambient-agent-runtime",
+            "ambient-release-commissioning",
+        )
     ]
     c["runtime"] = regional.format(service="bedrock-agentcore") + f"runtime/{name}-??????????"
     return c
@@ -91,11 +106,11 @@ def identities(config: dict) -> dict:
 
 def validate_inventory(c: dict) -> None:
     base = f"arn:aws:iam::{c['account']}:"
-    allowed_roles = set(c["cdk_roles"] + [c["runtime_role"], c["slr"]])
+    allowed_roles = set(c["cdk_roles"] + c["ci_roles"] + [c["runtime_role"], c["slr"]])
     pattern = re.escape(base + "role" + c["path"]) + r"[A-Za-z0-9_+=,.@-]+"
     boundary = c["application_boundary_arn"]
     suffix = hashlib.sha256(boundary.encode()).hexdigest()[:10]
-    policies = {boundary, c["runtime_boundary"], *AWS_POLICIES}
+    policies = {boundary, c["runtime_boundary"], *c["ci_boundaries"], *AWS_POLICIES}
     policies.update(f"{boundary}-execution-{suffix}-{i}" for i in (1, 2, 3))
     for key in ("role_arns", "policy_arns"):
         values = c[key]
@@ -120,12 +135,19 @@ def reads(c: dict, action: str) -> list[dict]:
         f"arn:aws:iam::{account}:role/cdk-hnb659fds-*-role-{account}-us-east-1",
         f"arn:aws:iam::{account}:role{c['path']}*",
         c["runtime_role"],
+        c["slr"],
+        f"arn:aws:iam::{account}:role/ambient-release/ambient-release-*",
+        f"arn:aws:iam::{account}:policy/ambient-release/ambient-release-*-boundary",
     ]
-    if action == "prepare":
-        resources.append(c["slr"])
+    actions += " cloudformation:ListStackResources iam:ListRolePolicies iam:GetRolePolicy iam:ListAttachedRolePolicies iam:GetPolicy iam:GetPolicyVersion"
+    resources += sorted(
+        (set(c["policy_arns"]) - set(c["ci_boundaries"]))
+        | {
+            c["runtime_boundary"],
+            "arn:aws:iam::aws:policy/aws-service-role/BedrockAgentCoreRuntimeIdentityServiceRolePolicy",
+        }
+    )
     if action != "plan":
-        actions += " cloudformation:ListStackResources iam:ListRolePolicies iam:GetRolePolicy iam:ListAttachedRolePolicies iam:GetPolicy iam:GetPolicyVersion"
-        resources += sorted(set(c["policy_arns"]) | {c["runtime_boundary"]})
         actions += " lambda:GetFunctionConfiguration bedrock-agentcore:GetAgentRuntime bedrock-agentcore:GetAgentRuntimeEndpoint"
         names = ("*",) if action == "apply" else ("chat-execution", "job-execution", "scheduler")
         resources += [f"arn:aws:lambda:us-east-1:{account}:function:amb-sandbox-{n}" for n in names]
@@ -185,7 +207,7 @@ def storage(c: dict, action: str) -> list[dict]:
 
 
 def planning(c: dict) -> list[dict]:
-    targets = [c["stacks"][i] for i in (0, 3)]
+    targets = [c["stacks"][3]]
     prefix = {"StringLike": {"cloudformation:ChangeSetName": "ambient-release-*"}}
     execution = c["cdk_roles"][-1]
     return [
@@ -211,7 +233,7 @@ def applying(c: dict) -> list[dict]:
     result = [
         grant(
             "cloudformation:ExecuteChangeSet",
-            [c["stacks"][i] for i in (0, 2, 3)],
+            [c["stacks"][i] for i in (2, 3)],
             {
                 "StringLike": {
                     "cloudformation:ChangeSetName": ["ambient-release-*", "*/ambient-release-*/*"]
@@ -221,32 +243,9 @@ def applying(c: dict) -> list[dict]:
     ]
     result += [
         grant(
-            "iam:CreatePolicyVersion iam:DeletePolicyVersion iam:ListPolicyVersions iam:ListEntitiesForPolicy",
-            [c["application_boundary_arn"], c["runtime_boundary"]],
-        ),
-        grant("iam:CreatePolicy iam:DeletePolicy", c["runtime_boundary"]),
-        grant(
-            "iam:CreateRole iam:PutRolePermissionsBoundary",
-            c["runtime_role"],
-            {"StringEquals": {"iam:PermissionsBoundary": c["runtime_boundary"]}},
-        ),
-        grant(
-            "iam:DeleteRole iam:PutRolePolicy iam:DeleteRolePolicy iam:TagRole iam:UntagRole",
-            c["runtime_role"],
-        ),
-        grant(
             "iam:PassRole",
             c["runtime_role"],
             {"StringEquals": {"iam:PassedToService": "bedrock-agentcore.amazonaws.com"}},
-        ),
-        grant(
-            "iam:CreateServiceLinkedRole",
-            c["slr"],
-            {
-                "StringEquals": {
-                    "iam:AWSServiceName": "runtime-identity.bedrock-agentcore.amazonaws.com"
-                }
-            },
         ),
         grant(
             "bedrock-agentcore:CreateAgentRuntime",
@@ -271,7 +270,7 @@ def build_permissions(config: dict) -> dict[str, dict]:
     c = identities(config)
     result = {}
     for action in ("prepare", "plan", "apply", "verify"):
-        statements = reads(c, action) + storage(c, action)
+        statements = reads(c, action) + storage(c, action) + immutable_iam()
         if action == "plan":
             statements += planning(c)
         if action == "apply":
@@ -293,3 +292,27 @@ def compact(statements: list[dict]) -> list[dict]:
             grouped[key] = {**scope, "Action": []}
         grouped[key]["Action"].extend(statement["Action"])
     return [{**s, "Action": sorted(set(s["Action"]))} for s in grouped.values()]
+
+
+def immutable_iam() -> list[dict]:
+    """Deny administrative IAM mutation even if another identity policy is added."""
+    verbs = "Create Delete Update Put Set Attach Detach Tag Untag Add Remove Upload Change Enable Disable Reset Resync Accept Reject Send"
+    return [
+        {
+            "Effect": "Deny",
+            "Action": [f"iam:{verb}*" for verb in verbs.split()] + ["sts:AssumeRole*"],
+            "Resource": "*",
+        }
+    ]
+
+
+def executor_policy_documents(account: str, boundary_arn: str) -> dict[str, dict]:
+    """Expected existing CDK executor grants; callers must compare actual live IAM."""
+    if boundary_arn != f"arn:aws:iam::{account}:policy/ambient-sandbox-application-boundary":
+        raise ValueError("Expected the existing application boundary")
+    policies = build_policies(account, boundary_arn)["execution_policies"]
+    suffix = hashlib.sha256(boundary_arn.encode()).hexdigest()[:10]
+    return {
+        f"{boundary_arn}-execution-{suffix}-{index}": document
+        for index, document in enumerate(policies, 1)
+    }

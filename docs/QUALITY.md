@@ -207,15 +207,18 @@ to S3, the account and the object encryption context (bucket context with bucket
 keys). Preparation rejects key or object-encryption drift before sealing inputs.
 Operational commissioning policy tests evaluate effective action/resource/condition
 matches, including wrong accounts/resources, missing conditional-write headers,
-CloudFormation role/name bindings, exact IAM mutation scope, required runtime
-boundary at role creation, PassRole service restrictions, service-linked/workload
-identity scope, encryption context and intentional wildcard disclosures. All four
+CloudFormation role/name bindings, absence of all IAM mutation grants and explicit
+mutation/assumption denies, exact PassRole services, read-only admin IAM/stack
+inventory, workload identity scope, encryption context and wildcard disclosures.
+Tests also evaluate the existing source-owned CDK executor policies: admin/runtime/CI
+role and managed-policy mutations remain explicitly denied even with an added
+identity Allow, while required application inline updates remain boundary-bound. All four
 policies are checked against the 6144-character managed-policy ceiling with the
 observed AWS-managed policy metadata inventory. Offline matching tests do not
 replace IAM Access Analyzer, CloudFormation review or live permissions evidence.
 Apply receipt regressions check access to published ZIP/template metadata, reject
 unrelated objects/accounts and retain the absence of publication, role-assumption
-and out-of-scope IAM mutation authority. Size tests use the observed scheduler and
+and all routine IAM mutation authority. Size tests use the observed scheduler and
 KMS key identities; the compact Lambda metadata scope is tested as read-only.
 
 Commissioning tests bind exact GitHub provider/audience/two-environment trust per action,main-only branch requests and reviewer settings without manufacturing artifact approvals. Packet verification rejects source/hash/file tampering and keeps operational email configuration private to generated artifacts. Actual CDK synthesis proves exactly four roles/four managed boundaries and identical inline/boundary documents,with no workload/bootstrap/provider resources. Policy tests inspect effective grants,scope limits,conditional publication and excluded plan/apply powers; static checks do not prove live OIDC or CloudFormation execution.
@@ -255,3 +258,4 @@ Executor-ceiling tests reject altered source policy documents, added inline
 policies, changed attachments, unexpected role boundaries and expanded trust.
 They complement full live-versus-packet default-version comparison; they do not
 approve changing the existing bootstrap executor to make a routine release pass.
+other name prefixes and reject foreign account/region, nested, base, toolkit and admin-stack execution.
