@@ -34,9 +34,12 @@ class RuntimeSettings:
         for bucket in (self.code_bucket, self.signal_bucket):
             if not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", bucket):
                 raise ValueError("Exact S3 bucket names are required")
-        if not re.fullmatch(r"[A-Za-z0-9._/-]+", self.code_key) or ".." in self.code_key:
+        if not re.fullmatch(r"[A-Za-z0-9._/-]{1,1024}", self.code_key) or ".." in self.code_key:
             raise ValueError("Exact source object key is required")
-        if not self.code_version or self.code_version == "null" or len(self.code_version) > 1024:
+        if (
+            not re.fullmatch(r"[A-Za-z0-9._~+/=-]{1,1024}", self.code_version)
+            or self.code_version == "null"
+        ):
             raise ValueError("A versioned source object is required")
         if not re.fullmatch(r"[a-z0-9]{1,64}", self.guardrail_id):
             raise ValueError("Exact guardrail ID is required")
@@ -84,7 +87,7 @@ def runtime_policy(settings: RuntimeSettings) -> dict:
         f"arn:aws:logs:{settings.region}:{settings.account}:log-group:"
         f"/aws/bedrock-agentcore/runtimes/{settings.runtime_name}-*"
     )
-    return {
+    policy = {
         "Version": "2012-10-17",
         "Statement": [
             {
@@ -118,6 +121,13 @@ def runtime_policy(settings: RuntimeSettings) -> dict:
                 "Resource": [log_prefix, log_prefix + ":*"],
             },
             {
+                "Sid": "LogDiscovery",
+                "Effect": "Allow",
+                "Action": ["logs:DescribeLogGroups"],
+                "Resource": "*",
+                "Condition": {"StringEquals": {"aws:RequestedRegion": settings.region}},
+            },
+            {
                 "Sid": "RuntimeMetrics",
                 "Effect": "Allow",
                 "Action": ["cloudwatch:PutMetricData"],
@@ -127,9 +137,14 @@ def runtime_policy(settings: RuntimeSettings) -> dict:
             {
                 "Sid": "ReadRuntimeArtifact",
                 "Effect": "Allow",
-                "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+                "Action": ["s3:GetObjectVersion"],
                 "Resource": f"arn:aws:s3:::{settings.code_bucket}/{settings.code_key}",
-                "Condition": {"StringEquals": {"s3:ResourceAccount": settings.account}},
+                "Condition": {
+                    "StringEquals": {
+                        "s3:ResourceAccount": settings.account,
+                        "s3:VersionId": settings.code_version,
+                    }
+                },
             },
             {
                 "Sid": "ListSignalUploads",
@@ -153,6 +168,10 @@ def runtime_policy(settings: RuntimeSettings) -> dict:
             },
         ],
     }
+
+    if len(json.dumps(policy, separators=(",", ":"))) > 6144:
+        raise ValueError("Runtime boundary exceeds IAM managed-policy size")
+    return policy
 
 
 class AgentRuntimeStack(Stack):

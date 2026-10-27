@@ -1,6 +1,7 @@
 """CodeZip ownership and deterministic packaging contracts, without AWS calls."""
 
 import os
+import subprocess
 import zipfile
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from agent.build_runtime import (
     build_environment,
     dependency_commands,
     operational_config,
+    source_revision,
 )
 from ambient_cell.agent.core.agent_core import resolve_chat_bedrock_kwargs
 
@@ -105,3 +107,30 @@ def test_archive_rejects_native_host_binary(tmp_path):
     (package / "library.so").write_bytes(header)
     with pytest.raises(ValueError, match="not Linux ARM64"):
         archive_package(package, tmp_path / "wrong-machine.zip")
+
+
+@pytest.mark.parametrize("relative", ["src/ambient_cell/__init__.py", "LICENSES/ambient-MIT-0.txt"])
+def test_source_binding_rejects_dirty_copied_root_files(tmp_path, relative):
+    target = tmp_path / relative
+    target.parent.mkdir(parents=True)
+    target.write_text("reviewed")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.com",
+            "commit",
+            "-qm",
+            "fixture",
+        ],
+        cwd=tmp_path,
+        check=True,
+    )
+    assert len(source_revision(tmp_path)) == 40
+    target.write_text("unreviewed executable source or licence")
+    with pytest.raises(ValueError, match="Commit runtime source"):
+        source_revision(tmp_path)

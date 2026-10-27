@@ -138,3 +138,5 @@ fail before a review seal is written. Real operational synthesis is also reviewe
 The resulting ready_to_apply=false receipt binds source, file hashes and exact access
 inputs; fresh physical caller/stack checks, persisted-work inspection and explicit
 UPDATE change-set review remain live gates. No AWS call or mutation is made by this CLI.
+
+Runtime source binding also rejects dirty copied root-package initialization and licence files. Runtime IAM tests bind artifact reads to the exact S3 version, keep log discovery regional, and reject oversized boundary documents before synthesis. These checks do not replace the live direct-code loader/retention/guardrail acceptance gate.

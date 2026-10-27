@@ -144,3 +144,27 @@ def test_runtime_role_ceiling_matches_scoped_grants_and_service_trust():
 def test_runtime_rejects_unreviewed_scope(change):
     with pytest.raises(ValueError):
         dataclasses.replace(settings(), **change)
+
+
+def test_runtime_artifact_read_is_exact_version_and_log_discovery_is_regional():
+    grants = {s["Sid"]: s for s in runtime_policy(settings())["Statement"]}
+    assert grants["ReadRuntimeArtifact"]["Action"] == ["s3:GetObjectVersion"]
+    assert grants["ReadRuntimeArtifact"]["Condition"]["StringEquals"] == {
+        "s3:ResourceAccount": settings().account,
+        "s3:VersionId": settings().code_version,
+    }
+    assert grants["LogDiscovery"]["Action"] == ["logs:DescribeLogGroups"]
+    assert grants["LogDiscovery"]["Condition"] == {
+        "StringEquals": {"aws:RequestedRegion": "us-east-1"}
+    }
+
+
+def test_runtime_policy_size_is_checked_before_synthesis():
+    model = "amazon." + "a" * 6100
+    oversized = dataclasses.replace(
+        settings(),
+        model_id=model,
+        model_resource_arns=(f"arn:aws:bedrock:us-east-1::foundation-model/{model}",),
+    )
+    with pytest.raises(ValueError, match="managed-policy size"):
+        runtime_policy(oversized)

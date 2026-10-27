@@ -38,7 +38,7 @@ def operational_config(repository: Path, model_id: str, guardrail_arn: str, vers
     config["agent"].update(verbose=False, max_iterations=3)
     config["execution"]["session_cache"] = {"max_sessions": 20, "ttl_seconds": 300}
     expected = {"text_inspection", "human_input", "s3_list", "s3_reader"}
-    if {tool["type"] for tool in config["tools"].values()} != expected:
+    if len(config["tools"]) != 4 or {tool["type"] for tool in config["tools"].values()} != expected:
         raise ValueError("Review changed operational tool inventory")
     for tool in config["tools"].values():
         tool["enabled"] = True
@@ -141,7 +141,14 @@ def source_revision(repository: Path) -> str:
     ).strip()
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("Exact source revision required")
-    paths = ["src/ambient_cell/agent", "agent", "pyproject.toml", "uv.lock"]
+    paths = [
+        "src/ambient_cell/agent",
+        "src/ambient_cell/__init__.py",
+        "agent",
+        "LICENSES/ambient-MIT-0.txt",
+        "pyproject.toml",
+        "uv.lock",
+    ]
     dirty = subprocess.check_output(
         ["git", "status", "--porcelain", "--untracked-files=all", "--", *paths],
         cwd=repository,
