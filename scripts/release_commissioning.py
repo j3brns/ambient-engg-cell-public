@@ -330,7 +330,20 @@ def _run_admin(args) -> int:
             print(json.dumps({"admin_plan_sha256": digest, "executed": False}))
         else:
             operation.apply(args.kind, args.output, review, plan, clients, report)
-            print(json.dumps({"applied": True, "verified": True, "kind": args.kind}))
+            verification = json.loads((args.output / "admin-verification.json").read_text())
+            print(
+                json.dumps(
+                    {
+                        "applied": True,
+                        "kind": args.kind,
+                        "stack_verified": verification.get("template_matches") is True,
+                        "live_iam_authorization_verified": verification.get(
+                            "live_iam_authorization_verified"
+                        )
+                        is True,
+                    }
+                )
+            )
     except Exception as error:
         report.finish(error)
         print(
