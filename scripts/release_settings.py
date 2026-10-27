@@ -143,8 +143,8 @@ def check_admin_snapshot(directory, packet: dict) -> None:
         role["role_id"] != snapshot["role_ids"].get(role_arn)
         or role["path"] != "/ambient-agent-runtime/"
         or role["boundary"] != boundary
-        or role["attached"] != []
-        or normalized(role["inline"]) != normalized({"RuntimeAccess": expected})
+        or role["attached"] != [boundary]
+        or role["inline"] != {}
         or normalized(role["trust"]) != normalized(runtime_trust(config))
         or normalized(auth["policies"][boundary]["document"]) != normalized(expected)
     ):
@@ -156,8 +156,8 @@ def check_admin_snapshot(directory, packet: dict) -> None:
         or properties.get("PermissionsBoundary") != {"Ref": "RuntimeBoundary"}
         or normalized(properties.get("AssumeRolePolicyDocument"))
         != normalized(runtime_trust(config))
-        or normalized(properties.get("Policies"))
-        != normalized([{"PolicyName": "RuntimeAccess", "PolicyDocument": expected}])
+        or properties.get("Policies", []) != []
+        or properties.get("ManagedPolicyArns") != [{"Ref": "RuntimeBoundary"}]
         or normalized(template["Resources"]["RuntimeBoundary"]["Properties"]["PolicyDocument"])
         != normalized(expected)
     ):

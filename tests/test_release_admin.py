@@ -43,8 +43,8 @@ def admin_fixture(config, runtime):
         "path": "/ambient-agent-runtime/",
         "trust": runtime_trust(settings),
         "boundary": boundary,
-        "attached": [],
-        "inline": {"RuntimeAccess": document},
+        "attached": [boundary],
+        "inline": {},
     }
     path = f"/aws-service-role/{SLR_SERVICE}/"
     slr_arn = f"arn:aws:iam::{account}:role{path}{SLR_NAME}"
@@ -70,7 +70,7 @@ def admin_fixture(config, runtime):
                 "Path": "/ambient-agent-runtime/",
                 "AssumeRolePolicyDocument": runtime_trust(settings),
                 "PermissionsBoundary": {"Ref": "RuntimeBoundary"},
-                "Policies": [{"PolicyName": "RuntimeAccess", "PolicyDocument": document}],
+                "ManagedPolicyArns": [{"Ref": "RuntimeBoundary"}],
             },
         },
         "RuntimeBoundary": {
@@ -201,7 +201,7 @@ class AdminPacketTests(unittest.TestCase):
         arn, boundary = runtime_role_arn(account, name), runtime_boundary_arn(account, name)
         original = copy.deepcopy(self.authorization)
         changes = [
-            lambda auth: auth["roles"][arn]["inline"].clear(),
+            lambda auth: auth["roles"][arn]["attached"].clear(),
             lambda auth: auth["roles"][arn].update(boundary=None),
             lambda auth: auth["roles"][arn]["trust"].update(Statement=[]),
             lambda auth: auth["policies"][boundary]["document"].update(Statement=[]),
