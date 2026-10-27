@@ -56,6 +56,23 @@ PHASES = {
     "wait_create",
     "delete_stack",
     "wait_delete",
+    "release_prepare",
+    "release_plan",
+    "release_apply",
+    "release_verify",
+    "upload_artifact",
+    "publish_assets",
+    "wait_update",
+    "runtime_ready",
+    "verify_features",
+    "invoke_smoke",
+    "application_smoke",
+    "snapshot_existing_stacks",
+    "build_runtime_package",
+    "prepare_operational_assembly",
+    "upload_runtime_code",
+    "check_backlog",
+    "verify_release",
 }
 ERRORS = {"TimeoutError", "CalledProcessError", "ValueError", "RuntimeError", "OperationError"}
 TIME = r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?Z"
@@ -74,6 +91,11 @@ def valid_items(value, predicate, limit: int) -> bool:
 
 
 def valid_receipt(value, action: str, revision: str, account: str) -> bool:
+    release = (
+        re.fullmatch(r"release-(runtime|application)-(prepare|plan|apply|verify)", action)
+        is not None
+    )
+
     def timestamp(item):
         return token(item, TIME) is not None
 
@@ -101,9 +123,21 @@ def valid_receipt(value, action: str, revision: str, account: str) -> bool:
         return valid_fields(
             item,
             {
-                "stack_name": lambda x: x in ("amb-sandbox", "amb-sandbox-MultiAgent"),
+                "stack_name": lambda x: (
+                    x in ("amb-sandbox", "amb-sandbox-MultiAgent")
+                    or release
+                    and x in ("CDKToolkit", "ambient-agent-runtime")
+                ),
                 "last_observed_state": lambda x: token(x, r"[A-Z_]{1,64}") is not None,
-                "change_set_name": lambda x: token(x, r"ambient-create-[0-9a-f]{32}") is not None,
+                "change_set_name": lambda x: (
+                    token(
+                        x,
+                        r"ambient-release-[a-z0-9-]{1,100}"
+                        if release
+                        else r"ambient-create-[0-9a-f]{32}",
+                    )
+                    is not None
+                ),
                 "stack_id": cloud_id("stack"),
                 "change_set_id": cloud_id("changeSet"),
                 "change_set_state": lambda x: token(x, r"[A-Z_]{1,64}") is not None,
@@ -131,12 +165,19 @@ def valid_receipt(value, action: str, revision: str, account: str) -> bool:
         "completed": lambda x: isinstance(x, bool),
         "outcome": lambda x: x in ("incomplete", "failed", "succeeded"),
         "checkpoints": lambda x: valid_items(x, checkpoint, 64),
-        "stacks": lambda x: valid_items(x, stack, 4),
+        "stacks": lambda x: valid_items(x, stack, 32 if release else 4),
         "phase": lambda x: isinstance(x, str) and x in PHASES,
         "assembly_sha256": lambda x: token(x, r"[0-9a-f]{64}") is not None,
         "error_type": lambda x: isinstance(x, str) and x in ERRORS,
         "adapter_status": lambda x: x in ("failure", "failed", "cancelled", "canceled", "success"),
     }
+    if release:
+        rules.update(
+            {
+                key: lambda x: token(x, r"[0-9a-f]{64}") is not None
+                for key in ("packet_sha256", "plan_sha256")
+            }
+        )
     rules.update(
         {
             key: timestamp

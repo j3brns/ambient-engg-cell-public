@@ -23,13 +23,8 @@ from infrastructure.paths import FRONTEND_DIST, PROJECT_ROOT
 )
 def platform(tmp_path_factory, request):
     temporary = tmp_path_factory.mktemp("offline-cdk")
-    frontend = temporary / "frontend"
-    frontend.mkdir()
-    (frontend / "index.html").write_text("offline synthesis fixture")
     context = json.loads((PROJECT_ROOT / "cdk.json").read_text())["context"]
     context["@aws-cdk/core:enablePartitionLiterals"] = request.param[0]
-    app = cdk.App(outdir=str(temporary / "out"), context=context)
-    cdk.Aspects.of(app).add(AwsSolutionsChecks(verbose=True))
     config = AppConfig(
         stack_name="amb-sandbox" if request.param[2] else "react-starter",
         retain_data_on_delete=request.param[1],
@@ -43,6 +38,17 @@ def platform(tmp_path_factory, request):
         monitoring=MonitoringConfig(alert_email="offline@example.com"),
         cognito=CognitoConfig(users=["offline@example.com"]),
     )
+    return synthesize_platform(temporary, config, context)
+
+
+def synthesize_platform(temporary, config, context=None):
+    """Build real platform templates for explicit offline configurations."""
+    frontend = temporary / "frontend"
+    frontend.mkdir(exist_ok=True)
+    (frontend / "index.html").write_text("offline synthesis fixture")
+    context = context or json.loads((PROJECT_ROOT / "cdk.json").read_text())["context"]
+    app = cdk.App(outdir=str(temporary / "out"), context=context)
+    cdk.Aspects.of(app).add(AwsSolutionsChecks(verbose=True))
     environment = cdk.Environment(account=config.account, region=config.region)
     # Assets are packaged locally; substitute only the independently built UI.
     with pytest.MonkeyPatch.context() as patch:
@@ -66,11 +72,21 @@ def platform(tmp_path_factory, request):
             alerts_topic=base.alerts_topic,
             env=environment,
         )
-        if config.disable_agent_execution:
-            apply_application_role_controls(base, config.application_permissions_boundary_arn, True)
+        if config.application_permissions_boundary_arn:
             apply_application_role_controls(
-                stack, config.application_permissions_boundary_arn, True
+                base, config.application_permissions_boundary_arn, config.disable_agent_execution
+            )
+            apply_application_role_controls(
+                stack, config.application_permissions_boundary_arn, config.disable_agent_execution
             )
         template = assertions.Template.from_stack(stack)
         app.synth()
     return template, temporary / "out"
+
+
+@pytest.fixture(scope="module")
+def platform_factory(tmp_path_factory):
+    def create(config):
+        return synthesize_platform(tmp_path_factory.mktemp("profile-cdk"), config)
+
+    return create

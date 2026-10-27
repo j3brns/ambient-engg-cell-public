@@ -27,6 +27,7 @@ from aws_cdk import aws_ssm as ssm
 from cdk_nag import NagSuppressions
 
 from . import runtime_permissions
+from .agent_access import execution_denies
 from .bootstrap_policies import role_path
 
 
@@ -380,10 +381,18 @@ def add_nag_suppressions(stack):
 class ApplicationRoleControls:
     """Apply before role creation, including lazily created CDK helper roles."""
 
-    def __init__(self, boundary_arn: str, deny_agent_execution: bool):
+    def __init__(
+        self,
+        boundary_arn: str,
+        deny_agent_execution: bool,
+        operational_role_paths: set[str] | None = None,
+        runtime_arn: str | None = None,
+    ):
         self.boundary_arn = boundary_arn
         self.deny_agent_execution = deny_agent_execution
         self.generic_denied_roles: set[str] = set()
+        self.operational_role_paths = operational_role_paths or set()
+        self.runtime_arn = runtime_arn
 
     def visit(self, resource):
         if isinstance(resource, CfnResource) and resource.cfn_resource_type == "AWS::IAM::Role":
@@ -423,17 +432,31 @@ class ApplicationRoleControls:
                     policy_name="ambient-rehearsal-no-agent-execution",
                     policy_document={
                         "Version": "2012-10-17",
-                        "Statement": [
-                            {
-                                "Effect": "Deny",
-                                "Action": ["bedrock:*", "bedrock-agentcore:*"],
-                                "Resource": "*",
-                            }
-                        ],
+                        "Statement": execution_denies(
+                            self.runtime_arn
+                            if resource.node.path in self.operational_role_paths
+                            else None
+                        ),
                     },
                 ),
             ]
 
 
 def apply_application_role_controls(stack, boundary_arn: str, deny_agent_execution: bool):
-    Aspects.of(stack).add(ApplicationRoleControls(boundary_arn, deny_agent_execution))
+    config = getattr(stack, "config", None)
+    operational = bool(config and config.enable_agent_features)
+    selected = set()
+    if operational and hasattr(stack, "chat_execution_function"):
+        for name in ("chat_execution_function", "task_execution_function"):
+            role = getattr(stack, name).role.node.default_child
+            if not isinstance(role, iam.CfnRole):
+                raise ValueError("Unreviewed operational execution role")
+            selected.add(role.node.path)
+    Aspects.of(stack).add(
+        ApplicationRoleControls(
+            boundary_arn,
+            deny_agent_execution or operational,
+            selected,
+            config.agent_runtime_arn if operational else None,
+        )
+    )

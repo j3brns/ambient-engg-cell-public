@@ -1,0 +1,23 @@
+{
+  "account": "111111111111",
+  "region": "us-east-1",
+  "runtime_name": "ambient_cell_agent",
+  "model_id": "amazon.nova-lite-v1:0",
+  "guardrail_id": "replacewithguardrailid",
+  "guardrail_version": "1",
+  "application_boundary_arn": "arn:aws:iam::111111111111:policy/ambient-sandbox-application-boundary",
+  "deploy_role_arn": "arn:aws:iam::111111111111:role/cdk-hnb659fds-deploy-role-111111111111-us-east-1",
+  "execution_role_arn": "arn:aws:iam::111111111111:role/cdk-hnb659fds-cfn-exec-role-111111111111-us-east-1",
+  "application_config": {
+    "stack_name": "amb-sandbox",
+    "retain_data_on_delete": false,
+    "enable_api_tracing": false,
+    "enable_waf": false,
+    "cloudfront_cache_disable": false,
+    "monitoring": {
+      "alert_email": "sandbox@example.invalid",
+      "enable_cloudwatch_alerts": true
+    },
+    "cognito": {"users": ["sandbox@example.invalid"]}
+  }
+}

@@ -185,7 +185,8 @@ def create_chat_execution_function(stack) -> _lambda.Function:
         iam.PolicyStatement(
             effect=iam.Effect.ALLOW,
             actions=["bedrock-agentcore:InvokeAgentRuntime"],
-            resources=runtime_permissions.agent_runtime_resource_arns(stack),
+            resources=runtime_permissions.execution_runtime_resources(stack),
+            conditions=runtime_permissions.execution_runtime_conditions(stack, "chat_execution"),
         )
     )
 

@@ -121,3 +121,76 @@ provider adapters keep the same module CLI. These offline checks add no AWS read
 do not raise quotas, and do not certify account capacity for non-rehearsal deployments.
 
 Smoke modes: 16 offline regression tests cover basic acceptance with explicit authenticated skips, authenticated token requirements and complete acceptance, rejected tokens, public API access, malformed responses and preserved failure observations. Both CI adapters select basic mode; local tests do not establish live GitLab execution or a new deployed smoke result.
+
+
+Operational AgentCore preparation has offline contracts for root-lock/hash-based ARM64 dependency packaging,deterministic ZIP modes and bounds,credential-free build subprocesses,exact model/guardrail/S3/log resources,service-constrained runtime trust and absence of inherited bootstrap deployment roles. The model output cap rejects boolean,string,nonpositive and excessive values; all four existing tools remain available. Runtime synthesis creates no duplicate service-owned log group and does not assert that retention or runtime calls succeeded. Python3.13/ARM64 wheel inspection and native compatibility checks are separate from the repository's locked Python3.11 tests; actual managed deployment,guardrail enforcement,log retention and authenticated application execution remain live gates.
+
+Graph failure regression checks that returned output and structured execution-metric logs contain only the exception type,never arbitrary provider exception text. Native archive checks reject non-ARM64 ELF binaries as well as symlinks and host bytecode; target wheel installation remains frozen and hash-checked.
+
+
+Operational assembly review is a separate offline seal, not permission to bypass the
+infrastructure-only validator or execute an update. Regression tests bind the two
+actual caller functions to distinct assembly-owned roles, exact caller/runtime grants,
+all role boundaries/denies, both helper creation denies, unreserved execution, bounded
+worker polling, scheduler targets and tracing-off. Correctly shaped but misdirected
+policies/triggers, missing controls, capacity additions and external/symlink assets
+fail before a review seal is written. Real operational synthesis is also reviewed.
+The resulting ready_to_apply=false receipt binds source, file hashes and exact access
+inputs; fresh physical caller/stack checks, persisted-work inspection and explicit
+UPDATE change-set review remain live gates. No AWS call or mutation is made by this CLI.
+
+Runtime source binding also rejects dirty copied root-package initialization and licence files. Runtime IAM tests bind artifact reads to the exact S3 version, keep log discovery regional, and reject oversized boundary documents before synthesis. These checks do not replace the live direct-code loader/retention/guardrail acceptance gate.
+
+
+The separate AgentCore runtime stack now runs AwsSolutionsChecks for every synthesis. Its direct module CLI rejects unresolved CDK errors and warnings. Actual synthesis tests inspect the generated nag report: only eight exact IAM5 resource findings on the runtime role and matching boundary are suppressed. Suppression scope is limited to the runtime-name log prefix,selected signal-bucket objects,and Resource:* needed by regional DescribeLogGroups/namespace-constrained PutMetricData. Additional contract tests reject new wildcard-resource Allows,wider actions or weakened conditions that the Resource:* suppression alone could conceal; an unrelated role remains unsuppressed. No AgentCore service behavior,live guardrail enforcement or general security certification follows from this static gate.
+
+Source binding rejects committed symlinks before copying inputs,so the archive's later symlink guard cannot be bypassed by following a link into unreviewed local content during source staging. The realGit regression covers a clean committed root-package initializer link outside its repository.
+
+Package regressions also reject committed symlink ancestors before traversal. Dependency RECORD rows for deliberately excluded host launchers/bytecode are removed deterministically; unexpected missing-file references fail rather than being silently omitted. Two installs with different excluded launcher hashes must produce the same archive.
+
+Operational approval verification recomputes the complete semantic review and file inventory without resealing or rewriting the original receipt; changed assets,source/inputs or digest fail. Bootstrap operational runtime/caller arguments must match the sealed operational descriptor,so a boundary for one runtime cannot be paired silently with an assembly for another.
+
+Operational approval verification treats a supplied empty digest as an invalid verification request, never as permission to reseal. A real CLI regression changes an assembly after sealing, supplies an empty approval value, and requires nonzero exit with the original seal unchanged.
+The runtime warning/error gate and its negative tests inspect serialized assembly metadata, the same diagnostics consumed by deployment tooling. This avoids the pinned JSII nested-interface conversion failure in combined infrastructure runs; missing/malformed diagnostic metadata fails closed, and unsuppressed warnings/errors remain failures. Existing Git/source-binding regressions run with bounded metadata subprocesses.
+
+
+Operational adapter regressions execute role-selection shells for every action and missing-role case, and exercise rejected GitLab packet validation before credential setup. They also execute the GitHub source-run filter against successful, failed, cancelled, in-progress and mismatched-source/workflow/branch responses, and reject packet validation before sign-in even after accepting a failed source run. Protected approval-variable wiring, source-run validation order, manual same-pipeline dependencies, the shared delivery lock and unconditional packet/report retention remain checked. These local tests and YAML parsing do not establish provider schema acceptance, protected-environment enforcement, OIDC commissioning or live delivery.
+
+Operational release CLI tests reject empty/mismatched plan approval, changed plan files, duplicate JSON fields and wrong source identities before AWS use. Adapter setup/authentication failures retain sanitized incomplete operation reports; successful adapter finalization cannot invent application acceptance. Reporting extends the existing allowlisted owner for only the fixed operational stack names and release phases.
+
+Plan-file verification independently checks each approved template hash and rejects symlinks before SDK construction. Paid runtime and authenticated application probes have distinct retained phases, so interruptions remain attributable without recording response bodies.
+
+Explicitly requested feature checks must complete: failed checks or skipped requested paid acceptance produce a nonzero CLI result after sanitized evidence is persisted. Read-only verification prints separate infrastructure/feature/full-application acceptance flags; unrequested paid/authenticated checks never become fabricated passes.
+
+Release transport regressions retain the interrupted attempt's transaction state while preserving the current operation report, reject unsafe ZIP members/links, missing packets, collisions and download/expansion bounds, enforce the same-project HTTPS endpoint, remove job tokens on CDN redirects and suppress raw provider diagnostics. Adapter shell tests require restore then protected validation before credential setup; resume-job rules bypass upstream artifact dependencies only for the explicitly selected manual action. These offline checks do not establish target GitLab artifact/API access or live cloud reconciliation.
+Operational transaction tests use injected clients and cover paginated change
+review, immutable stack/change-set identity, boundary-only update scope, retained
+upload version/checksum verification, durable intent before writes, ambiguous
+outcome rejection, resume attribution and validation of every planned stack
+before the first execution. These offline tests do not establish live IAM,
+AgentCore compatibility or deployment acceptance; protected review and live
+verification remain required.
+Operational feature verification defaults to read-only HTTP checks and explicitly marks missing authentication or unrequested paid checks incomplete. Only explicit invoke-smoke permits two direct runtime turns (hello and a trace-verified inspect_text call); with a private local token it additionally creates one owned agent/thread/job and tests an authenticated greeting and one queued job. At most four agent turns are requested, with bounded HTTP/SDK reads, no SDK retries for model calls, and no automatic replay or cleanup of unknown outcomes. The token must be a private regular file outside artifact directories; responses, prompts, tool traces and token contents never enter retained receipts. Every intermediate receipt is checked for redaction, not only the final file. Newly created UUIDs and attempt identity are retained atomically for reconciliation. This verifies the named scopes only: human handover, S3 tools, signals, scheduled jobs and full application acceptance remain explicitly untested. Runtime code/version binding and ready DEFAULT endpoint are separate cloud verification prerequisites.
+
+Concurrent local release attempts acquire a nonblocking process lock before creating the operation receipt. A regression proves a rejected second attempt cannot overwrite the active receipt; separate hosts/providers still require a single active operator.
+Release-packet regressions use injected read-only client fixtures and isolated files/Git
+indexes. They reject packet/source/stage mismatches, artifact tampering, extra inputs,
+ancestor/file symlinks, unknown credential/config fields, non-ready or wrong runtimes,
+S3 version/checksum mismatch and base-stack changes. Runtime ZIP inventories bind their
+contained files to package review metadata. Config validation runs without AWS or CDK
+imports; immutable inputs are distinct from post-prepare plan/report output. These tests
+do not establish live IAM read access, service availability or approval of a release.
+
+Release packet regression checks also reject malformed authorization snapshots even
+when their file is present, exclude deleted historical stack resources, and bind
+the READY DEFAULT endpoint name, ARN and both versions to the selected runtime.
+Operational live-state verification captures hashed IAM authorization snapshots, including role IDs, trust, boundaries, attachments, inline documents and managed-policy default versions. Read-only preflight rejects physical identity or authorization drift and recognizes only approved literal IAM statement transitions; unresolved policy restructuring fails closed. Runtime verification reads exact code version, role/boundary, environment, lifecycle and READY DEFAULT endpoint version. Application checks read function bindings, reserved capacity, every mapping page, exact queue, scheduler state and targets. Focused SDK-double regressions cover hidden second-page mappings, role/policy drift, incomplete pagination, changed runtime configuration and exact boundary-update acceptance. These tests do not establish live provider permissions or production acceptance. Additional verification reads require separately reviewed read authority; no provisioning grant is added.
+
+Release integration tests cover exact per-stack capability sets, rejection of
+macros/nested stacks, bounded pagination, and ordering of attributed recovery,
+live preflight and execution. Final verification calls the live authorization,
+runtime and trigger owner in addition to checking full CloudFormation templates.
+
+Release-hook tests reuse setup fixtures without inheriting or rediscovering the underlying transaction tests; combined counts describe distinct discovered test cases rather than duplicated inherited executions.
+
+Release receipts bind packet/plan digests before AWS client construction and preserve those identities through adapter authentication failure. Failure handling performs bounded existing CloudFormation diagnostic reads without replacing the original error; stack and change-set IDs are persisted before waiting. Regression tests cover unavailable diagnostics and authentication checkpoints. Packet source Git reads have30-second deadlines, matching the CLI/build owners.

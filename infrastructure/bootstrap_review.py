@@ -11,7 +11,8 @@ from pathlib import Path
 
 import yaml
 
-from infrastructure.bootstrap_policies import build_policies, role_path
+from infrastructure.agent_access import build_platform_policies, validate_review_access
+from infrastructure.bootstrap_policies import role_path
 
 CLI_VERSION = "2.1146.1"
 STANDARD_SHA256 = "ed382e6eaab4bfddfe9b4fdb5a81fed0dfb7cc1dc6118fb11c41a0381377e89f"
@@ -92,7 +93,14 @@ def requirements(assembly: Path, schemas: dict, account: str, boundary_arn: str)
     return {"templates": templates, "resource_types": result, "bounded_roles": bounded_roles}
 
 
-def custom_template(standard: dict, account: str, callers: list[str], boundary_arn: str) -> dict:
+def custom_template(
+    standard: dict,
+    account: str,
+    callers: list[str],
+    boundary_arn: str,
+    agent_runtime_arn: str | None = None,
+    agent_caller_role_arns: dict[str, str] | None = None,
+) -> dict:
     if not re.fullmatch(r"[0-9]{12}", account) or not callers:
         raise ValueError("Expected account and explicit deployment callers required")
     for arn in callers:
@@ -101,7 +109,9 @@ def custom_template(standard: dict, account: str, callers: list[str], boundary_a
     template = copy.deepcopy(standard)
     resources = template["Resources"]
     parameters = template["Parameters"]
-    policies = build_policies(account, boundary_arn)
+    policies = build_platform_policies(
+        account, boundary_arn, agent_runtime_arn, agent_caller_role_arns
+    )
     policy_path, policy_name = (
         boundary_arn.split(":policy/", 1)[1].rsplit("/", 1)
         if "/" in boundary_arn.split(":policy/", 1)[1]
@@ -224,16 +234,24 @@ def packet(
     account: str,
     callers: list[str],
     boundary_arn: str,
+    agent_runtime_arn: str | None = None,
+    agent_caller_role_arns: dict[str, str] | None = None,
 ) -> dict:
     standard_bytes = standard_path.read_bytes().decode("utf-8-sig").replace("\r\n", "\n").encode()
     if hashlib.sha256(standard_bytes).hexdigest() != STANDARD_SHA256:
         raise ValueError("Bootstrap template does not match pinned CLI output")
     template = custom_template(
-        yaml.safe_load(standard_path.read_text()), account, callers, boundary_arn
+        yaml.safe_load(standard_path.read_text()),
+        account,
+        callers,
+        boundary_arn,
+        agent_runtime_arn,
+        agent_caller_role_arns,
     )
     inventory = requirements(assembly, schema_inventory(archive), account, boundary_arn)
     seal_path = assembly / "review.json"
     sealed = json.loads(seal_path.read_text())
+    validate_review_access(sealed, agent_runtime_arn, agent_caller_role_arns)
     if not re.fullmatch(r"[0-9a-f]{40}", sealed.get("source_revision", "")):
         raise ValueError("Application source revision missing from sealed assembly")
     if sealed.get("account") != account or sealed.get("region") != "us-east-1":
@@ -254,7 +272,17 @@ def packet(
             "implementation_complete": True,
             "application_boundary_arn": boundary_arn,
             "application_role_path": role_path(boundary_arn),
-            "policy_notes": build_policies(account, boundary_arn)["review_notes"],
+            "policy_notes": build_platform_policies(
+                account, boundary_arn, agent_runtime_arn, agent_caller_role_arns
+            )["review_notes"],
+            **(
+                {
+                    "agent_runtime_arn": agent_runtime_arn,
+                    "agent_caller_role_arns": agent_caller_role_arns,
+                }
+                if agent_runtime_arn is not None
+                else {}
+            ),
             "source_revision": sealed["source_revision"],
             "account": account,
             "region": "us-east-1",
@@ -416,6 +444,9 @@ def main() -> None:
     parser.add_argument("--account", required=True)
     parser.add_argument("--caller-arn", action="append", required=True)
     parser.add_argument("--boundary-arn", required=True)
+    parser.add_argument("--agent-runtime-arn")
+    parser.add_argument("--chat-execution-role-arn")
+    parser.add_argument("--job-execution-role-arn")
     parser.add_argument("--output", type=Path, default=Path("dist/bootstrap-review"))
     args = parser.parse_args()
     result = packet(
@@ -425,6 +456,13 @@ def main() -> None:
         args.account,
         args.caller_arn,
         args.boundary_arn,
+        args.agent_runtime_arn,
+        {
+            "chat_execution": args.chat_execution_role_arn,
+            "job_execution": args.job_execution_role_arn,
+        }
+        if args.chat_execution_role_arn is not None or args.job_execution_role_arn is not None
+        else None,
     )
     write_packet(result, args.output, args.account)
     print(

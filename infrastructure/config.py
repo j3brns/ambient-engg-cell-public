@@ -4,6 +4,8 @@ import re
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
+from .agent_access import validate_agent_access
+
 
 @dataclass
 class MonitoringConfig:
@@ -31,6 +33,9 @@ class AppConfig:
     account: Optional[str] = None
     application_permissions_boundary_arn: Optional[str] = None
     disable_agent_execution: bool = False  # Infrastructure-only rehearsal
+    enable_agent_features: bool = False  # Explicit operational profile, not rehearsal
+    agent_runtime_arn: Optional[str] = None
+    agent_caller_role_arns: Optional[Dict[str, str]] = None
     retain_data_on_delete: bool = False
     enable_api_tracing: bool = True
     enable_waf: bool = False
@@ -68,6 +73,7 @@ class AppConfig:
     def _validate_controls(self):
         for name in (
             "disable_agent_execution",
+            "enable_agent_features",
             "retain_data_on_delete",
             "enable_api_tracing",
             "enable_waf",
@@ -85,3 +91,20 @@ class AppConfig:
             raise ValueError("Application boundary must be an exact policy ARN in this account")
         if self.disable_agent_execution and not boundary:
             raise ValueError("Infrastructure-only rehearsal requires an application boundary")
+
+        if self.enable_agent_features:
+            if (
+                self.disable_agent_execution
+                or self.region != "us-east-1"
+                or self.stack_name != "amb-sandbox"
+            ):
+                raise ValueError(
+                    "Operational agent features require the non-rehearsal sandbox profile"
+                )
+            if self.agent_runtime_arn is None or self.agent_caller_role_arns is None:
+                raise ValueError("Operational agent features require exact runtime and caller ARNs")
+            validate_agent_access(
+                self.account, boundary, self.agent_runtime_arn, self.agent_caller_role_arns
+            )
+        elif self.agent_runtime_arn is not None or self.agent_caller_role_arns is not None:
+            raise ValueError("Agent runtime and caller ARNs require enable_agent_features")

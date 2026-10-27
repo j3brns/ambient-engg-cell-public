@@ -90,6 +90,11 @@ def resolve_chat_bedrock_kwargs(
         "model_id": bedrock_cfg["model_id"],
         "region_name": bedrock_cfg["region_name"],
     }
+    if "max_tokens" in bedrock_cfg:
+        maximum = bedrock_cfg["max_tokens"]
+        if type(maximum) is not int or not 1 <= maximum <= 4096:
+            raise ValueError("max_tokens must be an integer between 1 and 4096")
+        chat_bedrock_kwargs["max_tokens"] = maximum
     if guardrail_id and guardrail_version:
         # Applies the CDK-managed Bedrock Guardrail (prompt-attack +
         # harmful-content filters) to every invocation. Uploaded file
@@ -420,7 +425,7 @@ class Agent:
                 "Agent execution failed",
                 extra={"error_type": type(exc).__name__},
             )
-            execution_state.execution_metrics.record_error(str(exc))
+            execution_state.execution_metrics.record_error(type(exc).__name__)
             return {
                 "status": "error",
                 "error": "An internal error occurred.",

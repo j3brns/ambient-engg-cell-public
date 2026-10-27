@@ -119,3 +119,60 @@ Helper log groups remain explicitly CloudFormation-owned, with the existing name
 
 
 Infrastructure-only rehearsal (`disable_agent_execution=true`) now sets the job-execution Lambda's reserved concurrency to0, disables its SQS event-source mapping and disables the scheduler rule. This prevents job execution and background polling/enqueueing without reserving scarce account concurrency. Normal configurations retain reserved concurrency20 and enabled triggers; read-only Agents/Jobs/Chats handlers are unchanged. Both provider adapters obtain these settings from the same preparation owner. No quota increase, IAM grant, construct-ID/name change or bootstrap update is introduced. Synthesis tests cover all normal/retained/rehearsal modes and reject non-boolean configuration; deployment on the actual account remains a separate acceptance gate.
+
+
+## Explicit operational agent profile
+
+The existing default and infrastructure-only templates remain unchanged. An existing sandbox can opt into one reviewed AgentCore runtime with `enable_agent_features: true`, `disable_agent_execution: false`, an exact `agent_runtime_arn`, and `agent_caller_role_arns` containing exactly `chat_execution` and `job_execution`. Each value is the corresponding existing IAM execution role ARN, including its boundary-derived path; obtain and verify the physical identities before preparing an UPDATE. Wildcards, missing pairs, endpoint ARNs, foreign accounts/regions and swapped caller roles are rejected. This profile is fixed to amb-sandbox/us-east-1 with the mandatory application boundary.
+
+Operational jobs use the account's unreserved pool and SQS MaximumConcurrency2; scheduler and queue polling are enabled. This avoids a positive reservation in a low-quota account while bounding queued worker fan-out. Direct API requests and Chat still share account capacity; this is not a global token/spend/concurrency budget. Normal mode retains its existing20 reservation; infrastructure-only mode retains0 and disabled triggers. Review existing jobs/signals before activation because stored schedules may start processing.
+
+`infrastructure.agent_access.build_platform_policies` and the bootstrap review command accept the exact runtime and two caller roles. CLI inputs are `--agent-runtime-arn`, `--chat-execution-role-arn` and `--job-execution-role-arn`; omitted inputs preserve the previous packet byte-semantically. Execution policies are unchanged. The application boundary permits only InvokeAgentRuntime on that runtime and its DEFAULT endpoint for the two exact principals, denies other AgentCore callers/resources, and preserves platform direct-Bedrock/IAM/STS denies. Identity policies independently bind the same exact caller/runtime. All other application/helper roles keep their full no-agent deny. The runtime's own model/tool execution role is separately reviewed; this does not grant platform roles direct model access.
+
+These candidates require the separate approved UPDATE procedure. The first-creation infrastructure-only delivery validator deliberately rejects operational assemblies, and the original namespace validator remains unchanged; neither is bypassed to enable a live app. Physical-role replacement requires a newly reviewed exact caller binding. Local IAM/synthesis tests establish intended policy and template scope, not live permission or runtime acceptance.
+
+The operational runtime uses version-specific GetObjectVersion access for its code object,regional log discovery and a managed-policy size check before synthesis. The operator creating/updating AgentCore still needs its separately reviewed artifact-read permissions. Package source cleanliness includes every copied source owner, including ambient_cell/__init__.py and the retained licence.
+
+
+`python -m infrastructure.agent_runtime_stack --settings <reviewed-json> --output <fresh-directory>` applies AwsSolutionsChecks and fails on any unsuppressed CDK warning/error. The runtime role and its own boundary have only resource-specific IAM5 exceptions: generated runtime log names/streams,read-only selected signal objects,and Resource:* for regional log discovery and namespace-constrained metrics. The accompanying action/resource/condition contracts prevent that last exception from concealing a future policy expansion. This strict gate is specific to the new runtime stack; it does not rewrite the existing application's separately reviewed warning policy. Inspect the generated nag CSV alongside the template before commissioning.
+
+Runtime package inputs must be ordinary tracked files/directories,not symlinks to external sources; the builder verifies this before staging so the source revision binds the copied bytes.
+
+The source guard checks ancestor directories as well as leaf paths. Runtime ZIPs normalize dependency RECORD metadata to exclude omitted host-specific launchers/bytecode, keeping the archive portable and repeatable without changing dependency code or dropping unexplained missing-file records.
+
+Before publishing assets or creating an operational UPDATE change set, rerun review_agent_features with --approved-sha256 and all reviewed inputs. Verification never rewrites the seal; packet generation additionally binds operational boundary inputs to that sealed descriptor.
+
+Runtime synthesis reads warning/error annotations from the emitted cloud-assembly manifest, avoiding nested JSII MetadataEntry conversion while preserving the strict gate. Runtime source-binding Git reads have explicit30-second timeouts; a hung metadata command cannot leave preparation waiting indefinitely.
+
+
+Operational release uses scripts.operational_release through the additive GitHub agent-release workflow and GitLab operational jobs. Both transport a source-bound packet and plan, validate approvals before OIDC sign-in, preserve operation reports through adapter failures, and use the existing sandbox delivery lock. Configure protected action/stage environments and separate read/plan/apply/verify roles as documented in GITLAB.md; local implementation does not commission those identities. Both release adapters install the locked platform, infrastructure and agent extras. Completed same-source failed/cancelled runs may supply artifacts for a retry; immutable packet/plan validation and protected approvals remain mandatory. CI verification remains read-only without private application JWTs or model-smoke opt-in.
+
+The operational release CLI is stdlib-importable for adapter reporting before dependency installation. Heavy SDK/CDK/build imports stay inside execution paths. It checks exact clean source and approved packet/plan identities before cloud clients; mutable receipts are separate from sealed inputs. Use injected clients in tests,never AWS CLI provisioning or live resources.
+
+
+GitLab operational retries can restore a specific prior attempt through scripts.release_transport using OPERATIONAL_RESUME_JOB_ID. OPERATIONAL_RESUME_ACTION selects the sole manual resume job in a new web pipeline; its normal upstream dependency is removed so failed plan/apply artifacts can be recovered directly. Restoration precedes packet/plan approval validation and AWS authentication, and cannot replace the current operation receipt. See GITLAB.md for transport limits and target-instance activation requirements.
+Operational release transactions use the shared `release_cloud` owner for both CI
+adapters. Planning publishes a checksum-verified, immutable runtime object
+version and creates reviewable change sets; application never executes an
+unapproved set. The sealed plan includes full paginated resource changes, exact
+templates, stack IDs, parameters and execution roles. Intent is retained before
+provider writes. Resume accepts only matching live identities and execution
+tokens; unknown outcomes require inspection instead of automatic retries.
+Unchanged templates produce verified no-op entries. Empty-work checks apply when
+activating disabled controls; later operational updates refresh work counts
+without requiring historical jobs to be deleted.
+Operational release preparation accepts only the public fields in
+config/operational-release.example.json; arbitrary environment variables, credentials
+and unknown nested settings are rejected before SDK clients. The packet owner reads
+existing immutable stack/resource/role identities and builds in credential-isolated
+subprocesses. Both stages build the frozen ARM64 runtime package; application preparation
+requires an actual READY runtime/default endpoint and verifies the versioned S3 checksum
+against that fresh package, then compares the runtime template and unchanged base stack.
+Immutable packet inputs live under inputs/ and are hashed separately from mutable
+plan/report journals. Preparation uploads nothing and grants no execution approval.
+
+Operational platform change sets bind the pinned CDK CLI's three capabilities
+(`IAM`, `NAMED_IAM`, `AUTO_EXPAND`); direct runtime/bootstrap requests bind only
+`NAMED_IAM`. Templates containing transforms or nested stacks are rejected.
+Apply first attributes and waits for previously started executions, then checks
+live authorization before any new execution, sharing one bounded deadline.
