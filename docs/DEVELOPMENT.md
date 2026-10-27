@@ -145,12 +145,19 @@ Before publishing assets or creating an operational UPDATE change set, rerun rev
 Runtime synthesis reads warning/error annotations from the emitted cloud-assembly manifest, avoiding nested JSII MetadataEntry conversion while preserving the strict gate. Runtime source-binding Git reads have explicit30-second timeouts; a hung metadata command cannot leave preparation waiting indefinitely.
 
 
-Operational release uses scripts.operational_release through the additive GitHub agent-release workflow and GitLab operational jobs. Both transport a source-bound packet and plan, validate approvals before OIDC sign-in, preserve operation reports through adapter failures, and use the existing sandbox delivery lock. Configure protected action/stage environments and separate read/plan/apply/verify roles as documented in GITLAB.md; local implementation does not commission those identities. Both release adapters install the locked platform, infrastructure and agent extras. Completed same-source failed/cancelled runs may supply artifacts for a retry; immutable packet/plan validation and protected approvals remain mandatory. CI verification remains read-only without private application JWTs or model-smoke opt-in.
+Operational release uses the source-bound local SSO procedure in RUNBOOK.md.
+The additive GitHub/GitLab operational deployment adapters are removed because
+required reviewers were unavailable for the private repository. Neither provider
+selects or obtains the new operational action roles; quality CI and legacy sandbox
+jobs remain separate. Local packet/plan validation and explicit approvals remain
+required before privileged actions.
 
 The operational release CLI is stdlib-importable for adapter reporting before dependency installation. Heavy SDK/CDK/build imports stay inside execution paths. It checks exact clean source and approved packet/plan identities before cloud clients; mutable receipts are separate from sealed inputs. Use injected clients in tests,never AWS CLI provisioning or live resources.
 
 
-GitLab operational retries can restore a specific prior attempt through scripts.release_transport using OPERATIONAL_RESUME_JOB_ID. OPERATIONAL_RESUME_ACTION selects the sole manual resume job in a new web pipeline; its normal upstream dependency is removed so failed plan/apply artifacts can be recovered directly. Restoration precedes packet/plan approval validation and AWS authentication, and cannot replace the current operation receipt. See GITLAB.md for transport limits and target-instance activation requirements.
+Operational retries use the locally retained packet, plan and transaction journal.
+The obsolete GitLab job-artifact transport has been removed. Preserve original
+receipts and validate source/digests before any resumed action.
 Operational release transactions use the shared `release_cloud` owner for both CI
 adapters. Planning publishes a checksum-verified, immutable runtime object
 version and creates reviewable change sets; application never executes an

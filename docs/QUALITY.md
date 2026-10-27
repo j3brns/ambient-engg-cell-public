@@ -154,7 +154,11 @@ Operational approval verification treats a supplied empty digest as an invalid v
 The runtime warning/error gate and its negative tests inspect serialized assembly metadata, the same diagnostics consumed by deployment tooling. This avoids the pinned JSII nested-interface conversion failure in combined infrastructure runs; missing/malformed diagnostic metadata fails closed, and unsuppressed warnings/errors remain failures. Existing Git/source-binding regressions run with bounded metadata subprocesses.
 
 
-Operational adapter regressions execute role-selection shells for every action and missing-role case, and exercise rejected GitLab packet validation before credential setup. They also execute the GitHub source-run filter against successful, failed, cancelled, in-progress and mismatched-source/workflow/branch responses, and reject packet validation before sign-in even after accepting a failed source run. Protected approval-variable wiring, source-run validation order, manual same-pipeline dependencies, the shared delivery lock and unconditional packet/report retention remain checked. These local tests and YAML parsing do not establish provider schema acceptance, protected-environment enforcement, OIDC commissioning or live delivery.
+Operational adapter security tests reject operational CLI, role and environment
+bindings in every checked-in GitHub/GitLab pipeline and verify that quality CI
+requests no OIDC credentials. The operational deployment adapters are retired;
+local SSO role-trust and approval checks have separate tests. Source inspection
+does not prove live trust, GitHub settings or GitLab execution.
 
 Operational release CLI tests reject empty/mismatched plan approval, changed plan files, duplicate JSON fields and wrong source identities before AWS use. Adapter setup/authentication failures retain sanitized incomplete operation reports; successful adapter finalization cannot invent application acceptance. Reporting extends the existing allowlisted owner for only the fixed operational stack names and release phases.
 
@@ -162,15 +166,9 @@ Plan-file verification independently checks each approved template hash and reje
 
 Explicitly requested feature checks must complete: failed checks or skipped requested paid acceptance produce a nonzero CLI result after sanitized evidence is persisted. Read-only verification prints separate infrastructure/feature/full-application acceptance flags; unrequested paid/authenticated checks never become fabricated passes.
 
-Release transport regressions retain the interrupted attempt's transaction state while preserving the current operation report, reject unsafe ZIP members/links, missing packets, collisions and download/expansion bounds, enforce the same-project HTTPS endpoint, remove job tokens on CDN redirects and suppress raw provider diagnostics. Adapter shell tests require restore then protected validation before credential setup; resume-job rules bypass upstream artifact dependencies only for the explicitly selected manual action. These offline checks do not establish target GitLab artifact/API access or live cloud reconciliation.
-Operational transaction tests use injected clients and cover paginated change
-review, immutable stack/change-set identity, boundary-only update scope, retained
-upload version/checksum verification, durable intent before writes, ambiguous
-outcome rejection, resume attribution and validation of every planned stack
-before the first execution. These offline tests do not establish live IAM,
-AgentCore compatibility or deployment acceptance; protected review and live
-verification remain required.
-Operational feature verification defaults to read-only HTTP checks and explicitly marks missing authentication or unrequested paid checks incomplete. Only explicit invoke-smoke permits two direct runtime turns (hello and a trace-verified inspect_text call); with a private local token it additionally creates one owned agent/thread/job and tests an authenticated greeting and one queued job. At most four agent turns are requested, with bounded HTTP/SDK reads, no SDK retries for model calls, and no automatic replay or cleanup of unknown outcomes. The token must be a private regular file outside artifact directories; responses, prompts, tool traces and token contents never enter retained receipts. Every intermediate receipt is checked for redaction, not only the final file. Newly created UUIDs and attempt identity are retained atomically for reconciliation. This verifies the named scopes only: human handover, S3 tools, signals, scheduled jobs and full application acceptance remain explicitly untested. Runtime code/version binding and ready DEFAULT endpoint are separate cloud verification prerequisites.
+The GitLab-only operational artifact transport and its obsolete tests were removed
+with the operational jobs. Local transaction/resume tests continue to own retained
+state, source/digest validation and unknown-outcome handling.
 
 Concurrent local release attempts acquire a nonblocking process lock before creating the operation receipt. A regression proves a rejected second attempt cannot overwrite the active receipt; separate hosts/providers still require a single active operator.
 Release-packet regressions use injected read-only client fixtures and isolated files/Git

@@ -89,33 +89,30 @@ Failure reporting uses the same scripts.sandbox_reporting owner in both adapters
 Operational features use the separate review_agent_features seal/verification contract and reviewed UPDATE procedure in RUNBOOK,not either provider's first-creation no-agent sandbox job. GitHub/GitLab continue calling the same closed rehearsal CLI; this change adds no automatically executable live-agent CI job,extra OIDC trust or provisioning grant. Runtime/application code artifacts and operator changes require their own source/digest/approval receipts; target GitLab live execution remains unverified.
 
 
-## Operational runtime and application release
+## Operational releases use local SSO
 
-The additive `operational-prepare`, `operational-plan`, `operational-apply` and `operational-verify` jobs call the shared `scripts.operational_release` CLI. Start a default-branch web pipeline with `OPERATIONAL_RELEASE=true` and `OPERATIONAL_STAGE=runtime` or `application`. Each manual job consumes the preceding job's artifacts from that same pipeline and source revision. Complete runtime commissioning before preparing the application stage in a new pipeline. Existing first-create sandbox jobs retain their existing interface; do not select a sandbox action in an operational pipeline.
+The owner chose to keep the repository private and run operational commissioning
+through bounded local SSO sessions. GitHub required-reviewer protection was
+unavailable on the observed private-repository plan; the operational OIDC delivery
+workflow and the four additive GitLab operational jobs have therefore been removed.
+There is no operational CI role selection, token exchange, remote artifact resume
+transport or environment-approval fallback in either provider.
 
-Configure and protect the eight `ambient-operational-<runtime|application>-<prepare|plan|apply|verify>` environments. Configure distinct `OPERATIONAL_READ_ROLE_ARN`, `OPERATIONAL_PLAN_ROLE_ARN`, `OPERATIONAL_APPLY_ROLE_ARN` and `OPERATIONAL_VERIFY_ROLE_ARN` identities and corresponding environment-bound OIDC trust. Preparation uses the read identity for snapshots; plan has narrowly reviewed asset/change-set authority; apply has reviewed execution authority; verify is read-only by default. The adapters create neither roles nor IAM policies. Protected, environment-scoped `OPERATIONAL_APPROVED_PACKET_SHA256` and `OPERATIONAL_APPROVED_PLAN_SHA256` carry reviewed approvals, never dispatch inputs. Supply credential-free `OPERATIONAL_CONFIG_JSON` for preparation and the configured `AWS_ACCOUNT_ID`; the shared CLI validates all configuration and fixes the region to us-east-1.
+Use the source-bound local operational release procedure in [RUNBOOK.md](RUNBOOK.md).
+The four new action roles are commissioned for the reviewed SSO principal only;
+GitHub and GitLab receive no trust for those roles. Preserve packet/plan approval,
+immutable administrator-owned ceilings and retained operation evidence. A local
+SSO login does not approve a cloud change, and a retained artifact cannot approve
+itself. Private session tokens and credentials remain outside retained artifacts.
 
-GitHub's `Agent operational release` workflow provides the same stage/action sequence. Its artifact run ID must identify a completed run of that workflow on main at the current source revision, with conclusion success, failure or cancelled. Failed or interrupted planning/apply attempts can therefore supply retained artifacts for reconciliation; a run conclusion never replaces packet or plan approval. Missing or invalid packet/plan artifacts still fail before authentication. For an interrupted GitLab plan/apply attempt, set `OPERATIONAL_RESUME_JOB_ID` to that attempt’s artifact-bearing job and `OPERATIONAL_RESUME_ACTION` to plan, apply or verify in a new default-branch web pipeline (or supply the resume job ID when retrying the existing action). Resume pipelines offer only the selected manual action and remove its upstream `needs` dependency; normal pipelines retain the prepare/plan/apply/verify chain. The transport restores that attempt’s packet, plan and transaction state before validation/authentication. Unknown cloud state still remains incomplete. Both providers validate the packet, source and applicable plan digest before authentication. Both use `ambient-sandbox-delivery` to serialize with the existing sandbox workflow within their own provider; this does not coordinate simultaneous GitHub/GitLab execution. Use only one active delivery provider.
+Both providers retain their quality and application checks. Existing sandbox
+rehearsal/smoke/destroy jobs and their legacy trust are unchanged by this source
+change; they are separate authorities, not a route to the new operational roles.
+Their previous target-instance limitations and commissioning gates still apply.
+No GitLab execution, GitHub settings update or AWS role/trust update is established
+by removing adapter source.
 
-Initial operation evidence is written before dependency installation, finalized on failure where the runner remains available, and always selected for artifact retention. GitHub transports the packet/plan separately from the operation report so old reports cannot replace the current attempt; GitLab starts the current receipt after automatic predecessor-artifact download. Transport files live under `dist/operational-release`, while the report is `dist/verification/operational-release.json`. Configuration may contain approved operational email addresses, so retain artifact access controls. Private JWTs, credentials and token files are not artifacts; CI does not enable authenticated or model-invoking smoke. Missing authenticated acceptance remains incomplete.
-
-Local tests exercise action-specific role selection and rejection of missing identities, rejection before GitLab credential setup, manual artifact dependencies, ordering and failure-retention wiring. YAML parsing and these tests do not prove target CI Lint, environment approval enforcement, OIDC trust, runner cancellation behavior or live execution. Runner loss, checkout failure and hard timeouts may prevent report upload and remain unverified outcomes. Review and commission these provider controls separately before using plan or apply.
-
-
-Resume transport uses the current project's numeric job-artifact endpoint and the `JOB-TOKEN` header, as documented by [GitLab’s artifact API](https://docs.gitlab.com/api/job_artifacts/). `scripts.release_transport` permits HTTPS only and removes that header before cross-origin CDN redirects. It never prints request headers, signed URLs or provider exceptions. The token is never written to disk. Downloads are limited to256MiB; ZIP inventories to10,000 entries/512MiB expanded. Only `dist/operational-release/` is restored through a fresh staging directory; absolute/traversal paths, symlinks, duplicate names, encrypted entries and filesystem collisions fail before replacing existing inputs. Other regular artifact paths, including old operation reports, are ignored. The current attempt's report is retained separately.
-
-Default [job-token API access](https://docs.gitlab.com/ci/jobs/ci_job_token/) allows artifact downloads but only the current-job `GET /job` metadata endpoint, not arbitrary prior-job metadata. The transport therefore does not claim prior job branch/status verification. Same-project endpoint selection restricts retrieval; exact checked-out source/stage, protected packet/plan hashes and live cloud reconciliation remain mandatory authority checks after restoration. Artifacts and journals cannot approve themselves. Missing/expired artifacts or unavailable job-token downloads fail closed before AWS credentials. Target GitLab edition/token permissions, `rules:needs` support and runner execution remain commissioning gates; no personal access token fallback is added.
-
-
-## GitHub commissioning selection —27 October2026
-
-The owner selected GitHub only for initial AWS commissioning. The checked-in commissioning generator emits four GitHub action roles and eight exact environment subjects; no GitLab provider, project trust or IAM access is proposed. The GitLab adapter remains source-tested and disabled for AWS until its issuer/project and protections receive a separate review. The existing GitHub provider and legacy deployment-role trust are preserved.
-
-The actual new policies and request bodies are generated by scripts.release_commissioning from config/operational-commissioning.json; RUNBOOK owns approval/execution order. Plan/apply environment reviewers are j3brns (numeric ID145933556), with main-only branch restrictions; no release approval hashes are prefilled. The sole collaborator can approve their own dispatch. Administrator bypass must be disabled/read back in the environment protection settings before active role variables are published. Routine roles now explicitly deny IAM administration and cannot change toolkit/admin stacks. Fixed runtime IAM and all ceilings are administrator-owned; the passed application executor must retain source-defined immutable-boundary denies. Application-role identity and resource-policy deployment remains bounded deployment authority.
-
-Routine packets now use schema2 and require the admin commissioning stack,SLR and source-exact CI/runtime ceilings. Both adapters invoke the same hardened owner; neither can execute a toolkit boundary proposal. The boundary export is a separate administrator action and requires new application preparation after execution. GitLab AWS trust remains disabled.
-
-
-### Current GitHub private-repository constraint
-
-The repository was observed private on27 October2026. GitHub rejected the approved protected environment configuration with HTTP422 on the current plan. The temporary empty environment was removed; no operational environment or new AWS role was left behind. Required reviewers on a private repository are subject to [GitHub plan availability](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments). The legacy environment's displayed branch rule is not proof of current enforcement. Do not commission OIDC roles or weaken review controls as a workaround; the owner is choosing the deployment path.
+Adapter security tests inspect every checked-in provider configuration for
+operational entry points and role/environment bindings, and assert that quality
+jobs do not request OIDC credentials. These source checks complement the separate
+SSO-only role-trust tests; they do not establish current live cloud trust.
