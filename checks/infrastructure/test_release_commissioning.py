@@ -25,10 +25,10 @@ def test_commissioning_has_only_bounded_roles_and_matching_boundaries(tmp_path):
         assert role["PermissionsBoundary"]["Ref"] in policies
         if role["Path"] == "/ambient-release/":
             assert role["MaxSessionDuration"] == 3600
-            assert (
-                role["AssumeRolePolicyDocument"]["Statement"][0]["Action"]
-                == "sts:AssumeRoleWithWebIdentity"
-            )
+            assert role["AssumeRolePolicyDocument"]["Statement"][0]["Principal"] == {
+                "AWS": settings()["source_role_arn"]
+            }
+            assert role["AssumeRolePolicyDocument"]["Statement"][0]["Action"] == "sts:AssumeRole"
     for key in ("RuntimeRole", "RuntimeBoundary", "RuntimeIdentityServiceRole"):
         assert resources[key]["DeletionPolicy"] == "Retain"
         assert resources[key]["UpdateReplacePolicy"] == "Retain"

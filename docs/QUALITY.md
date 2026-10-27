@@ -271,3 +271,9 @@ CloudFormation template limit; runtime IAM and service-role retention is unchang
 Admin handoff tests reject old mutable-IAM commissioning schemas and export only source-bound,administrator-required boundary proposals with preserved parameters and routine-execution prohibition. The command performs no AWS calls. Live ceiling/source-drift and direct/indirect IAM escape tests remain separate from template synthesis.
 
 The admin commissioning packet schema is now2 and describes11IAMresources; oldmutable-ceiling proposals are explicitly rejected. Stable policies are reused as both role identity grants and permission boundaries,avoiding duplicated documents.
+
+Local SSO commissioning tests reject wrong-account/root principals, ambiguous
+RoleIds, replacement roles and prior OIDC packet schemas. Actual synthesis keeps
+eleven IAM resources and exact `sts:AssumeRole` trust for all four bounded action
+roles, with no federated principal. The local authority artifact proposes no
+repository environment changes and does not grant packet or plan approval.

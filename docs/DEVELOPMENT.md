@@ -284,3 +284,11 @@ Each administrator-owned release/runtime role uses its ceiling managed policy
 as both its identity policy and permissions boundary. This preserves the same
 permission intersection while removing duplicate inline policy documents, keeping
 the commissioning template within the direct CloudFormation upload limit.
+
+Private-repository commissioning uses explicit `authority_mode: local-sso`.
+The four bounded action roles trust only the reviewed SSO IAM role through
+`sts:AssumeRole`; runtime IAM remains administrator owned. The commissioning
+packet records the source role ARN and immutable RoleId. Local preflight must
+compare both against a fresh `GetRole` result and stop if the role was replaced.
+Schema 3 rejects earlier OIDC commissioning packets and writes a local authority
+plan with no GitHub environment requests. Session credentials never enter artifacts.

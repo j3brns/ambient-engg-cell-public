@@ -1,4 +1,4 @@
-"""Produce an approval packet for release IAM roles and GitHub settings, offline."""
+"""Produce an approval packet for release IAM roles and local SSO authority, offline."""
 
 import argparse
 import hashlib
@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from infrastructure.release_commissioning import environment_plan, synthesize, validate_settings
+from infrastructure.release_commissioning import authority_plan, synthesize, validate_settings
 from infrastructure.release_permissions import build_permissions
 from scripts.release_packet import canonical, inventory, require_source, unlinked
 
@@ -21,8 +21,8 @@ def prepare(output: Path, revision: str, settings: dict, operational: dict) -> s
     inputs = output / "inputs"
     inputs.mkdir()
     (inputs / "settings.json").write_bytes(canonical(settings))
-    plan = environment_plan(settings, operational)
-    (inputs / "github-environments.json").write_bytes(canonical(plan))
+    plan = authority_plan(settings, operational)
+    (inputs / "local-authority.json").write_bytes(canonical(plan))
     documents = build_permissions(settings["permissions"])
     (inputs / "permissions.json").write_bytes(canonical(documents))
     template = synthesize(settings, inputs / "assembly")
@@ -31,12 +31,15 @@ def prepare(output: Path, revision: str, settings: dict, operational: dict) -> s
         raise ValueError("Commissioning template exceeds direct review limit")
     (inputs / "commissioning-template.json").write_bytes(compact_template)
     review = {
-        "schema": 2,
+        "schema": 3,
         "source_revision": revision,
         "account": settings["permissions"]["account"],
         "region": "us-east-1",
         "repository": settings["repository"],
         "repository_id": settings["repository_id"],
+        "authority_mode": settings["authority_mode"],
+        "source_role_arn": settings["source_role_arn"],
+        "source_role_id": settings["source_role_id"],
         "files": inventory(output),
         "approved": False,
         "scope": {
@@ -46,7 +49,7 @@ def prepare(output: Path, revision: str, settings: dict, operational: dict) -> s
             "new_boundaries": 5,
             "service_linked_roles": 1,
             "iam_resource_count": 11,
-            "github_environments": 8,
+            "github_environments": 0,
             "gitlab_enabled": False,
             "existing_resource_updates": [],
         },
@@ -56,8 +59,8 @@ def prepare(output: Path, revision: str, settings: dict, operational: dict) -> s
             "Runtime creation and Lambda mapping enumeration require wildcard resources; source review and region conditions remain material safeguards.",
             "Read-only metadata includes the dedicated application and CDK qualifier namespaces.",
             "KMS use is limited to the current AWS-managed S3 key via S3/account/encryption-context conditions; key policies are not changed.",
-            "The existing GitHub OIDC provider, application stacks, toolkit, assets and legacy role trust are preserved. The passed executor must retain source-defined boundary-immutability denies.",
-            "All API requests in the GitHub plan are proposals; no role or environment is configured by this command.",
+            "Existing identity providers, application stacks, toolkit, assets and legacy role trust are preserved. The passed executor must retain source-defined boundary-immutability denies.",
+            "Only the exact reviewed SSO role may assume action roles; preflight must compare its ARN and RoleId. No role or environment is configured by this command.",
         ],
     }
     raw = canonical(review)
@@ -127,12 +130,23 @@ def verify(output: Path, revision: str, approved: str) -> dict:
     if hashlib.sha256(raw).hexdigest() != approved:
         raise ValueError("Commissioning packet approval mismatch")
     review = json.loads(raw)
-    if review.get("schema") != 2 or review.get("source_revision") != revision:
+    if review.get("schema") != 3 or review.get("source_revision") != revision:
         raise ValueError("Commissioning source mismatch")
     if review.get("files") != inventory(output):
         raise ValueError("Commissioning packet files changed")
     settings = json.loads((output / "inputs/settings.json").read_text())
     validate_settings(settings)
+    if any(
+        review.get(key) != settings[key]
+        for key in (
+            "authority_mode",
+            "source_role_arn",
+            "source_role_id",
+            "repository",
+            "repository_id",
+        )
+    ):
+        raise ValueError("Commissioning source authority mismatch")
     if review["account"] != settings["permissions"]["account"]:
         raise ValueError("Commissioning target mismatch")
     return review
