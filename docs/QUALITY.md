@@ -163,3 +163,10 @@ Plan-file verification independently checks each approved template hash and reje
 Explicitly requested feature checks must complete: failed checks or skipped requested paid acceptance produce a nonzero CLI result after sanitized evidence is persisted. Read-only verification prints separate infrastructure/feature/full-application acceptance flags; unrequested paid/authenticated checks never become fabricated passes.
 
 Release transport regressions retain the interrupted attempt's transaction state while preserving the current operation report, reject unsafe ZIP members/links, missing packets, collisions and download/expansion bounds, enforce the same-project HTTPS endpoint, remove job tokens on CDN redirects and suppress raw provider diagnostics. Adapter shell tests require restore then protected validation before credential setup; resume-job rules bypass upstream artifact dependencies only for the explicitly selected manual action. These offline checks do not establish target GitLab artifact/API access or live cloud reconciliation.
+Operational transaction tests use injected clients and cover paginated change
+review, immutable stack/change-set identity, boundary-only update scope, retained
+upload version/checksum verification, durable intent before writes, ambiguous
+outcome rejection, resume attribution and validation of every planned stack
+before the first execution. These offline tests do not establish live IAM,
+AgentCore compatibility or deployment acceptance; protected review and live
+verification remain required.

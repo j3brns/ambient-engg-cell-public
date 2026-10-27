@@ -151,3 +151,13 @@ The operational release CLI is stdlib-importable for adapter reporting before de
 
 
 GitLab operational retries can restore a specific prior attempt through scripts.release_transport using OPERATIONAL_RESUME_JOB_ID. OPERATIONAL_RESUME_ACTION selects the sole manual resume job in a new web pipeline; its normal upstream dependency is removed so failed plan/apply artifacts can be recovered directly. Restoration precedes packet/plan approval validation and AWS authentication, and cannot replace the current operation receipt. See GITLAB.md for transport limits and target-instance activation requirements.
+Operational release transactions use the shared `release_cloud` owner for both CI
+adapters. Planning publishes a checksum-verified, immutable runtime object
+version and creates reviewable change sets; application never executes an
+unapproved set. The sealed plan includes full paginated resource changes, exact
+templates, stack IDs, parameters and execution roles. Intent is retained before
+provider writes. Resume accepts only matching live identities and execution
+tokens; unknown outcomes require inspection instead of automatic retries.
+Unchanged templates produce verified no-op entries. Empty-work checks apply when
+activating disabled controls; later operational updates refresh work counts
+without requiring historical jobs to be deleted.
