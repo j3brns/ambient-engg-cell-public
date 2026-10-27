@@ -171,8 +171,68 @@ against that fresh package, then compares the runtime template and unchanged bas
 Immutable packet inputs live under inputs/ and are hashed separately from mutable
 plan/report journals. Preparation uploads nothing and grants no execution approval.
 
-Operational platform change sets bind the pinned CDK CLI's three capabilities
-(`IAM`, `NAMED_IAM`, `AUTO_EXPAND`); direct runtime/bootstrap requests bind only
-`NAMED_IAM`. Templates containing transforms or nested stacks are rejected.
+Operational change sets use direct SDK requests with only `NAMED_IAM`. The
+application publisher reads sealed CDK file assets without invoking the CDK
+deploy CLI or assuming its deployment role. Templates containing transforms or
+nested stacks are rejected.
 Apply first attributes and waits for previously started executions, then checks
 live authorization before any new execution, sharing one bounded deadline.
+
+Application planning conditionally publishes sealed file assets to the existing
+versioned bootstrap bucket and binds their object versions in the reviewed plan.
+Existing CDK ZIPs are reused only when every contained file matches the sealed
+source; different ZIP timestamps/compression alone do not require replacement.
+The full platform template uses a content-addressed, immutable S3 version in the
+CreateChangeSet request. CloudFormation keeps its existing execution role and
+parameters. Neither the publisher nor the planning role executes change sets.
+Ambiguous upload outcomes retain intent and require inspection; apply rejects
+latest-version drift because CDK application assets reference unversioned keys.
+Operational preparation discovers encryption on the existing bootstrap code bucket
+using `s3:GetEncryptionConfiguration` and, for its AWS-managed S3 key,
+`kms:DescribeKey` on `alias/aws/s3`. These are diagnostic reads; this change does
+not grant the preparer permissions. The packet records the resolved key ARN and
+bucket-key mode. The runtime role and boundary receive only `kms:Decrypt` for
+that key, restricted to S3, the owning account and the code object context
+(or bucket context when bucket keys are enabled). No key policies or grants change.
+`infrastructure.release_permissions.build_permissions` is the offline owner for the
+four operational action policies. It validates the existing account, region,
+bootstrap bucket, observed IAM inventory, scheduler/queue/table and encryption key;
+it performs no SDK calls. Plan publishes only conditional new S3 objects and
+creates named change sets, with no role assumption or execution grant. Apply
+executes only the three release stacks and administers the exact runtime role,
+runtime boundary and application boundary. Existing CDK roles are read-only inputs;
+only the platform's existing execution role may be passed to CloudFormation.
+Read-only IAM metadata uses the derived application path and fixed CDK qualifier
+patterns to fit the 6144-character managed-policy limit. AWS-managed policies are
+read as metadata, never attached by these grants. Encryption discovery is separate
+from key use: decrypt/data-key grants require the exact key, S3 service, account
+and bootstrap object encryption context.
+
+These policies do not enforce approved policy contents. Apply's named IAM policy
+writes remain privileged administration. AgentCore runtime creation requires a
+regional wildcard resource; mapping enumeration also requires a wildcard. Workload
+identity creation/deletion covers the default directory and the selected agent-name
+prefix for service lifecycle/rollback. No VPC, capacity-provider, credential-provider,
+model invocation, runtime invocation or GitLab trust is introduced. Trust and
+protected-environment configuration have a separate commissioning owner. The
+source checks and review packet remain necessary; this generator does not grant
+cloud execution approval.
+Apply also reads the content-addressed root ZIP assets and reviewed template JSON
+objects to verify publication receipts before execution; it cannot publish them.
+Its Lambda metadata reads cover the `amb-sandbox-*` function namespace to keep the
+managed policy within6144 characters. This broader read scope does not add any
+Lambda mutation or invocation permission.
+
+The offline release commissioning owner synthesizes only four named OIDC roles and four matching managed boundaries using explicit account/provider/resource inputs. Its GitHub environment plan is data,not API execution. Policy generation is pure Python; actual CDK synthesis uses the same strict warning/error gate and resource-specific IAM5 dispositions. The CLI creates no providers,environments or role assignments and never fills release approval variables.
+
+GitHub commissioning binds the repository's observed immutable subject prefix,including owner/repository numeric IDs. Do not substitute legacy textual subjects or change repository customization to match a policy. Generated role-name/path and action-environment pairs are fixed; private operational email config stays in protected generated artifacts.
+
+Runtime and application publishing refresh the bootstrap bucket encryption and
+AWS-managed S3 key metadata against the packet before writing. Apply repeats this
+check before execution. Runtime code and newly uploaded objects must report the
+reviewed algorithm, exact key ARN and bucket-key setting. Existing application
+assets encrypted with AES256 remain reusable after content verification; this
+exception does not admit objects encrypted under an unexpected KMS key.
+Apply's ChangeSetName condition accepts both the reviewed release name and its
+immutable change-set ARN form, matching the actual ExecuteChangeSet parameter.
+The three exact stack-resource scopes continue to constrain account and region.

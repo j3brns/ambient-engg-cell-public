@@ -27,6 +27,8 @@ class RuntimeSettings:
     guardrail_id: str
     guardrail_version: str
     signal_bucket: str
+    code_kms_key_arn: str | None = None
+    code_bucket_key_enabled: bool = False
 
     def __post_init__(self):
         if not re.fullmatch(r"[0-9]{12}", self.account) or self.region != "us-east-1":
@@ -47,7 +49,20 @@ class RuntimeSettings:
             raise ValueError("Exact guardrail ID is required")
         if not re.fullmatch(r"[1-9][0-9]*", self.guardrail_version):
             raise ValueError("A published guardrail version is required")
+        self._validate_code_encryption()
         self._validate_models()
+
+    def _validate_code_encryption(self):
+        if type(self.code_bucket_key_enabled) is not bool:
+            raise ValueError("Bucket key setting must be explicit boolean")
+        if self.code_kms_key_arn is None:
+            if self.code_bucket_key_enabled:
+                raise ValueError("Bucket key requires an exact KMS key")
+        elif not re.fullmatch(
+            rf"arn:aws:kms:{self.region}:{self.account}:key/[0-9a-f]{{8}}-(?:[0-9a-f]{{4}}-){{3}}[0-9a-f]{{12}}",
+            self.code_kms_key_arn,
+        ):
+            raise ValueError("Exact same-account regional KMS key ARN required")
 
     def _validate_models(self):
         if not re.fullmatch(r"[A-Za-z0-9._:-]+", self.model_id):
@@ -171,6 +186,25 @@ def runtime_policy(settings: RuntimeSettings) -> dict:
         ],
     }
 
+    if settings.code_kms_key_arn:
+        context = f"arn:aws:s3:::{settings.code_bucket}"
+        if not settings.code_bucket_key_enabled:
+            context += f"/{settings.code_key}"
+        policy["Statement"].append(
+            {
+                "Sid": "DecryptRuntimeArtifact",
+                "Effect": "Allow",
+                "Action": ["kms:Decrypt"],
+                "Resource": settings.code_kms_key_arn,
+                "Condition": {
+                    "StringEquals": {
+                        "kms:ViaService": f"s3.{settings.region}.amazonaws.com",
+                        "kms:CallerAccount": settings.account,
+                        "kms:EncryptionContext:aws:s3:arn": context,
+                    }
+                },
+            }
+        )
     if len(json.dumps(policy, separators=(",", ":"))) > 6144:
         raise ValueError("Runtime boundary exceeds IAM managed-policy size")
     return policy

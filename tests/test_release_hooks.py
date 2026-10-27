@@ -9,14 +9,22 @@ from tests import test_release_cloud as fixtures
 
 
 class CapabilityTests(unittest.TestCase):
-    def test_pinned_cdk_capabilities_are_platform_only(self):
-        platform = ["CAPABILITY_IAM", "CAPABILITY_NAMED_IAM", "CAPABILITY_AUTO_EXPAND"]
-        entry = {"stack_name": "amb-sandbox-MultiAgent", "capabilities": platform}
-        cf.validate_capabilities(entry, {"Capabilities": platform})
-        self.assertEqual(cf.capabilities(entry["stack_name"]), platform)
-        for name in ("CDKToolkit", "ambient-agent-runtime"):
+    def test_direct_sdk_capabilities_are_named_iam_only(self):
+        for name in ("amb-sandbox-MultiAgent", "CDKToolkit", "ambient-agent-runtime"):
+            entry = {"stack_name": name, "capabilities": ["CAPABILITY_NAMED_IAM"]}
+            cf.validate_capabilities(entry, {"Capabilities": entry["capabilities"]})
+            self.assertEqual(cf.capabilities(name), entry["capabilities"])
             with self.assertRaisesRegex(ValueError, "capabilities"):
-                cf.validate_capabilities({**entry, "stack_name": name}, {"Capabilities": platform})
+                cf.validate_capabilities(
+                    entry,
+                    {
+                        "Capabilities": [
+                            "CAPABILITY_IAM",
+                            "CAPABILITY_NAMED_IAM",
+                            "CAPABILITY_AUTO_EXPAND",
+                        ]
+                    },
+                )
 
     def test_entry_cannot_remove_or_add_capabilities(self):
         for allowed in ([], ["CAPABILITY_NAMED_IAM", "CAPABILITY_AUTO_EXPAND"]):

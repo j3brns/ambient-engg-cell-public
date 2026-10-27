@@ -15,7 +15,7 @@ class ReleaseCloudTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
-        self.packet = {"stage": "runtime", "snapshots": {}, "runtime": {}}
+        self.packet = {"account": "123", "stage": "runtime", "snapshots": {}, "runtime": {}}
         self.entry = {
             "stack_name": "ambient-agent-runtime",
             "stack_id": "stack-id",
@@ -30,7 +30,18 @@ class ReleaseCloudTests(unittest.TestCase):
         self.plan = {"packet_sha256": "a" * 64, "change_sets": [self.entry]}
         self.journal = cf.Journal(self.directory, "a" * 64)
         self.cfn = Mock()
+        encryption_patch = patch.object(cloud, "verify_bucket_encryption")
+        self.encryption_check = encryption_patch.start()
+        self.addCleanup(encryption_patch.stop)
         self.report = Mock()
+
+    def test_bucket_encryption_drift_blocks_apply_before_execution(self):
+        self.encryption_check.side_effect = ValueError("bucket drift")
+        with patch.object(cloud, "check_plan"), patch.object(cloud, "apply_change") as execute:
+            with self.assertRaisesRegex(ValueError, "bucket drift"):
+                cloud.apply(self.directory, self.packet, self.plan, lambda _: self.cfn, self.report)
+        execute.assert_not_called()
+        self.cfn.execute_change_set.assert_not_called()
 
     def test_intent_persisted_before_execute(self):
         def execute(**kwargs):

@@ -194,3 +194,44 @@ runtime and trigger owner in addition to checking full CloudFormation templates.
 Release-hook tests reuse setup fixtures without inheriting or rediscovering the underlying transaction tests; combined counts describe distinct discovered test cases rather than duplicated inherited executions.
 
 Release receipts bind packet/plan digests before AWS client construction and preserve those identities through adapter authentication failure. Failure handling performs bounded existing CloudFormation diagnostic reads without replacing the original error; stack and change-set IDs are persisted before waiting. Regression tests cover unavailable diagnostics and authentication checkpoints. Packet source Git reads have30-second deadlines, matching the CLI/build owners.
+
+Direct SDK publisher tests cover sealed-source hashes, conditional writes with
+durable intent, pinned-version recovery, legacy ZIP content equivalence, archive
+path rejection, mismatched existing bytes, latest-version drift and exact
+CloudFormation execution-role/parameter preservation. The planning path has no
+CDK deploy subprocess or STS role assumption. These mock tests do not establish
+live publishing authority or CloudFormation acceptance.
+Runtime code encryption tests cover unchanged AES256 permissions, exact regional
+AWS-managed S3 key discovery, default-disabled bucket keys, and Decrypt restricted
+to S3, the account and the object encryption context (bucket context with bucket
+keys). Preparation rejects key or object-encryption drift before sealing inputs.
+Operational commissioning policy tests evaluate effective action/resource/condition
+matches, including wrong accounts/resources, missing conditional-write headers,
+CloudFormation role/name bindings, exact IAM mutation scope, required runtime
+boundary at role creation, PassRole service restrictions, service-linked/workload
+identity scope, encryption context and intentional wildcard disclosures. All four
+policies are checked against the 6144-character managed-policy ceiling with the
+observed AWS-managed policy metadata inventory. Offline matching tests do not
+replace IAM Access Analyzer, CloudFormation review or live permissions evidence.
+Apply receipt regressions check access to published ZIP/template metadata, reject
+unrelated objects/accounts and retain the absence of publication, role-assumption
+and out-of-scope IAM mutation authority. Size tests use the observed scheduler and
+KMS key identities; the compact Lambda metadata scope is tested as read-only.
+
+Commissioning tests bind exact GitHub provider/audience/two-environment trust per action,main-only branch requests and reviewer settings without manufacturing artifact approvals. Packet verification rejects source/hash/file tampering and keeps operational email configuration private to generated artifacts. Actual CDK synthesis proves exactly four roles/four managed boundaries and identical inline/boundary documents,with no workload/bootstrap/provider resources. Policy tests inspect effective grants,scope limits,conditional publication and excluded plan/apply powers; static checks do not prove live OIDC or CloudFormation execution.
+
+Encryption regressions exercise AWS-managed S3 default/alias key discovery,
+wrong object key or bucket-key settings, and bucket drift blocking publishing
+and apply before writes. Legacy AES256 application ZIP reuse remains covered
+alongside strict encryption verification for newly uploaded objects and runtime
+code. These tests use injected clients and do not change AWS encryption settings.
+
+The publisher regression includes the CDK stack-template file alongside ZIP and
+JSON assets. Only the exact packet-bound platform template is excluded from CDK
+asset uploads, after its sealed hash is checked; the versioned operational
+template prefix owns that upload. Other JSON/file assets remain selected, and
+a changed template fails validation even though its duplicate upload is skipped.
+
+The commissioning packet retains both the emitted assembly and a canonical compact template within CloudFormation's direct validation size bound, so IAM review does not require uploading a template first.
+Change-set condition regressions cover both name and immutable ARN inputs, reject
+other name prefixes and reject foreign account/region, nested and base-stack execution.

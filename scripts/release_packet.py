@@ -8,6 +8,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 from infrastructure.agent_access import validate_agent_access
+from scripts.release_settings import runtime_settings
 from scripts.review_agent_features import verify_operational
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -220,8 +221,8 @@ def prepare(directory: Path, revision: str, config: dict, stage: str, clients, r
     packet["expected_side_effects"] = SIDE_EFFECTS
     packet["runtime_identity_service_role_present"] = release_prepare.identity_service_role(clients)
     report.checkpoint("build_runtime_package")
-    packet["runtime"] = release_prepare.runtime_package(
-        directory, revision, config, packet["snapshots"]
+    packet["runtime"] = release_prepare.prepare_runtime_package(
+        directory, revision, config, packet["snapshots"], clients
     )
     packet["templates"] = {}
     if stage == "application":
@@ -296,21 +297,6 @@ def check_resource_identities(snapshot: dict) -> None:
         raise ValueError("Invalid stack outputs")
 
 
-def runtime_settings(config: dict, runtime: dict) -> dict:
-    return {
-        "account": config["account"],
-        "region": config["region"],
-        "runtime_name": config["runtime_name"],
-        "model_id": config["model_id"],
-        "model_resource_arns": [
-            f"arn:aws:bedrock:us-east-1::foundation-model/{config['model_id']}"
-        ],
-        "guardrail_id": config["guardrail_id"],
-        "guardrail_version": config["guardrail_version"],
-        "signal_bucket": runtime["signal_bucket"],
-    }
-
-
 def check_runtime_package(directory: Path, packet: dict) -> None:
     runtime, config = packet["runtime"], packet["config"]
     keys = {
@@ -318,6 +304,7 @@ def check_runtime_package(directory: Path, packet: dict) -> None:
         "review",
         "zip_sha256",
         "code_bucket",
+        "code_encryption",
         "code_key",
         "signal_bucket",
         "settings",

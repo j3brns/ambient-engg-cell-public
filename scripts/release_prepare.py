@@ -15,8 +15,12 @@ from scripts.release_packet import (
     STACKS,
     artifact,
     canonical,
-    runtime_settings,
     unlinked,
+)
+from scripts.release_settings import (
+    discover_encryption,
+    runtime_settings,
+    verify_object_encryption,
 )
 from scripts.review_agent_features import seal_operational
 from scripts.sandbox_assembly import CDK_VERSION
@@ -106,6 +110,13 @@ def snapshots(directory: Path, config: dict, stage: str, clients) -> dict:
     return result
 
 
+def prepare_runtime_package(directory, revision, config, snapshots, clients) -> dict:
+    result = runtime_package(directory, revision, config, snapshots)
+    result["code_encryption"] = discover_encryption(result["code_bucket"], config, clients)
+    result["settings"] = runtime_settings(config, result)
+    return result
+
+
 def runtime_package(directory: Path, revision: str, config: dict, snapshots: dict) -> dict:
     from agent.build_runtime import build_runtime
 
@@ -133,7 +144,6 @@ def runtime_package(directory: Path, revision: str, config: dict, snapshots: dic
         "code_key": f"operational-runtime/{review['zip_sha256']}.zip",
         "signal_bucket": signal,
     }
-    result["settings"] = runtime_settings(config, result)
     return result
 
 
@@ -247,6 +257,7 @@ def check_runtime_code(directory: Path, config: dict, packet: dict, clients) -> 
         ChecksumMode="ENABLED",
         ExpectedBucketOwner=config["account"],
     )
+    verify_object_encryption(head, runtime["code_encryption"])
     checksum = base64.b64encode(bytes.fromhex(runtime["zip_sha256"])).decode()
     if (
         head.get("VersionId") != source["VersionId"]

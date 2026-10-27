@@ -63,7 +63,7 @@ def runtime_fixture(directory, revision, settings, snapshots):
         "files": {name: hashlib.sha256(value).hexdigest() for name, value in files.items()},
     }
     (output / "review.json").write_bytes(packet.canonical(review))
-    result = {
+    return {
         "package": "inputs/runtime-package/runtime.zip",
         "review": "inputs/runtime-package/review.json",
         "zip_sha256": digest,
@@ -71,8 +71,6 @@ def runtime_fixture(directory, revision, settings, snapshots):
         "code_key": f"operational-runtime/{digest}.zip",
         "signal_bucket": "amb-sandbox-signal-fixture",
     }
-    result["settings"] = packet.runtime_settings(settings, result)
-    return result
 
 
 class CloudFixture:
@@ -123,6 +121,7 @@ class CloudFixture:
                                     "S3": {
                                         "Bucket": self.code["code_bucket"],
                                         "Prefix": self.code["code_key"],
+                                        "ServerSideEncryption": "AES256",
                                         "VersionId": "version1",
                                     }
                                 },
@@ -238,18 +237,23 @@ class CloudFixture:
             "agentRuntimeEndpointArn": RUNTIME + "/runtime-endpoint/DEFAULT",
         }
 
+    def get_bucket_encryption(self, **kwargs):
+        return {
+            "ServerSideEncryptionConfiguration": {
+                "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}]
+            }
+        }
+
     def head_object(self, **kwargs):
         assert kwargs["ExpectedBucketOwner"] == ACCOUNT and kwargs["ChecksumMode"] == "ENABLED"
         return {
+            "ServerSideEncryption": "AES256",
             "VersionId": "version1",
             "ChecksumSHA256": base64.b64encode(bytes.fromhex(self.code["zip_sha256"])).decode()
             if self.checksum_ok
             else "wrong",
-            "ContentLength": (self.root_package()).stat().st_size,
+            "ContentLength": self.package_path.stat().st_size,
         }
-
-    def root_package(self):
-        return self.package_path
 
 
 def application_fixture(directory, config, runtime):

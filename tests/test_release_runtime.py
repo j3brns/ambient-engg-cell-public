@@ -27,7 +27,14 @@ class RuntimeUploadTests(unittest.TestCase):
         self.checksum = base64.b64encode(bytes.fromhex(self.sha)).decode()
         self.packet = {
             "account": "619827396949",
+            "config": {"account": "619827396949", "region": "us-east-1"},
             "runtime": {
+                "code_encryption": {
+                    "algorithm": "AES256",
+                    "key_arn": None,
+                    "key_manager": None,
+                    "bucket_key_enabled": False,
+                },
                 "package": "runtime.zip",
                 "zip_sha256": self.sha,
                 "code_bucket": "reviewed-assets",
@@ -35,18 +42,80 @@ class RuntimeUploadTests(unittest.TestCase):
             },
         }
         self.head = {
+            "ServerSideEncryption": "AES256",
             "VersionId": "immutable-version",
             "ChecksumSHA256": self.checksum,
             "Metadata": {"sha256": self.sha},
             "ContentLength": len(self.data),
         }
         self.s3 = Mock()
+        self.s3.get_bucket_encryption.return_value = {
+            "ServerSideEncryptionConfiguration": {
+                "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "AES256"}}]
+            }
+        }
         self.s3.get_bucket_versioning.return_value = {"Status": "Enabled"}
         self.s3.head_object.return_value = self.head
         self.s3.put_object.return_value = {"VersionId": "immutable-version"}
         self.clients = Mock(return_value=self.s3)
         self.journal = Journal(self.root, "packet-hash")
         self.report = Mock()
+
+    def use_kms(self, default_key=None):
+        arn = "arn:aws:kms:us-east-1:619827396949:key/12345678-1234-1234-1234-123456789abc"
+        expected = {
+            "algorithm": "aws:kms",
+            "key_arn": arn,
+            "key_manager": "AWS",
+            "bucket_key_enabled": True,
+        }
+        self.packet["runtime"]["code_encryption"] = expected
+        default = {"SSEAlgorithm": "aws:kms"}
+        if default_key is not None:
+            default["KMSMasterKeyID"] = default_key
+        self.s3.get_bucket_encryption.return_value = {
+            "ServerSideEncryptionConfiguration": {
+                "Rules": [{"ApplyServerSideEncryptionByDefault": default, "BucketKeyEnabled": True}]
+            }
+        }
+        self.s3.describe_key.return_value = {
+            "KeyMetadata": {
+                "Arn": arn,
+                "KeyId": arn.rsplit("/", 1)[-1],
+                "KeyState": "Enabled",
+                "KeyUsage": "ENCRYPT_DECRYPT",
+                "KeyManager": "AWS",
+            }
+        }
+        self.head.update(ServerSideEncryption="aws:kms", SSEKMSKeyId=arn, BucketKeyEnabled=True)
+
+    def test_aws_managed_default_key_discovered_and_verified(self):
+        for key in (None, "alias/aws/s3"):
+            self.use_kms(key)
+            self.upload()
+        self.s3.describe_key.assert_called_with(KeyId="alias/aws/s3")
+        self.s3.put_object.assert_not_called()
+
+    def test_runtime_object_wrong_kms_key_rejected(self):
+        self.use_kms()
+        self.head["SSEKMSKeyId"] = "wrong-key"
+        with self.assertRaisesRegex(ValueError, "object encryption"):
+            self.upload()
+        self.assertFalse(self.journal.entry("upload").get("verified", False))
+
+    def test_runtime_object_bucket_key_setting_rejected(self):
+        self.use_kms()
+        self.head["BucketKeyEnabled"] = False
+        with self.assertRaisesRegex(ValueError, "object encryption"):
+            self.upload()
+
+    def test_bucket_encryption_drift_blocks_upload(self):
+        self.use_kms()
+        self.packet["runtime"]["code_encryption"]["bucket_key_enabled"] = False
+        with self.assertRaisesRegex(ValueError, "changed since preparation"):
+            self.upload()
+        self.s3.put_object.assert_not_called()
+        self.s3.head_object.assert_not_called()
 
     def upload(self):
         return upload_runtime(self.root, self.packet, self.clients, self.journal, self.report)
