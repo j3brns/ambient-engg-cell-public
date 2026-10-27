@@ -18,6 +18,7 @@ from infrastructure.agent_runtime_stack import (
     AgentRuntimeStack,
     RuntimeSettings,
     runtime_policy,
+    runtime_synthesis_metadata,
     synthesize_runtime,
 )
 
@@ -320,11 +321,11 @@ def test_runtime_suppressions_do_not_cover_other_roles(tmp_path):
         },
     )
     app.synth()
-    errors = assertions.Annotations.from_stack(stack).find_error("*", assertions.Match.any_value())
     assert any(
-        message.id.endswith("/UnreviewedRole/Resource")
-        and "AwsSolutions-IAM5" in message.entry.data
-        for message in errors
+        path.endswith("/UnreviewedRole/Resource")
+        and entry.get("type") == "aws:cdk:error"
+        and "AwsSolutions-IAM5" in entry.get("data", "")
+        for path, entry in runtime_synthesis_metadata(tmp_path / "out", stack.artifact_id)
     )
 
 
@@ -383,3 +384,58 @@ def test_runtime_synthesis_rejects_unreviewed_errors_and_warnings(tmp_path, monk
     monkeypatch.setattr(runtime_module, "AgentRuntimeStack", UnreviewedStack)
     with pytest.raises(ValueError, match="unresolved compliance"):
         synthesize_runtime(settings(), tmp_path / finding)
+
+
+@pytest.mark.parametrize("layout", ["inline", "sidecar", "both"])
+def test_serialized_diagnostics_read_both_schema_layouts(tmp_path, layout):
+    artifact = {}
+    if layout in ("inline", "both"):
+        artifact["metadata"] = {"/inline": [{"type": "aws:cdk:error", "data": "error"}]}
+    if layout in ("sidecar", "both"):
+        artifact["additionalMetadataFile"] = "metadata.json"
+        (tmp_path / "metadata.json").write_text(
+            json.dumps({"/sidecar": [{"type": "aws:cdk:warning", "data": "warning"}]})
+        )
+    (tmp_path / "manifest.json").write_text(json.dumps({"artifacts": {"runtime": artifact}}))
+    entries = runtime_synthesis_metadata(tmp_path, "runtime")
+    assert {path for path, _ in entries} == {
+        "inline": {"/inline"},
+        "sidecar": {"/sidecar"},
+        "both": {"/inline", "/sidecar"},
+    }[layout]
+
+
+@pytest.mark.parametrize(
+    "artifact,sidecar",
+    [
+        ({}, None),
+        ({"metadata": None}, None),
+        ({"metadata": {"/x": "bad"}}, None),
+        ({"metadata": {"/x": [{}]}}, None),
+        ({"additionalMetadataFile": "metadata.json"}, None),
+        ({"additionalMetadataFile": "metadata.json"}, "not-json"),
+        ({"additionalMetadataFile": "metadata.json"}, "[]"),
+        ({"additionalMetadataFile": "../metadata.json"}, "{}"),
+        ({"additionalMetadataFile": "/metadata.json"}, "{}"),
+        ({"additionalMetadataFile": ""}, "{}"),
+    ],
+)
+def test_serialized_diagnostics_fail_closed_on_missing_or_malformed_input(
+    tmp_path, artifact, sidecar
+):
+    (tmp_path / "manifest.json").write_text(json.dumps({"artifacts": {"runtime": artifact}}))
+    if sidecar is not None:
+        (tmp_path / "metadata.json").write_text(sidecar)
+    with pytest.raises(ValueError):
+        runtime_synthesis_metadata(tmp_path, "runtime")
+
+
+def test_serialized_diagnostics_reject_symlinked_parent(tmp_path):
+    (tmp_path / "actual").mkdir()
+    (tmp_path / "actual/metadata.json").write_text("{}")
+    (tmp_path / "linked").symlink_to(tmp_path / "actual", target_is_directory=True)
+    (tmp_path / "manifest.json").write_text(
+        json.dumps({"artifacts": {"runtime": {"additionalMetadataFile": "linked/metadata.json"}}})
+    )
+    with pytest.raises(ValueError, match="symlinks"):
+        runtime_synthesis_metadata(tmp_path, "runtime")

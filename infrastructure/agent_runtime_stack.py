@@ -9,7 +9,7 @@ from pathlib import Path
 from aws_cdk import App, Aspects, CfnOutput, CliCredentialsStackSynthesizer, Environment, Stack
 from aws_cdk import aws_bedrockagentcore as agentcore
 from aws_cdk import aws_iam as iam
-from aws_cdk.cx_api import CloudAssembly, SynthesisMessageLevel
+from aws_cdk.cx_api import CloudAssembly
 from cdk_nag import AwsSolutionsChecks, NagSuppressions
 from constructs import Construct
 
@@ -286,6 +286,47 @@ class AgentRuntimeStack(Stack):
         CfnOutput(self, "RuntimeRoleArn", value=role.role_arn)
 
 
+def checked_metadata(metadata: object) -> list[tuple[str, dict]]:
+    if not isinstance(metadata, dict) or any(
+        not isinstance(entries, list)
+        or any(
+            not isinstance(entry, dict) or not isinstance(entry.get("type"), str)
+            for entry in entries
+        )
+        for entries in metadata.values()
+    ):
+        raise ValueError("Malformed runtime synthesis metadata")
+    return [(path, entry) for path, entries in metadata.items() for entry in entries]
+
+
+def runtime_synthesis_metadata(output: Path, artifact_id: str) -> list[tuple[str, dict]]:
+    """Read both public assembly metadata layouts without JSII interface conversion."""
+    artifact = json.loads((output / "manifest.json").read_text())["artifacts"][artifact_id]
+    if "metadata" not in artifact and "additionalMetadataFile" not in artifact:
+        raise ValueError("Runtime synthesis metadata is missing")
+    entries = checked_metadata(artifact["metadata"]) if "metadata" in artifact else []
+    if "additionalMetadataFile" in artifact:
+        name = artifact["additionalMetadataFile"]
+        if (
+            not isinstance(name, str)
+            or not name
+            or Path(name).is_absolute()
+            or ".." in Path(name).parts
+        ):
+            raise ValueError("Invalid runtime synthesis metadata path")
+        path = output.resolve()
+        for part in Path(name).parts:
+            path /= part
+            if path.is_symlink():
+                raise ValueError("Runtime synthesis metadata must not use symlinks")
+        try:
+            additional = json.loads(path.read_text())
+        except (OSError, ValueError) as error:
+            raise ValueError("Runtime synthesis metadata file is unreadable") from error
+        entries.extend(checked_metadata(additional))
+    return entries
+
+
 def synthesize_runtime(settings: RuntimeSettings, output: Path) -> CloudAssembly:
     """Synthesize and reject unsuppressed compliance errors/warnings without deployment."""
     if output.exists():
@@ -294,8 +335,8 @@ def synthesize_runtime(settings: RuntimeSettings, output: Path) -> CloudAssembly
     stack = AgentRuntimeStack(app, "ambient-agent-runtime", settings)
     assembly = app.synth()
     if any(
-        message.level in (SynthesisMessageLevel.ERROR, SynthesisMessageLevel.WARNING)
-        for message in assembly.get_stack_artifact(stack.artifact_id).messages
+        entry.get("type") in ("aws:cdk:error", "aws:cdk:warning")
+        for _, entry in runtime_synthesis_metadata(output, stack.artifact_id)
     ):
         raise ValueError("Runtime synthesis has unresolved compliance errors or warnings")
     return assembly

@@ -141,3 +141,5 @@ Runtime package inputs must be ordinary tracked files/directories,not symlinks t
 The source guard checks ancestor directories as well as leaf paths. Runtime ZIPs normalize dependency RECORD metadata to exclude omitted host-specific launchers/bytecode, keeping the archive portable and repeatable without changing dependency code or dropping unexplained missing-file records.
 
 Before publishing assets or creating an operational UPDATE change set, rerun review_agent_features with --approved-sha256 and all reviewed inputs. Verification never rewrites the seal; packet generation additionally binds operational boundary inputs to that sealed descriptor.
+
+Runtime synthesis reads warning/error annotations from the emitted cloud-assembly manifest, avoiding nested JSII MetadataEntry conversion while preserving the strict gate. Runtime source-binding Git reads have explicit30-second timeouts; a hung metadata command cannot leave preparation waiting indefinitely.

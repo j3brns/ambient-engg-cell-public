@@ -168,7 +168,7 @@ def archive_package(package: Path, destination: Path) -> dict[str, str]:
 
 def source_revision(repository: Path) -> str:
     revision = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=repository, text=True
+        ["git", "rev-parse", "HEAD"], cwd=repository, text=True, timeout=30
     ).strip()
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("Exact source revision required")
@@ -192,6 +192,7 @@ def source_revision(repository: Path) -> str:
         ["git", "status", "--porcelain", "--untracked-files=all", "--", *paths],
         cwd=repository,
         text=True,
+        timeout=30,
     )
     if dirty:
         raise ValueError("Commit runtime source and lock before building a reviewable package")
