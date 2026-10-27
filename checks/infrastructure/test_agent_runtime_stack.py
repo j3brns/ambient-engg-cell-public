@@ -439,3 +439,45 @@ def test_serialized_diagnostics_reject_symlinked_parent(tmp_path):
     )
     with pytest.raises(ValueError, match="symlinks"):
         runtime_synthesis_metadata(tmp_path, "runtime")
+
+
+def test_runtime_code_decrypt_is_exact_and_optional():
+    baseline = settings()
+    assert not any("kms:" in json.dumps(v) for v in runtime_policy(baseline)["Statement"])
+    key = "arn:aws:kms:us-east-1:111111111111:key/12345678-1234-1234-1234-123456789abc"
+    for bucket_key in (False, True):
+        configured = dataclasses.replace(
+            baseline, code_kms_key_arn=key, code_bucket_key_enabled=bucket_key
+        )
+        actual = runtime_policy(configured)["Statement"][-1]
+        template = assertions.Template.from_stack(AgentRuntimeStack(App(), "kms", configured))
+        resources = template.to_json()["Resources"]
+        for kind in ("AWS::IAM::Role", "AWS::IAM::ManagedPolicy"):
+            resource = next(v for v in resources.values() if v["Type"] == kind)
+            assert json.dumps(resource).count("DecryptRuntimeArtifact") == 1
+        context = "arn:aws:s3:::reviewed-code-bucket"
+        if not bucket_key:
+            context += "/agents/deadbeef/runtime.zip"
+        assert actual == {
+            "Sid": "DecryptRuntimeArtifact",
+            "Effect": "Allow",
+            "Action": ["kms:Decrypt"],
+            "Resource": key,
+            "Condition": {
+                "StringEquals": {
+                    "kms:ViaService": "s3.us-east-1.amazonaws.com",
+                    "kms:CallerAccount": baseline.account,
+                    "kms:EncryptionContext:aws:s3:arn": context,
+                }
+            },
+        }
+    for invalid in (
+        key.replace("us-east-1", "us-west-2"),
+        key.replace("111111111111", "222222222222"),
+        "alias/aws/s3",
+        "*",
+    ):
+        with pytest.raises(ValueError):
+            dataclasses.replace(baseline, code_kms_key_arn=invalid)
+    with pytest.raises(ValueError):
+        dataclasses.replace(baseline, code_bucket_key_enabled=True)

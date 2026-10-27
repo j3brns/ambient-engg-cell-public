@@ -187,3 +187,10 @@ CreateChangeSet request. CloudFormation keeps its existing execution role and
 parameters. Neither the publisher nor the planning role executes change sets.
 Ambiguous upload outcomes retain intent and require inspection; apply rejects
 latest-version drift because CDK application assets reference unversioned keys.
+Operational preparation discovers encryption on the existing bootstrap code bucket
+using `s3:GetEncryptionConfiguration` and, for its AWS-managed S3 key,
+`kms:DescribeKey` on `alias/aws/s3`. These are diagnostic reads; this change does
+not grant the preparer permissions. The packet records the resolved key ARN and
+bucket-key mode. The runtime role and boundary receive only `kms:Decrypt` for
+that key, restricted to S3, the owning account and the code object context
+(or bucket context when bucket keys are enabled). No key policies or grants change.

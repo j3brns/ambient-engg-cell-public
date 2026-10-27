@@ -201,3 +201,7 @@ path rejection, mismatched existing bytes, latest-version drift and exact
 CloudFormation execution-role/parameter preservation. The planning path has no
 CDK deploy subprocess or STS role assumption. These mock tests do not establish
 live publishing authority or CloudFormation acceptance.
+Runtime code encryption tests cover unchanged AES256 permissions, exact regional
+AWS-managed S3 key discovery, default-disabled bucket keys, and Decrypt restricted
+to S3, the account and the object encryption context (bucket context with bucket
+keys). Preparation rejects key or object-encryption drift before sealing inputs.
