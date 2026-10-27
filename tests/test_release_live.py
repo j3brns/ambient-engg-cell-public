@@ -5,7 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from scripts import release_authorization as auth
 from scripts import release_live as live
@@ -33,6 +33,9 @@ POLICY = {
 
 class LiveTests(unittest.TestCase):
     def setUp(self):
+        proof = patch.object(live, "verify_executor_snapshot")
+        proof.start()
+        self.addCleanup(proof.stop)
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)

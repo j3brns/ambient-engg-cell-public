@@ -250,3 +250,8 @@ bootstrap candidate mismatch blocks planning before asset publication. Live test
 verify external runtime-role authorization against the administrator snapshot;
 service-linked roles and legal single-statement IAM documents are captured too.
 These offline tests establish source behavior, not live commissioning acceptance.
+
+Executor-ceiling tests reject altered source policy documents, added inline
+policies, changed attachments, unexpected role boundaries and expanded trust.
+They complement full live-versus-packet default-version comparison; they do not
+approve changing the existing bootstrap executor to make a routine release pass.

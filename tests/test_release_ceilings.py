@@ -159,3 +159,73 @@ class CeilingTests(unittest.TestCase):
         self.assertEqual(result["roles"][arn]["attached"], [policy])
         self.assertIsInstance(result["roles"][arn]["trust"]["Statement"], list)
         self.assertIsInstance(result["policies"][policy]["document"]["Statement"], list)
+
+    def test_executor_source_ceiling_checked_before_live_or_mutation(self):
+        from infrastructure import release_permissions
+
+        account = "619827396949"
+        role_arn = f"arn:aws:iam::{account}:role/cdk-hnb659fds-cfn-exec-role-{account}-us-east-1"
+        documents = {
+            f"arn:aws:iam::{account}:policy/execution-{i}": {
+                "Statement": [{"Effect": "Deny", "Action": "iam:*", "Resource": "*"}]
+            }
+            for i in range(3)
+        }
+        saved = {
+            "roles": {
+                role_arn: {
+                    "boundary": None,
+                    "inline": {},
+                    "attached": list(documents),
+                    "trust": {
+                        "Version": "2012-10-17",
+                        "Statement": [
+                            {
+                                "Effect": "Allow",
+                                "Action": "sts:AssumeRole",
+                                "Principal": {"Service": "cloudformation.amazonaws.com"},
+                            }
+                        ],
+                    },
+                }
+            },
+            "policies": {arn: {"version": "v1", "document": doc} for arn, doc in documents.items()},
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            path = directory / "authorization.json"
+            packet = {
+                "account": account,
+                "region": "us-east-1",
+                "config": {
+                    "execution_role_arn": role_arn,
+                    "application_boundary_arn": f"arn:aws:iam::{account}:policy/ambient-sandbox-application-boundary",
+                },
+                "snapshots": {"CDKToolkit": {"authorization": "authorization.json"}},
+            }
+            with patch.object(
+                release_permissions,
+                "executor_policy_documents",
+                return_value=documents,
+                create=True,
+            ):
+                path.write_text(json.dumps(saved))
+                live.verify_executor_snapshot(directory, packet)
+                bad = copy.deepcopy(saved)
+                bad["policies"][next(iter(documents))]["document"] = {
+                    "Statement": [{"Effect": "Allow", "Action": "iam:*", "Resource": "*"}]
+                }
+                path.write_text(json.dumps(bad))
+                with self.assertRaisesRegex(ValueError, "ceilings differ"):
+                    live.verify_executor_snapshot(directory, packet)
+                for field, value in (
+                    ("inline", {"Extra": {}}),
+                    ("boundary", "unexpected"),
+                    ("attached", []),
+                    ("trust", {"Statement": [{"Principal": {"AWS": "*"}}]}),
+                ):
+                    bad = copy.deepcopy(saved)
+                    bad["roles"][role_arn][field] = value
+                    path.write_text(json.dumps(bad))
+                    with self.assertRaisesRegex(ValueError, "authority differs"):
+                        live.verify_executor_snapshot(directory, packet)

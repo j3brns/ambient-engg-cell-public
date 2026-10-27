@@ -254,3 +254,10 @@ prepared and live template before uploading any asset. A difference requires an
 external administrator update and a fresh packet; no routine Toolkit change set
 is created. Application IAM deltas are limited to inline policies on the two
 exact runtime callers, preserving role trust, attachments and boundaries.
+
+Before planning can pass the existing CloudFormation executor, its prepared
+identity, CloudFormation-only trust, three attached source-owned policies and
+absence of inline policies or a role boundary must match the reviewed bootstrap
+contract. Live authorization capture then verifies the same role and default
+policy versions/documents. An executor policy change therefore blocks publication
+and change-set creation even if the stack template itself has not changed.

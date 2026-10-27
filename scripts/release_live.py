@@ -8,6 +8,7 @@ from scripts.release_authorization import (
     apply_authorization_delta,
     capture_authorization,
     compare_authorization,
+    normalized,
     pages,
     validate_authorization,
 )
@@ -71,6 +72,7 @@ def verify_authorization(directory, packet, plan, clients, completed: bool) -> d
     resources = []
     deltas = []
     entries = routine_entries(packet, plan)
+    verify_executor_snapshot(directory, packet)
     for name, snapshot in packet["snapshots"].items():
         stable_stack(cfn, snapshot["stack_id"])
         live = physical_resources(cfn, snapshot["stack_id"])
@@ -103,6 +105,42 @@ def verify_authorization(directory, packet, plan, clients, completed: bool) -> d
     actual = capture_authorization(clients, resources, packet["account"])
     compare_authorization(actual, expected)
     return {"roles_verified": len(actual["roles"]), "policies_verified": len(actual["policies"])}
+
+
+def verify_executor_snapshot(directory, packet):
+    from infrastructure.release_permissions import executor_policy_documents
+
+    snapshot = packet["snapshots"]["CDKToolkit"]
+    saved = read(directory, snapshot["authorization"])
+    config = packet["config"]
+    arn = f"arn:aws:iam::{packet['account']}:role/cdk-hnb659fds-cfn-exec-role-{packet['account']}-{packet['region']}"
+    if config["execution_role_arn"] != arn:
+        raise ValueError("CloudFormation executor identity differs from the frozen bootstrap")
+    documents = executor_policy_documents(packet["account"], config["application_boundary_arn"])
+    role = saved["roles"].get(arn)
+    trust = {
+        "Version": "2012-10-17",
+        "Statement": [
+            {
+                "Effect": "Allow",
+                "Action": "sts:AssumeRole",
+                "Principal": {"Service": "cloudformation.amazonaws.com"},
+            }
+        ],
+    }
+    if (
+        not role
+        or role["boundary"] is not None
+        or role["inline"]
+        or set(role["attached"]) != set(documents)
+        or normalized(role["trust"]) != normalized(trust)
+    ):
+        raise ValueError("CloudFormation executor authority differs from its reviewed source")
+    for policy_arn, expected in documents.items():
+        if normalized(saved["policies"].get(policy_arn, {}).get("document")) != normalized(
+            expected
+        ):
+            raise ValueError("CloudFormation executor permission ceilings differ from source")
 
 
 def preflight(directory: Path, packet: dict, plan: dict, clients) -> dict:
