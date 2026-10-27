@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from infrastructure.agent_access import build_platform_policies
+from infrastructure.agent_access import build_platform_policies, validate_review_access
 from infrastructure.bootstrap_policies import role_path
 
 CLI_VERSION = "2.1146.1"
@@ -251,6 +251,7 @@ def packet(
     inventory = requirements(assembly, schema_inventory(archive), account, boundary_arn)
     seal_path = assembly / "review.json"
     sealed = json.loads(seal_path.read_text())
+    validate_review_access(sealed, agent_runtime_arn, agent_caller_role_arns)
     if not re.fullmatch(r"[0-9a-f]{40}", sealed.get("source_revision", "")):
         raise ValueError("Application source revision missing from sealed assembly")
     if sealed.get("account") != account or sealed.get("region") != "us-east-1":

@@ -232,3 +232,23 @@ def test_first_creation_rehearsal_validator_still_rejects_operational_assembly(o
     _, output = operational
     with pytest.raises(ValueError, match="explicitly disabled"):
         validate_templates(output, ACCOUNT, BOUNDARY)
+
+
+def test_bootstrap_operational_inputs_must_match_sealed_descriptor():
+    from infrastructure.agent_access import validate_review_access
+
+    runtime = "arn:aws:bedrock-agentcore:us-east-1:111111111111:runtime/agent-abcdefghij"
+    callers = {"chat_execution": "chat", "job_execution": "job"}
+    descriptor = {
+        "operational_access": {"agent_runtime_arn": runtime, "agent_caller_role_arns": callers}
+    }
+    validate_review_access({}, None, None)
+    validate_review_access(descriptor, runtime, callers)
+    for sealed, target, roles in [
+        ({}, runtime, callers),
+        (descriptor, None, None),
+        (descriptor, runtime + "x", callers),
+        (descriptor, runtime, {**callers, "chat_execution": "other"}),
+    ]:
+        with pytest.raises(ValueError, match="differ"):
+            validate_review_access(sealed, target, roles)

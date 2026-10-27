@@ -139,3 +139,5 @@ The operational runtime uses version-specific GetObjectVersion access for its co
 Runtime package inputs must be ordinary tracked files/directories,not symlinks to external sources; the builder verifies this before staging so the source revision binds the copied bytes.
 
 The source guard checks ancestor directories as well as leaf paths. Runtime ZIPs normalize dependency RECORD metadata to exclude omitted host-specific launchers/bytecode, keeping the archive portable and repeatable without changing dependency code or dropping unexplained missing-file records.
+
+Before publishing assets or creating an operational UPDATE change set, rerun review_agent_features with --approved-sha256 and all reviewed inputs. Verification never rewrites the seal; packet generation additionally binds operational boundary inputs to that sealed descriptor.

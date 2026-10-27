@@ -106,3 +106,13 @@ def build_platform_policies(
         "denied. Verify caller physical ARNs against the live roles before an approved UPDATE."
     )
     return policies
+
+
+def validate_review_access(review: dict, runtime: str | None, callers: dict | None) -> None:
+    expected = (
+        {"agent_runtime_arn": runtime, "agent_caller_role_arns": callers}
+        if runtime is not None
+        else None
+    )
+    if review.get("operational_access") != expected:
+        raise ValueError("Operational policy inputs differ from the sealed application")

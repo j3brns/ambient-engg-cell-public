@@ -301,6 +301,29 @@ class OperationalReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.seal()
 
+    def test_approved_verification_does_not_reseal_changed_assets_or_inputs(self):
+        digest = self.seal()
+        sealed = (self.directory / "review.json").read_bytes()
+        inputs = dict(
+            directory=self.directory,
+            revision=REVISION,
+            account=ACCOUNT,
+            boundary=BOUNDARY,
+            runtime=RUNTIME,
+            callers=CALLERS,
+            delegated_roles=DELEGATED,
+            approved=digest,
+        )
+        self.assertEqual(review.verify_operational(**inputs), digest)
+        with self.assertRaises(ValueError):
+            review.verify_operational(**{**inputs, "approved": "0" * 64})
+        with self.assertRaises(ValueError):
+            review.verify_operational(**{**inputs, "revision": "b" * 40})
+        (self.directory / "new-unreviewed-file").write_text("unreviewed")
+        with self.assertRaises(ValueError):
+            review.verify_operational(**inputs)
+        self.assertEqual((self.directory / "review.json").read_bytes(), sealed)
+
     def test_cli_failure_is_sanitized(self):
         manifest = self.directory / "manifest.json"
         manifest.write_text("SECRET_PROVIDER_BODY")

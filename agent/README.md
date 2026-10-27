@@ -1,5 +1,7 @@
 # Maintained ambient agent
 
+For new repo-managed activation, use [Reviewed CodeZip runtime](#reviewed-codezip-runtime) below. The older npm CLI wrapper is retained but has not been commissioned for this environment.
+
 The runtime is the installed `ambient_cell.agent` package. Production code lives in
 `src/ambient_cell/agent/{core,tools}` and its mocked checks in `checks/agent`.
 The repository root `pyproject.toml` owns the distribution and `[agent]` extra.

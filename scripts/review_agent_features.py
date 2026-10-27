@@ -210,7 +210,7 @@ def validate_platform(resources: dict, boundary: str, runtime: str, callers: dic
     validate_triggers(resources, functions)
 
 
-def seal_operational(
+def build_review(
     directory: Path,
     revision: str,
     account: str,
@@ -218,7 +218,7 @@ def seal_operational(
     runtime: str,
     callers: dict[str, str],
     delegated_roles: dict[str, str],
-) -> str:
+) -> dict:
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("Exact source revision required")
     if runtime is None or callers is None:
@@ -263,9 +263,45 @@ def seal_operational(
             "Review UPDATE change sets and reject unintended replacements or deletions",
         ],
     }
+    return review
+
+
+def seal_operational(
+    directory: Path,
+    revision: str,
+    account: str,
+    boundary: str,
+    runtime: str,
+    callers: dict[str, str],
+    delegated_roles: dict[str, str],
+) -> str:
+    review = build_review(directory, revision, account, boundary, runtime, callers, delegated_roles)
     encoded = json.dumps(review, sort_keys=True, separators=(",", ":")).encode()
     (directory / "review.json").write_bytes(encoded)
     return hashlib.sha256(encoded).hexdigest()
+
+
+def verify_operational(
+    directory: Path,
+    revision: str,
+    account: str,
+    boundary: str,
+    runtime: str,
+    callers: dict[str, str],
+    delegated_roles: dict[str, str],
+    approved: str,
+) -> str:
+    if not re.fullmatch(r"[0-9a-f]{64}", approved):
+        raise ValueError("Exact approved operational digest required")
+    encoded = (directory / "review.json").read_bytes()
+    if hashlib.sha256(encoded).hexdigest() != approved:
+        raise ValueError("Operational approval digest mismatch")
+    expected = build_review(
+        directory, revision, account, boundary, runtime, callers, delegated_roles
+    )
+    if json.loads(encoded) != expected:
+        raise ValueError("Operational assembly or inputs changed after review")
+    return approved
 
 
 def main() -> int:
@@ -279,19 +315,27 @@ def main() -> int:
     parser.add_argument("--job-role-arn", required=True)
     parser.add_argument("--deploy-role-arn", required=True)
     parser.add_argument("--execution-role-arn", required=True)
+    parser.add_argument(
+        "--approved-sha256", help="Verify an existing approved seal without rewriting it"
+    )
     args = parser.parse_args()
     try:
-        digest = seal_operational(
-            args.assembly,
-            args.revision,
-            args.account,
-            args.boundary_arn,
-            args.runtime_arn,
-            {"chat_execution": args.chat_role_arn, "job_execution": args.job_role_arn},
-            {
+        inputs = {
+            "directory": args.assembly,
+            "revision": args.revision,
+            "account": args.account,
+            "boundary": args.boundary_arn,
+            "runtime": args.runtime_arn,
+            "callers": {"chat_execution": args.chat_role_arn, "job_execution": args.job_role_arn},
+            "delegated_roles": {
                 "assumeRoleArn": args.deploy_role_arn,
                 "cloudFormationExecutionRoleArn": args.execution_role_arn,
             },
+        }
+        digest = (
+            verify_operational(**inputs, approved=args.approved_sha256)
+            if args.approved_sha256
+            else seal_operational(**inputs)
         )
     except Exception:
         print("Operational assembly review failed; no approval or AWS change was made")

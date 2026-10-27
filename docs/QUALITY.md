@@ -147,3 +147,5 @@ The separate AgentCore runtime stack now runs AwsSolutionsChecks for every synth
 Source binding rejects committed symlinks before copying inputs,so the archive's later symlink guard cannot be bypassed by following a link into unreviewed local content during source staging. The realGit regression covers a clean committed root-package initializer link outside its repository.
 
 Package regressions also reject committed symlink ancestors before traversal. Dependency RECORD rows for deliberately excluded host launchers/bytecode are removed deterministically; unexpected missing-file references fail rather than being silently omitted. Two installs with different excluded launcher hashes must produce the same archive.
+
+Operational approval verification recomputes the complete semantic review and file inventory without resealing or rewriting the original receipt; changed assets,source/inputs or digest fail. Bootstrap operational runtime/caller arguments must match the sealed operational descriptor,so a boundary for one runtime cannot be paired silently with an assembly for another.

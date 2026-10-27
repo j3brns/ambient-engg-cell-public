@@ -324,3 +324,75 @@ For an offline local packet, use python -m infrastructure.bootstrap_review with 
 API access and execution logs both expire after7 days, application/helper logs after14 days. Both the CDK API Gateway logging role and API account resource retain on deletion. Include the bounded role, the account setting and the separately service-created welcome group in residual inventory; application-stack deletion does not certify their removal. The first rehearsal explicitly sets enable_api_tracing=false to avoid implicit X-Ray service-linked-role commissioning; normal application configuration retains its previous tracing default. Strict CloudFront viewer TLS still requires a custom domain/certificate. WAF/geographic choices, long-term recovery and bundle performance remain separately tracked.
 
 Primary references: [AWS provider schemas](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/resource-type-schemas.html), [bootstrap customisation](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-customizing.html), [permissions boundaries](https://docs.aws.amazon.com/cdk/v2/guide/customize-permissions-boundaries.html) and [machine-readable service authorisation](https://docs.aws.amazon.com/service-authorization/latest/reference/service-reference.html).
+
+
+## Repository-managed operational features
+
+This is a prepared activation path, not evidence that live features are enabled. Preserve the running base/platform stacks and existing toolkit. The infrastructure-only GitHub/GitLab delivery workflow deliberately rejects this mode; do not weaken it or use its first-creation command to update the running application.
+
+The reviewed profile enables the existing Chat,Jobs,human handover,S3 listing/reading,signals andschedules. It binds one exact same-account/us-east-1 AgentCore runtime to the two exact current ChatExecution andTaskExecution role ARNs. Platform direct model/IAM/STS access stays denied; other platform roles retain their AgentCore deny. The worker uses unreserved account capacity and SQS maximum concurrency2,avoiding the failed20-unit reservation while the regional quota is10. No account quota increase or blanket AWS grant is needed.
+
+### Prepare the runtime without cloud changes
+
+Use a clean committed source,locked uv and the root dependencies. The maintained default profile uses available regional Nova Lite with a published guardrail and all four shipped tools. The runtime package uses Python3.13/ARM64 and the root lock; output/token/iteration/lifetime bounds are documented in agent/README.md.
+
+```bash
+uv sync --locked --extra dev --extra agent --extra infrastructure
+uv run --no-sync python -m agent.build_runtime \
+  --output dist/agent-runtime-review \
+  --model-id amazon.nova-lite-v1:0 \
+  --guardrail-arn "$GUARDRAIL_ARN" --guardrail-version "$GUARDRAIL_VERSION"
+```
+
+Review the ZIP/source/lock hashes and actual runtime policy before uploading. After explicit live approval,upload the exact ZIP to a content-addressed object in the reviewed versioned bucket,verify expected bucket owner/checksum and retain the returned object version. Create a private RuntimeSettings JSON using the exact fields in agent/README.md; code_version must be that actual immutable version,not a placeholder. Then synthesize with `python -m infrastructure.agent_runtime_stack --settings <private-settings.json> --output <fresh-directory>`. This command performs no upload/deploy/invocation and gates the runtime stack with cdk-nag; only documented resource-specific wildcard exceptions are accepted.
+
+The runtime CREATE change set must add only its dedicated runtime,execution role and matching boundary. It uses explicit operator credentials,not the restricted application bootstrap execution role. Confirm the target stack/name do not already belong to other work; inspect/approve before execution. Wait for runtime and automatically created DEFAULT endpoint READY. The caller needs separately reviewed artifact-read/PassRole authority; the runtime role's code read is pinned to the exact object/version. No model agreement is accepted implicitly: the configured Claude example had an unavailable agreement,while Nova Lite readiness was available.
+
+### Prepare and review the existing application UPDATE
+
+Capture fresh immutable stack IDs,current parameters,caller role ARNs from the actual Chat/job Lambda Role fields,and preserved base configuration. Do not change Cognito users,storage retention or base identities. Inspect existing enabled schedules/signals and queued messages before activation; old work may otherwise run immediately. A metadata-only readiness check found no stored agents/jobs/signals or queued work at00:25 UTC on27 October,but this must be refreshed at execution.
+
+Use an ignored private infrastructure/config.yml matching the current base and monitoring inputs,with these deliberate operational additions:
+
+```yaml
+enable_agent_features: true
+disable_agent_execution: false
+enable_api_tracing: false
+agent_runtime_arn: <exact-created-runtime-ARN>
+agent_caller_role_arns:
+  chat_execution: <exact-existing-chat-execution-role-ARN>
+  job_execution: <exact-existing-task-execution-role-ARN>
+```
+
+Build the frontend and synthesize from the exact source with the existing credential-isolated offline_run owner and pinned CDK2.1146.1 (`synth --no-lookups --output <fresh-assembly>`),setting CDK_DEFAULT_ACCOUNT/CDK_DEFAULT_REGION explicitly. Do not overwrite another operator's config or reuse a dirty/unreviewed assembly. Review/seal the result with:
+
+```bash
+uv run --no-sync python -m scripts.review_agent_features \
+  --assembly "$ASSEMBLY" --revision "$SOURCE_SHA" --account "$AWS_ACCOUNT_ID" \
+  --boundary-arn "$APPLICATION_PERMISSIONS_BOUNDARY_ARN" \
+  --runtime-arn "$RUNTIME_ARN" --chat-role-arn "$CHAT_ROLE_ARN" --job-role-arn "$JOB_ROLE_ARN" \
+  --deploy-role-arn "$CDK_DEPLOY_ROLE_ARN" --execution-role-arn "$CDK_EXECUTION_ROLE_ARN"
+```
+
+The seal is not approval. After exact-digest approval,rerun the same command with `--approved-sha256 "$APPROVED_OPERATIONAL_SHA256"` before any asset publishing or change-set creation. Verification checks controls and file hashes without rewriting the seal. The bootstrap review generator accepts the same operational identities through --agent-runtime-arn,--chat-execution-role-arn and--job-execution-role-arn; they must match the sealed descriptor. Generate its packet using the retained pinned standard template/provider schemas and existing caller/boundary arguments.
+
+First review a CDKToolkit UPDATE preserving all parameters/assets. Its sole difference must be SandboxApplicationBoundary's exact selected-runtime/two-caller exception; all execution policies/trust/other resources remain unchanged. Validate the policy/template directly and inspect the full change-set template. The initial empty-namespace validator stays unmodified and cannot certify this existing-role update; do not claim it passed or delete running roles to make it pass. Execute only under the explicit operational-change approval.
+
+Next review the application UPDATE from the sealed operational assembly,using the existing delegated roles. Base must have no substantive change; preserve all data identities. Expected platform changes are the two caller permission sets,worker concurrency removal,SQS maximum2/enablement,scheduler enablement and reviewed code/frontend assets. Reject unexplained changes,deletions or replacements. Do not hotswap,disable rollback or run destroy/recreate to enable features. Wait for UPDATE_COMPLETE and read back actual role policies,worker/mapping/rule controls and runtime endpoint.
+
+### Observe end-to-end results
+
+After approved activation,register the returned runtime ARN in Agents; capability labels are descriptive and do not install tools. Sign in normally with TOTP and use the selected agent:
+
+| Test | Input / action | Required evidence |
+| --- | --- | --- |
+| Greeting | Chat: reply exactly Hello world,without tools | Chosen runtime responds; reply survives refresh |
+| Text tool | Ask inspect_text to inspect exactly Hello world | Actual runtime execution_trace names inspect_text and its result has11characters/11UTF-8bytes/2words/1line; an LLM claim alone is insufficient |
+| Job | Create/execute one user-initiated hello-world job | Queue/worker/runtime/result status and stored conversation complete for the same IDs |
+| Human handover | Ask ask_human for a greeting preference,then answer | Question is surfaced; continuation resumes and result persists |
+| S3 tools/signal | Use only a tiny hello.txt in an approved test prefix; list then read; optionally enable a matching signal | Actual scoped tool calls and one intended job; no broad file access or repeated dispatch |
+| Schedule | Create one deliberate one-time hello-world schedule | One admitted execution and recorded completion; no lingering recurring test job |
+
+Runtime responses expose execution_trace; Chat currently stores the answer/question,not the full tool trace. Inspect a controlled direct-runtime response privately to prove tool use and distinguish that evidence from the UI path. Do not export tokens or arbitrary response bodies to CI logs. The operator should set/read back14-day retention on the exact service-created runtime log group after it exists; do not create a competing group.
+
+Use a small initial allowance (for example US$1 within the existing monthly budget) for a handful of short tests,not an enforced billing cap. Model,guardrail,AgentCore CPU/memory,logs and S3 charges are separate. Output512/iterations3/session300seconds bound execution but do not cap aggregate spend or future scheduled jobs. Review actual usage after testing and preserve explicit cleanup/retention decisions. [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) and [runtime cost guidance](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-operations.html) own current rates; no paid capacity commitment is added.
