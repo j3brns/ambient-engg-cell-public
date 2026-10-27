@@ -196,6 +196,12 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(self.cli("verify", "--invoke-smoke"), 1)
         self.assertFalse(json.loads(self.report.read_text())["completed"])
 
+    def test_busy_local_attempt_does_not_overwrite_active_receipt(self):
+        self.report.write_text("active attempt")
+        with release.release_lock():
+            self.assertEqual(self.cli("apply"), 1)
+        self.assertEqual(self.report.read_text(), "active attempt")
+
     def test_validate_never_constructs_cloud_clients(self):
         with (
             patch.object(release, "validate", return_value=({}, None)) as validate,

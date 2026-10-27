@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
 
 from scripts.sandbox_reporting import OperationReport, reporting_failure, utc_now
@@ -242,6 +243,22 @@ def parser() -> argparse.ArgumentParser:
     return result
 
 
+@contextmanager
+def release_lock():
+    """Prevent two local attempts from overwriting the same journal and receipt."""
+    import fcntl
+
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(
+        REPORT.parent / ".operational-release.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600
+    )
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(fd)
+
+
 def main() -> int:
     report = None
     try:
@@ -255,21 +272,25 @@ def main() -> int:
                 raise ValueError("Validation target action required")
             validate(args, args.for_action)
             return 0
-        report = OperationReport(
-            REPORT,
-            f"release-{args.stage}-{args.command}",
-            args.revision,
-            os.environ.get("AWS_ACCOUNT_ID", ""),
-        )
-        report.checkpoint("preflight")
-        try:
-            execute(args, report)
-        except Exception as error:
-            report.finish(error)
-        else:
-            report.finish()
-        print(json.dumps(report.data))
-        return 0 if report.data["completed"] else 1
+        with release_lock():
+            report = OperationReport(
+                REPORT,
+                f"release-{args.stage}-{args.command}",
+                args.revision,
+                os.environ.get("AWS_ACCOUNT_ID", ""),
+            )
+            report.checkpoint("preflight")
+            try:
+                execute(args, report)
+            except Exception as error:
+                report.finish(error)
+            else:
+                report.finish()
+            print(json.dumps(report.data))
+            return 0 if report.data["completed"] else 1
+    except BlockingIOError:
+        print(json.dumps({"completed": False, "outcome": "incomplete", "busy": True}))
+        return 1
     except Exception:
         return reporting_failure(report)
 
