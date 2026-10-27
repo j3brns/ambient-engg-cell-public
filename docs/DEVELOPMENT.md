@@ -161,3 +161,12 @@ tokens; unknown outcomes require inspection instead of automatic retries.
 Unchanged templates produce verified no-op entries. Empty-work checks apply when
 activating disabled controls; later operational updates refresh work counts
 without requiring historical jobs to be deleted.
+Operational release preparation accepts only the public fields in
+config/operational-release.example.json; arbitrary environment variables, credentials
+and unknown nested settings are rejected before SDK clients. The packet owner reads
+existing immutable stack/resource/role identities and builds in credential-isolated
+subprocesses. Both stages build the frozen ARM64 runtime package; application preparation
+requires an actual READY runtime/default endpoint and verifies the versioned S3 checksum
+against that fresh package, then compares the runtime template and unchanged base stack.
+Immutable packet inputs live under inputs/ and are hashed separately from mutable
+plan/report journals. Preparation uploads nothing and grants no execution approval.

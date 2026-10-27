@@ -173,3 +173,10 @@ verification remain required.
 Operational feature verification defaults to read-only HTTP checks and explicitly marks missing authentication or unrequested paid checks incomplete. Only explicit invoke-smoke permits two direct runtime turns (hello and a trace-verified inspect_text call); with a private local token it additionally creates one owned agent/thread/job and tests an authenticated greeting and one queued job. At most four agent turns are requested, with bounded HTTP/SDK reads, no SDK retries for model calls, and no automatic replay or cleanup of unknown outcomes. The token must be a private regular file outside artifact directories; responses, prompts, tool traces and token contents never enter retained receipts. Every intermediate receipt is checked for redaction, not only the final file. Newly created UUIDs and attempt identity are retained atomically for reconciliation. This verifies the named scopes only: human handover, S3 tools, signals, scheduled jobs and full application acceptance remain explicitly untested. Runtime code/version binding and ready DEFAULT endpoint are separate cloud verification prerequisites.
 
 Concurrent local release attempts acquire a nonblocking process lock before creating the operation receipt. A regression proves a rejected second attempt cannot overwrite the active receipt; separate hosts/providers still require a single active operator.
+Release-packet regressions use injected read-only client fixtures and isolated files/Git
+indexes. They reject packet/source/stage mismatches, artifact tampering, extra inputs,
+ancestor/file symlinks, unknown credential/config fields, non-ready or wrong runtimes,
+S3 version/checksum mismatch and base-stack changes. Runtime ZIP inventories bind their
+contained files to package review metadata. Config validation runs without AWS or CDK
+imports; immutable inputs are distinct from post-prepare plan/report output. These tests
+do not establish live IAM read access, service availability or approval of a release.
