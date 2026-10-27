@@ -237,13 +237,25 @@ def submit_or_reuse(directory, packet, cfn, entry, desired, previous, journal, r
     return {**entry, "changes": result["changes"]}
 
 
+def packet_authority(packet: dict) -> dict:
+    from scripts.release_settings import authority_binding
+
+    expected = authority_binding()
+    if packet.get("schema") != 3 or packet.get("authority") != expected:
+        raise ValueError("Release packet authority differs from the source-bound local SSO actor")
+    return dict(expected)
+
+
 def plan(directory: Path, packet: dict, clients, report) -> dict:
-    require_admin_ceiling(directory, packet, clients)
-    release_live.verify_authorization(directory, packet, {"change_sets": []}, clients, False)
-    packet_sha = cf.packet_hash(directory, packet)
+    authority = packet_authority(packet)
+    result = None
     if (directory / "plan.json").exists():
         result = json.loads((directory / "plan.json").read_text())
         check_plan(directory, packet, result)
+    require_admin_ceiling(directory, packet, clients)
+    release_live.verify_authorization(directory, packet, {"change_sets": []}, clients, False)
+    packet_sha = cf.packet_hash(directory, packet)
+    if result is not None:
         check_context(directory, packet, clients)
         for entry in result["change_sets"]:
             if entry["change_type"] != "NOOP":
@@ -259,7 +271,8 @@ def plan(directory: Path, packet: dict, clients, report) -> dict:
     check_context(directory, packet, clients)
     journal = cf.Journal(directory, packet_sha)
     result = {
-        "schema": 1,
+        "schema": 2,
+        "authority": authority,
         "stage": packet["stage"],
         "source_revision": packet["source_revision"],
         "account": packet["account"],
@@ -290,7 +303,8 @@ def plan(directory: Path, packet: dict, clients, report) -> dict:
 
 def check_plan(directory: Path, packet: dict, plan: dict) -> None:
     expected = {
-        "schema": 1,
+        "schema": 2,
+        "authority": packet_authority(packet),
         "stage": packet["stage"],
         "source_revision": packet["source_revision"],
         "account": packet["account"],
