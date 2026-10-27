@@ -334,7 +334,7 @@ Use the shared `python -m scripts.operational_release` owner for repeatable rele
 
 Copy `config/operational-release.example.json` into a private ignored file and set the exact approved account, model/guardrail, existing application configuration and delegated roles. For CI, supply the same JSON through OPERATIONAL_CONFIG_JSON. Configuration must contain no credentials or application session tokens. The packet records its configuration and source, so changes require a fresh preparation and approval.
 
-Each release has two stages, runtime then application, with the same four commands. Use a clean checkout of the exact approved commit and locked dependencies; set AWS_ACCOUNT_ID and us-east-1 explicitly. Local AWS_PROFILE may select an already authorised session; CI uses separately commissioned OIDC roles.
+Each release has two stages, runtime then application, with the same four commands. Use a clean checkout of the exact approved commit and install with `uv sync --locked --extra platform --extra infrastructure --extra agent`; run the commands with `.venv/bin/python` or activate that environment first. Set AWS_ACCOUNT_ID and us-east-1 explicitly. Local AWS_PROFILE may select an already authorised session; CI uses separately commissioned OIDC roles.
 
 ```bash
 python -m scripts.operational_release prepare --stage runtime --revision "$SOURCE_SHA" --config "$PRIVATE_CONFIG"
