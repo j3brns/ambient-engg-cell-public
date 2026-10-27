@@ -342,7 +342,8 @@ sandbox-destroy:
   resource_group: ambient-sandbox-delivery
   interruptible: false
   rules:
-  - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $OPERATIONAL_RELEASE == "true" && $OPERATIONAL_STAGE
+  - &id001
+    if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $OPERATIONAL_RELEASE == "true" && $OPERATIONAL_STAGE
       =~ /^(runtime|application)$/
     when: manual
     allow_failure: false
@@ -374,6 +375,10 @@ sandbox-destroy:
   - |
     set -eu
     case "$OPERATIONAL_STAGE" in runtime|application) ;; *) exit 1 ;; esac
+    if [ -n "${OPERATIONAL_RESUME_JOB_ID:-}" ]; then
+      test "$OPERATION" != prepare
+      .venv/bin/python -m scripts.release_transport
+    fi
     if [ "$OPERATION" != prepare ]; then
       .venv/bin/python -m scripts.operational_release validate --for-action "$OPERATION" --stage "$OPERATIONAL_STAGE" --revision "$CI_COMMIT_SHA"
     fi
@@ -411,6 +416,11 @@ operational-prepare:
     name: ambient-operational-$OPERATIONAL_STAGE-prepare
     action: start
   needs: []
+  rules:
+  - if: $OPERATIONAL_RESUME_JOB_ID != null && $OPERATIONAL_RESUME_JOB_ID != ""
+    when: never
+  - *id001
+  - when: never
 operational-plan:
   extends: .operational-release
   variables:
@@ -421,6 +431,16 @@ operational-plan:
   needs:
   - job: operational-prepare
     artifacts: true
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $OPERATIONAL_RELEASE == "true" && $OPERATIONAL_STAGE
+      =~ /^(runtime|application)$/ && $OPERATIONAL_RESUME_JOB_ID =~ /^[1-9][0-9]*$/ && $OPERATIONAL_RESUME_ACTION == "plan"
+    when: manual
+    allow_failure: false
+    needs: []
+  - if: $OPERATIONAL_RESUME_JOB_ID != null && $OPERATIONAL_RESUME_JOB_ID != ""
+    when: never
+  - *id001
+  - when: never
 operational-apply:
   extends: .operational-release
   variables:
@@ -431,6 +451,16 @@ operational-apply:
   needs:
   - job: operational-plan
     artifacts: true
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $OPERATIONAL_RELEASE == "true" && $OPERATIONAL_STAGE
+      =~ /^(runtime|application)$/ && $OPERATIONAL_RESUME_JOB_ID =~ /^[1-9][0-9]*$/ && $OPERATIONAL_RESUME_ACTION == "apply"
+    when: manual
+    allow_failure: false
+    needs: []
+  - if: $OPERATIONAL_RESUME_JOB_ID != null && $OPERATIONAL_RESUME_JOB_ID != ""
+    when: never
+  - *id001
+  - when: never
 operational-verify:
   extends: .operational-release
   variables:
@@ -441,3 +471,13 @@ operational-verify:
   needs:
   - job: operational-apply
     artifacts: true
+  rules:
+  - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $OPERATIONAL_RELEASE == "true" && $OPERATIONAL_STAGE
+      =~ /^(runtime|application)$/ && $OPERATIONAL_RESUME_JOB_ID =~ /^[1-9][0-9]*$/ && $OPERATIONAL_RESUME_ACTION == "verify"
+    when: manual
+    allow_failure: false
+    needs: []
+  - if: $OPERATIONAL_RESUME_JOB_ID != null && $OPERATIONAL_RESUME_JOB_ID != ""
+    when: never
+  - *id001
+  - when: never

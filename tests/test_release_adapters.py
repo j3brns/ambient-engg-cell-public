@@ -154,6 +154,42 @@ class ReleaseAdapterTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 7, result.stderr)
                 self.assertIn(f"validate --for-action {action}", (root / "arguments").read_text())
 
+    def test_gitlab_resume_restores_then_validates_before_authentication(self):
+        script = self.gitlab[".operational-release"]["script"][0]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / ".venv/bin").mkdir(parents=True)
+            executable = root / ".venv/bin/python"
+            executable.write_text(
+                '#!/bin/sh\nprintf "%s\n" "$*" >> calls\ncase "$2" in scripts.release_transport) exit 0 ;; *) exit 9 ;; esac\n'
+            )
+            executable.chmod(0o700)
+            result = subprocess.run(
+                ["bash", "-eu", "-c", script],
+                cwd=root,
+                env={
+                    "PATH": os.environ["PATH"],
+                    "OPERATION": "apply",
+                    "OPERATIONAL_STAGE": "runtime",
+                    "CI_COMMIT_SHA": "a" * 40,
+                    "OPERATIONAL_RESUME_JOB_ID": "123",
+                },
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 9, result.stderr)
+            calls = (root / "calls").read_text().splitlines()
+            self.assertEqual(calls[0], "-m scripts.release_transport")
+            self.assertIn("operational_release validate --for-action apply", calls[1])
+            self.assertEqual(len(calls), 2)
+        for action in ("plan", "apply", "verify"):
+            rules = self.gitlab[f"operational-{action}"]["rules"]
+            self.assertEqual(rules[0]["needs"], [])
+            self.assertEqual(rules[0]["when"], "manual")
+            self.assertIn(f'$OPERATIONAL_RESUME_ACTION == "{action}"', rules[0]["if"])
+            self.assertEqual(rules[1]["when"], "never")
+        self.assertEqual(self.gitlab["operational-prepare"]["rules"][0]["when"], "never")
+
     def test_github_order_and_unconditional_retention(self):
         job = self.github["jobs"]["release"]
         steps = job["steps"]
