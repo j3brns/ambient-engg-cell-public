@@ -334,7 +334,7 @@ def main() -> int:
         }
         digest = (
             verify_operational(**inputs, approved=args.approved_sha256)
-            if args.approved_sha256
+            if args.approved_sha256 is not None
             else seal_operational(**inputs)
         )
     except Exception:

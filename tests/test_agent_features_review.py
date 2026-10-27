@@ -324,6 +324,29 @@ class OperationalReviewTests(unittest.TestCase):
             review.verify_operational(**inputs)
         self.assertEqual((self.directory / "review.json").read_bytes(), sealed)
 
+    def test_cli_empty_approval_rejects_without_resealing(self):
+        self.seal()
+        sealed = (self.directory / "review.json").read_bytes()
+        (self.directory / "unreviewed.txt").write_text("changed")
+        options = {
+            "assembly": str(self.directory),
+            "revision": REVISION,
+            "account": ACCOUNT,
+            "boundary-arn": BOUNDARY,
+            "runtime-arn": RUNTIME,
+            "chat-role-arn": CALLERS["chat_execution"],
+            "job-role-arn": CALLERS["job_execution"],
+            "deploy-role-arn": DELEGATED["assumeRoleArn"],
+            "execution-role-arn": DELEGATED["cloudFormationExecutionRoleArn"],
+            "approved-sha256": "",
+        }
+        args = [sys.executable, "-m", "scripts.review_agent_features"]
+        for key, value in options.items():
+            args.extend(["--" + key, value])
+        result = subprocess.run(args, cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual((self.directory / "review.json").read_bytes(), sealed)
+
     def test_cli_failure_is_sanitized(self):
         manifest = self.directory / "manifest.json"
         manifest.write_text("SECRET_PROVIDER_BODY")

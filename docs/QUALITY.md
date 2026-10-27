@@ -149,3 +149,5 @@ Source binding rejects committed symlinks before copying inputs,so the archive's
 Package regressions also reject committed symlink ancestors before traversal. Dependency RECORD rows for deliberately excluded host launchers/bytecode are removed deterministically; unexpected missing-file references fail rather than being silently omitted. Two installs with different excluded launcher hashes must produce the same archive.
 
 Operational approval verification recomputes the complete semantic review and file inventory without resealing or rewriting the original receipt; changed assets,source/inputs or digest fail. Bootstrap operational runtime/caller arguments must match the sealed operational descriptor,so a boundary for one runtime cannot be paired silently with an assembly for another.
+
+Operational approval verification treats a supplied empty digest as an invalid verification request, never as permission to reseal. A real CLI regression changes an assembly after sealing, supplies an empty approval value, and requires nonzero exit with the original seal unchanged.
