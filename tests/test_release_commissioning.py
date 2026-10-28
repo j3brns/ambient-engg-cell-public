@@ -1,6 +1,7 @@
-"""Commissioning packets bind exact role trust and reviewed GitHub requests."""
+"""Commissioning packets bind exact local SSO role trust and immutable identities."""
 
-import copy
+import contextlib
+import io
 import json
 import tempfile
 import unittest
@@ -27,8 +28,9 @@ def settings():
         },
         "repository": "j3brns/ambient-engg-cell-public",
         "repository_id": 1432605582,
-        "repository_owner_id": 145933556,
-        "reviewer_id": 145933556,
+        "authority_mode": "local-sso",
+        "source_role_arn": "arn:aws:iam::619827396949:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_ambient-admin_61a01c54155fc6eb",
+        "source_role_id": "AROAZAUEXQFK2VBJMKRXT",
     }
 
 
@@ -38,59 +40,55 @@ def operational():
 
 
 class CommissioningTests(unittest.TestCase):
-    def test_trust_is_exact_provider_audience_and_two_action_environments(self):
+    def test_trust_is_exact_local_sso_role_only(self):
         for action in setup.ACTIONS:
-            document = setup.trust(settings(), action)
-            statement = document["Statement"][0]
-            self.assertEqual(statement["Action"], "sts:AssumeRoleWithWebIdentity")
             self.assertEqual(
-                statement["Principal"],
+                setup.trust(settings(), action),
                 {
-                    "Federated": "arn:aws:iam::619827396949:oidc-provider/token.actions.githubusercontent.com"
+                    "Version": "2012-10-17",
+                    "Statement": [
+                        {
+                            "Effect": "Allow",
+                            "Action": "sts:AssumeRole",
+                            "Principal": {"AWS": settings()["source_role_arn"]},
+                        }
+                    ],
                 },
             )
-            condition = statement["Condition"]["StringEquals"]
-            self.assertEqual(
-                condition["token.actions.githubusercontent.com:aud"], "sts.amazonaws.com"
-            )
-            self.assertEqual(
-                condition["token.actions.githubusercontent.com:sub"],
-                [
-                    f"repo:j3brns@145933556/ambient-engg-cell-public@1432605582:environment:ambient-operational-{stage}-{action}"
-                    for stage in ("runtime", "application")
-                ],
-            )
-            self.assertNotIn("*", json.dumps(document))
 
-    def test_environment_requests_never_approve_an_artifact(self):
-        result = setup.environment_plan(settings(), operational())
-        self.assertTrue(result["github_only"])
-        self.assertEqual(len(result["requests"]), 8)
-        for request in result["requests"]:
-            body = request["environment_request"]["body"]
-            self.assertEqual(request["branch_request"]["body"], {"name": "main", "type": "branch"})
-            self.assertEqual(
-                body["deployment_branch_policy"],
-                {"protected_branches": False, "custom_branch_policies": True},
-            )
-            if request["environment"].endswith(("-plan", "-apply")):
-                self.assertEqual(body["reviewers"], [{"type": "User", "id": 145933556}])
-            self.assertFalse(any("APPROVED" in name for name in request["variables"]))
-            self.assertEqual(len(request["approval_variables_initially_unset"]), 2)
+    def test_local_authority_proposes_no_environment_requests(self):
+        result = setup.authority_plan(settings(), operational())
+        self.assertEqual(result["requests"], [])
+        self.assertFalse(result["github_enabled"])
+        self.assertFalse(result["gitlab_enabled"])
+        self.assertEqual(set(result["action_roles"]), set(setup.ACTIONS))
+        self.assertEqual(result["source_role_id"], settings()["source_role_id"])
+        self.assertTrue(result["requires_explicit_packet_and_plan_approvals"])
 
-    def test_wrong_target_and_wildcard_repository_rejected(self):
-        bad = settings()
-        bad["repository"] = "j3brns/*"
-        with self.assertRaises(ValueError):
-            setup.environment_plan(bad, operational())
+    def test_source_role_replacement_fails_preflight(self):
+        role = {"Arn": settings()["source_role_arn"], "RoleId": settings()["source_role_id"]}
+        setup.validate_source_role(settings(), role)
+        for key in ("Arn", "RoleId"):
+            with self.assertRaises(ValueError):
+                setup.validate_source_role(settings(), {**role, key: "different"})
+
+    def test_wrong_target_or_ambiguous_source_authority_rejected(self):
+        for key, value in (
+            ("repository", "j3brns/*"),
+            ("authority_mode", "github-oidc"),
+            ("source_role_arn", "arn:aws:iam::619827396949:root"),
+            (
+                "source_role_arn",
+                settings()["source_role_arn"].replace("619827396949", "222222222222"),
+            ),
+            ("source_role_id", "*"),
+        ):
+            with self.assertRaises(ValueError):
+                setup.validate_settings({**settings(), key: value})
         bad = operational()
         bad["account"] = "222222222222"
         with self.assertRaises(ValueError):
-            setup.environment_plan(settings(), bad)
-        bad = copy.deepcopy(settings())
-        bad["reviewer_id"] = True
-        with self.assertRaises(ValueError):
-            setup.validate_settings(bad)
+            setup.authority_plan(settings(), bad)
 
     def test_packet_tampering_and_empty_approval_rejected_offline(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -104,10 +102,16 @@ class CommissioningTests(unittest.TestCase):
             with (
                 patch.object(packet, "require_source"),
                 patch.object(packet, "synthesize", side_effect=synthesize),
+                patch.object(packet, "validate_admin_template"),
             ):
                 approved = packet.prepare(directory, REVISION, settings(), operational())
                 before = (directory / "commissioning.json").read_bytes()
-                self.assertFalse(packet.verify(directory, REVISION, approved)["approved"])
+                review = packet.verify(directory, REVISION, approved)
+                self.assertFalse(review["approved"])
+                self.assertEqual(review["schema"], 3)
+                self.assertEqual(review["scope"]["github_environments"], 0)
+                self.assertFalse((directory / "inputs/github-environments.json").exists())
+                self.assertTrue((directory / "inputs/local-authority.json").is_file())
                 with self.assertRaises(ValueError):
                     packet.verify(directory, REVISION, "")
                 (directory / "inputs/assembly/roles.json").write_text("modified")
@@ -134,7 +138,7 @@ class CommissioningTests(unittest.TestCase):
                 packet.prepare(directory, REVISION, settings(), operational())
                 manifest = directory / "commissioning.json"
                 value = json.loads(manifest.read_text())
-                value["schema"] = 1
+                value["schema"] = 2
                 raw = packet.canonical(value)
                 manifest.write_bytes(raw)
                 with self.assertRaises(ValueError):
@@ -160,16 +164,30 @@ class CommissioningTests(unittest.TestCase):
             ] = [{"Effect": "Deny", "Action": "iam:*", "Resource": "*"}]
             (inputs / "old.json").write_text(json.dumps(old))
             (inputs / "desired.json").write_text(json.dumps(desired))
+            (inputs / "authorization.json").write_text(
+                json.dumps({"schema": 1, "account": "619827396949", "roles": {}, "policies": {}})
+            )
             source = {
                 "source_revision": REVISION,
+                "authority": {
+                    "authority_mode": "local-sso",
+                    "source_role_arn": "fixed-source-role",
+                    "source_role_id": "fixed-source-id",
+                },
                 "account": "619827396949",
                 "region": "us-east-1",
+                "config": {
+                    "application_boundary_arn": "arn:aws:iam::619827396949:policy/ambient-sandbox-application-boundary"
+                },
                 "snapshots": {
                     "CDKToolkit": {
                         "stack_id": "fixed-stack-id",
                         "template": "inputs/old.json",
+                        "authorization": "inputs/authorization.json",
                         "role_arn": None,
                         "parameters": [{"ParameterKey": "Keep", "ParameterValue": "original"}],
+                        "resources": [],
+                        "role_ids": {},
                     }
                 },
                 "templates": {"CDKToolkit": "inputs/desired.json"},
@@ -192,7 +210,12 @@ class CommissioningTests(unittest.TestCase):
             self.assertTrue(review["use_previous_parameters"])
             self.assertTrue(review["routine_execution_forbidden"])
             self.assertTrue(review["admin_required"])
+            self.assertEqual(
+                json.loads((output / "inputs/toolkit-snapshot.json").read_text()),
+                source["snapshots"]["CDKToolkit"],
+            )
             self.assertFalse(review["approved"])
+            self.assertEqual(review["authority"], source["authority"])
             self.assertEqual(
                 review["desired_template_sha256"],
                 release_settings.admin_review(source, old, desired)["desired_template_sha256"],
@@ -201,6 +224,29 @@ class CommissioningTests(unittest.TestCase):
     def test_unknown_action_cannot_expand_trust(self):
         with self.assertRaises(ValueError):
             setup.trust(settings(), "destroy")
+
+    def test_boundary_admin_review_requires_exact_clean_source_before_artifacts(self):
+        with (
+            patch.object(
+                packet, "require_source", side_effect=ValueError("dirty source")
+            ) as source,
+            patch.object(Path, "read_bytes") as artifact,
+        ):
+            with self.assertRaisesRegex(ValueError, "dirty source"):
+                packet._approved_review("boundary", Path("unused"), REVISION, "a" * 64)
+        source.assert_called_once_with(REVISION)
+        artifact.assert_not_called()
+
+    def test_concurrent_admin_attempt_is_rejected_before_artifact_validation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            args = type("Args", (), {"output": Path(temporary)})()
+            with (
+                packet._admin_lock(args.output),
+                patch.object(packet, "_run_admin_locked") as operation,
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                self.assertEqual(packet._run_admin(args), 1)
+            operation.assert_not_called()
 
 
 if __name__ == "__main__":

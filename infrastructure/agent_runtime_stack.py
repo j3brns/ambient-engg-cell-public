@@ -96,6 +96,7 @@ class AgentRuntimeStack(Stack):
                 network_mode="PUBLIC"
             ),
             protocol_configuration="HTTP",
+            platform_version="V1",
             lifecycle_configuration=agentcore.CfnRuntime.LifecycleConfigurationProperty(
                 idle_runtime_session_timeout=60, max_lifetime=300
             ),

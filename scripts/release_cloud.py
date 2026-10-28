@@ -5,9 +5,8 @@ import json
 import time
 from pathlib import Path
 
-from scripts import release_assets, release_live
+from scripts import release_assets, release_live, release_runtime
 from scripts import release_changes as cf
-from scripts.release_runtime import runtime_template, upload_runtime, verify_bucket_encryption
 
 
 def expected_template(directory: Path, entry: dict) -> dict:
@@ -237,13 +236,25 @@ def submit_or_reuse(directory, packet, cfn, entry, desired, previous, journal, r
     return {**entry, "changes": result["changes"]}
 
 
+def packet_authority(packet: dict) -> dict:
+    from scripts.release_settings import authority_binding
+
+    expected = authority_binding()
+    if packet.get("schema") != 3 or packet.get("authority") != expected:
+        raise ValueError("Release packet authority differs from the source-bound local SSO actor")
+    return dict(expected)
+
+
 def plan(directory: Path, packet: dict, clients, report) -> dict:
-    require_admin_ceiling(directory, packet, clients)
-    release_live.verify_authorization(directory, packet, {"change_sets": []}, clients, False)
-    packet_sha = cf.packet_hash(directory, packet)
+    authority = packet_authority(packet)
+    result = None
     if (directory / "plan.json").exists():
         result = json.loads((directory / "plan.json").read_text())
         check_plan(directory, packet, result)
+    require_admin_ceiling(directory, packet, clients)
+    release_live.verify_authorization(directory, packet, {"change_sets": []}, clients, False)
+    packet_sha = cf.packet_hash(directory, packet)
+    if result is not None:
         check_context(directory, packet, clients)
         for entry in result["change_sets"]:
             if entry["change_type"] != "NOOP":
@@ -259,7 +270,8 @@ def plan(directory: Path, packet: dict, clients, report) -> dict:
     check_context(directory, packet, clients)
     journal = cf.Journal(directory, packet_sha)
     result = {
-        "schema": 1,
+        "schema": 2,
+        "authority": authority,
         "stage": packet["stage"],
         "source_revision": packet["source_revision"],
         "account": packet["account"],
@@ -270,10 +282,13 @@ def plan(directory: Path, packet: dict, clients, report) -> dict:
         "files": {},
     }
     if packet["stage"] == "runtime":
-        result["runtime"] = upload_runtime(directory, packet, clients, journal, report)
-        targets = [
-            ("ambient-agent-runtime", runtime_template(directory, packet, result["runtime"]))
-        ]
+        result["runtime"] = release_runtime.upload_runtime(
+            directory, packet, clients, journal, report
+        )
+        relative = release_runtime.runtime_template(directory, packet, result["runtime"])
+        template = json.loads(cf.safe_file(directory, relative).read_text())
+        result["runtime"]["hardening"] = release_runtime.hardening_plan(template, packet_sha)
+        targets = [("ambient-agent-runtime", relative)]
     else:
         report.checkpoint("check_backlog")
         check_backlog(packet, clients, require_empty=activation_required(directory, packet))
@@ -290,7 +305,8 @@ def plan(directory: Path, packet: dict, clients, report) -> dict:
 
 def check_plan(directory: Path, packet: dict, plan: dict) -> None:
     expected = {
-        "schema": 1,
+        "schema": 2,
+        "authority": packet_authority(packet),
         "stage": packet["stage"],
         "source_revision": packet["source_revision"],
         "account": packet["account"],
@@ -311,13 +327,20 @@ def check_plan(directory: Path, packet: dict, plan: dict) -> None:
             expected_template(directory, entry),
             previous_template(directory, packet, entry["stack_name"]),
         )
+    if packet["stage"] == "runtime":
+        entry = plan["change_sets"][0]
+        release_runtime.validate_hardening(
+            expected_template(directory, entry),
+            plan["packet_sha256"],
+            plan.get("runtime", {}).get("hardening"),
+        )
 
 
 def apply(directory: Path, packet: dict, plan: dict, clients, report) -> None:
     deadline = time.monotonic() + 3000
     check_plan(directory, packet, plan)
     require_admin_ceiling(directory, packet, clients)
-    verify_bucket_encryption(packet, clients)
+    release_runtime.verify_bucket_encryption(packet, clients)
     cfn = clients("cloudformation")
     check_context(
         directory, packet, clients, {entry["stack_name"] for entry in plan["change_sets"]}
@@ -336,6 +359,8 @@ def apply(directory: Path, packet: dict, plan: dict, clients, report) -> None:
         if time.monotonic() >= deadline:
             raise TimeoutError("Release operation deadline exhausted before execution")
         apply_change(directory, packet, plan, entry, cfn, journal, report, deadline)
+    if packet["stage"] == "runtime":
+        release_runtime.harden_runtime(directory, packet, plan, clients, journal, report, deadline)
     verify(directory, packet, plan, clients, report)
 
 

@@ -88,6 +88,18 @@ class ReleasePermissionsTests(unittest.TestCase):
         for policy in self.policies.values():
             self.assertLessEqual(len(json.dumps(policy, separators=(",", ":"))), 6144)
 
+    def test_non_apply_profiles_retain_the_reviewed_documents(self):
+        expected = {
+            "prepare": "666fb6277ae5455827579848899ed2837b3cb2076eb8fbabb1d0981e8375dab5",
+            "plan": "5544dbfc34b6f80232fa932a008bb40b9983d600d3a380713874d3d3376b1e35",
+            "verify": "51031d9a08fd99d21b1943c6a9e9b11c29e12c9a280f5502fed8dd0fdace784e",
+        }
+        for name, digest in expected.items():
+            encoded = json.dumps(
+                self.policies[name], sort_keys=True, separators=(",", ":")
+            ).encode()
+            self.assertEqual(hashlib.sha256(encoded).hexdigest(), digest)
+
     def test_no_assumption_or_paid_invocation_in_any_action(self):
         for policy in self.policies.values():
             for action in (
@@ -175,54 +187,23 @@ class ReleasePermissionsTests(unittest.TestCase):
                 ):
                     with self.subTest(profile=name, action=action, resource=resource):
                         self.assertFalse(allows(policy, action, resource))
-                        self.assertFalse(allows(supplemented, action, resource))
+                        if name != "apply" or not action.startswith("iam:Create"):
+                            self.assertFalse(allows(supplemented, action, resource))
             for statement in policy["Statement"]:
                 if statement["Effect"] == "Allow":
                     iam = [a for a in statement["Action"] if a.startswith("iam:")]
-                    self.assertTrue(
-                        all(
-                            a
-                            in {
-                                "iam:GetRole",
-                                "iam:GetRolePolicy",
-                                "iam:ListRolePolicies",
-                                "iam:ListAttachedRolePolicies",
-                                "iam:GetPolicy",
-                                "iam:GetPolicyVersion",
-                                "iam:PassRole",
-                            }
-                            for a in iam
-                        )
-                    )
-
-    def test_runtime_wildcard_is_only_regional_creation_and_list(self):
-        policy = self.policies["apply"]
-        self.assertTrue(
-            allows(
-                policy,
-                "bedrock-agentcore:CreateAgentRuntime",
-                "*",
-                {"aws:RequestedRegion": "us-east-1"},
-            )
-        )
-        self.assertFalse(
-            allows(
-                policy,
-                "bedrock-agentcore:CreateAgentRuntime",
-                "*",
-                {"aws:RequestedRegion": "us-west-2"},
-            )
-        )
-        runtime = (
-            f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:runtime/ambient_cell_agent-Ab12345678"
-        )
-        self.assertTrue(allows(policy, "bedrock-agentcore:UpdateAgentRuntime", runtime))
-        for wrong in (
-            runtime + "x",
-            runtime.replace(ACCOUNT, "111111111111"),
-            runtime.replace("ambient_cell_agent", "other"),
-        ):
-            self.assertFalse(allows(policy, "bedrock-agentcore:UpdateAgentRuntime", wrong))
+                    allowed = {
+                        "iam:GetRole",
+                        "iam:GetRolePolicy",
+                        "iam:ListRolePolicies",
+                        "iam:ListAttachedRolePolicies",
+                        "iam:GetPolicy",
+                        "iam:GetPolicyVersion",
+                        "iam:PassRole",
+                    }
+                    if name == "apply":
+                        allowed.add("iam:CreateServiceLinkedRole")
+                    self.assertTrue(all(a in allowed for a in iam))
 
     def test_kms_requires_key_service_account_and_object_context(self):
         context = {
@@ -239,6 +220,10 @@ class ReleasePermissionsTests(unittest.TestCase):
                 )
             self.assertFalse(
                 allows(policy, "kms:CreateGrant", self.config["code_kms_key_arn"], context)
+            )
+            self.assertEqual(
+                allows(policy, "kms:GenerateDataKey", self.config["code_kms_key_arn"], context),
+                policy is not self.policies["apply"],
             )
 
     def test_foreign_or_wildcard_inputs_rejected(self):

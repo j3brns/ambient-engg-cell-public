@@ -154,7 +154,11 @@ Operational approval verification treats a supplied empty digest as an invalid v
 The runtime warning/error gate and its negative tests inspect serialized assembly metadata, the same diagnostics consumed by deployment tooling. This avoids the pinned JSII nested-interface conversion failure in combined infrastructure runs; missing/malformed diagnostic metadata fails closed, and unsuppressed warnings/errors remain failures. Existing Git/source-binding regressions run with bounded metadata subprocesses.
 
 
-Operational adapter regressions execute role-selection shells for every action and missing-role case, and exercise rejected GitLab packet validation before credential setup. They also execute the GitHub source-run filter against successful, failed, cancelled, in-progress and mismatched-source/workflow/branch responses, and reject packet validation before sign-in even after accepting a failed source run. Protected approval-variable wiring, source-run validation order, manual same-pipeline dependencies, the shared delivery lock and unconditional packet/report retention remain checked. These local tests and YAML parsing do not establish provider schema acceptance, protected-environment enforcement, OIDC commissioning or live delivery.
+Operational adapter security tests reject operational CLI, role and environment
+bindings in every checked-in GitHub/GitLab pipeline and verify that quality CI
+requests no OIDC credentials. The operational deployment adapters are retired;
+local SSO role-trust and approval checks have separate tests. Source inspection
+does not prove live trust, GitHub settings or GitLab execution.
 
 Operational release CLI tests reject empty/mismatched plan approval, changed plan files, duplicate JSON fields and wrong source identities before AWS use. Adapter setup/authentication failures retain sanitized incomplete operation reports; successful adapter finalization cannot invent application acceptance. Reporting extends the existing allowlisted owner for only the fixed operational stack names and release phases.
 
@@ -162,15 +166,9 @@ Plan-file verification independently checks each approved template hash and reje
 
 Explicitly requested feature checks must complete: failed checks or skipped requested paid acceptance produce a nonzero CLI result after sanitized evidence is persisted. Read-only verification prints separate infrastructure/feature/full-application acceptance flags; unrequested paid/authenticated checks never become fabricated passes.
 
-Release transport regressions retain the interrupted attempt's transaction state while preserving the current operation report, reject unsafe ZIP members/links, missing packets, collisions and download/expansion bounds, enforce the same-project HTTPS endpoint, remove job tokens on CDN redirects and suppress raw provider diagnostics. Adapter shell tests require restore then protected validation before credential setup; resume-job rules bypass upstream artifact dependencies only for the explicitly selected manual action. These offline checks do not establish target GitLab artifact/API access or live cloud reconciliation.
-Operational transaction tests use injected clients and cover paginated change
-review, immutable stack/change-set identity, boundary-only update scope, retained
-upload version/checksum verification, durable intent before writes, ambiguous
-outcome rejection, resume attribution and validation of every planned stack
-before the first execution. These offline tests do not establish live IAM,
-AgentCore compatibility or deployment acceptance; protected review and live
-verification remain required.
-Operational feature verification defaults to read-only HTTP checks and explicitly marks missing authentication or unrequested paid checks incomplete. Only explicit invoke-smoke permits two direct runtime turns (hello and a trace-verified inspect_text call); with a private local token it additionally creates one owned agent/thread/job and tests an authenticated greeting and one queued job. At most four agent turns are requested, with bounded HTTP/SDK reads, no SDK retries for model calls, and no automatic replay or cleanup of unknown outcomes. The token must be a private regular file outside artifact directories; responses, prompts, tool traces and token contents never enter retained receipts. Every intermediate receipt is checked for redaction, not only the final file. Newly created UUIDs and attempt identity are retained atomically for reconciliation. This verifies the named scopes only: human handover, S3 tools, signals, scheduled jobs and full application acceptance remain explicitly untested. Runtime code/version binding and ready DEFAULT endpoint are separate cloud verification prerequisites.
+The GitLab-only operational artifact transport and its obsolete tests were removed
+with the operational jobs. Local transaction/resume tests continue to own retained
+state, source/digest validation and unknown-outcome handling.
 
 Concurrent local release attempts acquire a nonblocking process lock before creating the operation receipt. A regression proves a rejected second attempt cannot overwrite the active receipt; separate hosts/providers still require a single active operator.
 Release-packet regressions use injected read-only client fixtures and isolated files/Git
@@ -246,7 +244,17 @@ one runtime and no IAM resources. Stable artifact reads cover versioned ZIPs in
 `operational-runtime/`; KMS context uses that prefix, or the reviewed bucket context
 with bucket keys, while IAM/STS/AgentCore administration stays explicitly denied.
 
-Release packet schema2 retires mutable-IAM runtime packets. Both stages require a stable admin commissioning snapshot, captured fixed-role and service-linked-role identities, and exact runtime trust and shared identity/boundary managed-policy document matching the frozen-scope factory, with no inline runtime policies. Tests reject omitted admin/SLR prerequisites, old schema, IAM-owned runtime stacks, changed model/guardrail/signal/encryption scope, role or boundary drift, and altered admin-review decisions even when packet/file digests are recomputed. Existing source ZIP, content-addressed key, S3 version/checksum/encryption and base-stack invariants remain enforced. These are offline packet checks; live authorization and admin execution require separate acceptance.
+Release packet schema3 retires mutable-IAM and GitHub/OIDC-mode runtime packets. Its exact authority object binds local-sso mode and the source SSO role ARN/RoleId to committed commissioning settings; changing those values or resealing an older-mode packet cannot pass verification. Both stages require a stable admin commissioning snapshot, captured fixed-role and service-linked-role identities, and exact runtime trust and shared identity/boundary managed-policy document matching the frozen-scope factory, with no inline runtime policies. Tests reject omitted admin/SLR prerequisites, old schema, IAM-owned runtime stacks, changed model/guardrail/signal/encryption scope, role or boundary drift, and altered admin-review decisions even when packet/file digests are recomputed. Existing source ZIP, content-addressed key, S3 version/checksum/encryption and base-stack invariants remain enforced. These are offline packet checks; live authorization and admin execution require separate acceptance.
+
+Runtime plans also bind the complete API-only MMDSv2 update configuration to the reviewed CloudFormation template and packet. Transaction tests persist intent before UpdateAgentRuntime,reject changed runtime/configuration identities,never replay an unknown acknowledgement,and reconcile an already observed update. Synthesis,plan,live and application-preparation checks require explicit platform V1 and reject omission/V2 drift; live checks also require `requireMMDSV2=true` plus the exact reviewed code,role,environment,lifecycle,network,protocol and READY DEFAULT endpoint. These checks establish configuration state,not successful invocation or model behavior.
+
+Failed-runtime recovery tests bind the historical packet and executed plan,
+reject any non-terminal or physically retained runtime resource and any AgentCore
+runtime/workload/log residual, and require the exact versioned ZIP checksum and
+encryption to remain present. They prove delete intent precedes the one exact
+stack deletion, an unknown acknowledgement is not replayed, and successful
+cleanup preserves the asset. These are mocked transaction contracts; the operator
+must still refresh live residuals and approve the concrete stack ID.
 Administrator-ceiling regressions reject runtime-owned IAM, routine Toolkit or
 commissioning targets, managed-policy deltas and caller boundary changes. A
 bootstrap candidate mismatch blocks planning before asset publication. Live tests
@@ -261,7 +269,20 @@ approve changing the existing bootstrap executor to make a routine release pass.
 other name prefixes and reject foreign account/region, nested, base, toolkit and admin-stack execution.
 
 
-Fresh admin snapshots must also match all four source-generated CI profiles and numeric repository-bound trust policies. Regressions alter both captured IAM and the corresponding CloudFormation policy to add iam:* or remove explicit denies, and replace trust with a foreign principal; every action is rejected. Template-only changes, missing identity attachments and exact role/policy property drift are also rejected. The expected profiles come from committed operational-commissioning.json and the existing permission/trust factories, not from the captured snapshot itself.
+Fresh admin snapshots must also match all four source-generated action profiles and exact local SSO principal trust policies. Regressions alter both captured IAM and the corresponding CloudFormation policy to add iam:* or remove explicit denies, and replace trust with a foreign principal; every action is rejected. Template-only changes, missing identity attachments and exact role/policy property drift are also rejected. The expected profiles come from committed operational-commissioning.json and the existing permission/trust factories, not from the captured snapshot itself.
+
+The action-policy template comparison includes CDK's explicit empty
+`Description`; changed, missing or additional managed-policy properties fail.
+This keeps live snapshot validation aligned with the exact synthesized template
+without ignoring a field that could later carry unreviewed content.
+
+Commissioning updates bind an approved historical creation packet and plan to a
+fresh current-source packet. Tests constrain the delta and CloudFormation change
+set to the apply boundary document, reject replacements or other resource
+changes, and require the full live IAM fingerprint and role identities to remain
+stable between plan and execution. Post-apply verification accepts only the new
+apply document while requiring every unrelated managed-policy version to remain
+unchanged.
 
 Administrator IAM synthesis checks require each of the five roles to attach its
 ceiling as both its sole managed identity policy and permissions boundary, without
@@ -270,4 +291,36 @@ CloudFormation template limit; runtime IAM and service-role retention is unchang
 
 Admin handoff tests reject old mutable-IAM commissioning schemas and export only source-bound,administrator-required boundary proposals with preserved parameters and routine-execution prohibition. The command performs no AWS calls. Live ceiling/source-drift and direct/indirect IAM escape tests remain separate from template synthesis.
 
-The admin commissioning packet schema is now2 and describes11IAMresources; oldmutable-ceiling proposals are explicitly rejected. Stable policies are reused as both role identity grants and permission boundaries,avoiding duplicated documents.
+The admin commissioning packet schema is now3 and describes11IAMresources; old mutable-ceiling and OIDC proposals are explicitly rejected. Stable policies are reused as both role identity grants and permission boundaries,avoiding duplicated documents.
+
+Local-authority regressions reject prior OIDC packet/plan schemas, changed source or target RoleIds, unapproved plans, configured endpoint overrides and administrator fallback. Administrator-operation tests cover boundary-only scope, plan-without-execution, cross-authority reuse and lost execution acknowledgements without replay. Actual CDK synthesis is revalidated against source policy/trust factories, so a self-consistent edited packet cannot grant extra IAM authority.
+
+Local SSO commissioning tests reject wrong-account/root principals, ambiguous
+RoleIds, replacement roles and prior OIDC packet schemas. Actual synthesis keeps
+eleven IAM resources and exact `sts:AssumeRole` trust for all four bounded action
+roles, with no federated principal. The local authority artifact proposes no
+repository environment changes and does not grant packet or plan approval.
+
+Local authority regressions reject prior OIDC trust even when added consistently to both the captured role and its CloudFormation template, changed SSO RoleId/ARN, extra authority fields and older packet schemas. A non-local authority mode fails preparation before any cloud reads. Existing privilege-tampering regressions still exercise all four policies; packet authority metadata does not itself establish a current authenticated session or deployment approval.
+
+Local SSO operational plans use schema2 and copy the packet schema3 authority descriptor, including the exact source role ARN and RoleId. Planning and cached-plan reuse compare this descriptor with the source-owned authority before cloud reads; apply and verification repeat the same check. Focused regressions reject legacy schemas, absent/extra authority fields, another mode, and replaced source identities without changing retained plans or issuing cloud calls. Approval digests remain bound to the resulting immutable plan; credentials are never part of the descriptor.
+Local-session tests cover rejected approvals before AWS, source-role replacement,
+wrong source/target accounts or identities, missing/expired temporary credentials,
+exact action-role assumption and absence of ambient-session fallback. They verify
+that endpoint overrides are disabled before client creation and that provider
+failures leave incomplete reports without secrets. The dependency regression keeps
+Botocore's CRT login provider in the locked platform extra. These use SDK doubles; live
+SSO login, role assumption and protected-cloud acceptance remain separate gates.
+
+Apply-ceiling regressions cover the Runtime handler's permission-only capacity
+provider dependency and the exact runtime-identity service-linked-role creation
+grant. They reject a missing or foreign service name, another account or AgentCore
+service role, other IAM create actions, other action profiles and another Region.
+Runtime creation and capacity passing additionally reject direct calls or another
+forwarding service, stack name or logical ID. `CalledViaFirst` exists only on a
+forward-access request, so only the reviewed CloudFormation path has the required
+global and request-tag condition context.
+The policy remains both the identity grant and permissions boundary, so an
+unrelated identity policy cannot add an IAM create action outside that ceiling.
+Pinned canonical hashes prove Prepare, Plan and Verify remain byte-for-byte at
+their previously reviewed documents; this repair changes only Apply authorization.

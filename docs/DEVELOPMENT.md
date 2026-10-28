@@ -68,7 +68,7 @@ GitHub documentation builds and private workflow artifacts remain enabled; Pages
 
 Retained-data mode applies the CloudFormation retention policy to each provisioned Cognito user as well as its pool. Pool deletion protection alone does not protect separately declared user resources during stack teardown. Disposable mode explicitly permits deletion of both; review this in the synthesized base template.
 
-The deployment smoke script uses the locked platform extra (boto3), independently of runtime installation. Both provider adapters invoke scripts/check_deployment.py with --mode basic and retain its redacted JSON report. Basic acceptance requires every frontend and anonymous rejection check to pass; authenticated checks remain explicitly skipped and authenticated_complete stays false. The default authenticated mode requires --token-file and every check to pass. Dedicated smoke role variables are required; delivery permissions and credentials are never inferred from the deployment role. See RUNBOOK.md and GITLAB.md for execution and commissioning.
+The deployment smoke script uses the locked platform extra (boto3), independently of runtime installation. That extra also installs Botocore's CRT dependency so the maintained local `aws login` profile can be loaded by the SDK rather than working only in the AWS CLI. Both provider adapters invoke scripts/check_deployment.py with --mode basic and retain its redacted JSON report. Basic acceptance requires every frontend and anonymous rejection check to pass; authenticated checks remain explicitly skipped and authenticated_complete stays false. The default authenticated mode requires --token-file and every check to pass. Dedicated smoke role variables are required; delivery permissions and credentials are never inferred from the deployment role. See RUNBOOK.md and GITLAB.md for execution and commissioning.
 
 Sandbox delivery uses scripts/sandbox_delivery.py for offline assembly preparation, digest verification and fixed-target first deployment/teardown. Both CI providers invoke the same commands. Preparation installs the locked infrastructure/platform extras and builds frontend via npm ci; CDK CLI uses exact aws-cdk@2.1146.1. Delivery never regenerates the reviewed assembly. See RUNBOOK.md for configuration, protected approval variables and uncommissioned IAM gates. New network operations remain opt-in manual jobs, outside ordinary verification.
 
@@ -131,7 +131,7 @@ Operational jobs use the account's unreserved pool and SQS MaximumConcurrency2; 
 
 These candidates require the separate approved UPDATE procedure. The first-creation infrastructure-only delivery validator deliberately rejects operational assemblies, and the original namespace validator remains unchanged; neither is bypassed to enable a live app. Physical-role replacement requires a newly reviewed exact caller binding. Local IAM/synthesis tests establish intended policy and template scope, not live permission or runtime acceptance.
 
-The operational runtime uses version-specific GetObjectVersion access for its code object,regional log discovery and a managed-policy size check before synthesis. The operator creating/updating AgentCore still needs its separately reviewed artifact-read permissions. Package source cleanliness includes every copied source owner, including ambient_cell/__init__.py and the retained licence.
+The operational runtime uses version-specific GetObjectVersion access for its code object,regional log discovery and a managed-policy size check before synthesis. Its reviewed CloudFormation resource explicitly selects AgentCore platform V1; the post-create MMDSv2 update repeats and verifies V1 rather than depending on an omitted service default. The operator creating/updating AgentCore still needs its separately reviewed artifact-read permissions. Package source cleanliness includes every copied source owner, including ambient_cell/__init__.py and the retained licence.
 
 
 `python -m infrastructure.agent_runtime_stack --settings <reviewed-json> --output <fresh-directory>` applies AwsSolutionsChecks and fails on any unsuppressed CDK warning/error. The runtime role and its own boundary have only resource-specific IAM5 exceptions: generated runtime log names/streams,read-only selected signal objects,and Resource:* for regional log discovery and namespace-constrained metrics. The accompanying action/resource/condition contracts prevent that last exception from concealing a future policy expansion. This strict gate is specific to the new runtime stack; it does not rewrite the existing application's separately reviewed warning policy. Inspect the generated nag CSV alongside the template before commissioning.
@@ -145,12 +145,19 @@ Before publishing assets or creating an operational UPDATE change set, rerun rev
 Runtime synthesis reads warning/error annotations from the emitted cloud-assembly manifest, avoiding nested JSII MetadataEntry conversion while preserving the strict gate. Runtime source-binding Git reads have explicit30-second timeouts; a hung metadata command cannot leave preparation waiting indefinitely.
 
 
-Operational release uses scripts.operational_release through the additive GitHub agent-release workflow and GitLab operational jobs. Both transport a source-bound packet and plan, validate approvals before OIDC sign-in, preserve operation reports through adapter failures, and use the existing sandbox delivery lock. Configure protected action/stage environments and separate read/plan/apply/verify roles as documented in GITLAB.md; local implementation does not commission those identities. Both release adapters install the locked platform, infrastructure and agent extras. Completed same-source failed/cancelled runs may supply artifacts for a retry; immutable packet/plan validation and protected approvals remain mandatory. CI verification remains read-only without private application JWTs or model-smoke opt-in.
+Operational release uses the source-bound local SSO procedure in RUNBOOK.md.
+The additive GitHub/GitLab operational deployment adapters are removed because
+required reviewers were unavailable for the private repository. Neither provider
+selects or obtains the new operational action roles; quality CI and legacy sandbox
+jobs remain separate. Local packet/plan validation and explicit approvals remain
+required before privileged actions.
 
 The operational release CLI is stdlib-importable for adapter reporting before dependency installation. Heavy SDK/CDK/build imports stay inside execution paths. It checks exact clean source and approved packet/plan identities before cloud clients; mutable receipts are separate from sealed inputs. Use injected clients in tests,never AWS CLI provisioning or live resources.
 
 
-GitLab operational retries can restore a specific prior attempt through scripts.release_transport using OPERATIONAL_RESUME_JOB_ID. OPERATIONAL_RESUME_ACTION selects the sole manual resume job in a new web pipeline; its normal upstream dependency is removed so failed plan/apply artifacts can be recovered directly. Restoration precedes packet/plan approval validation and AWS authentication, and cannot replace the current operation receipt. See GITLAB.md for transport limits and target-instance activation requirements.
+Operational retries use the locally retained packet, plan and transaction journal.
+The obsolete GitLab job-artifact transport has been removed. Preserve original
+receipts and validate source/digests before any resumed action.
 Operational release transactions use the shared `release_cloud` owner for both CI
 adapters. Planning publishes a checksum-verified, immutable runtime object
 version and creates reviewable change sets; application never executes an
@@ -205,8 +212,12 @@ only the platform's existing execution role may be passed to CloudFormation.
 Read-only IAM metadata uses the derived application path and fixed CDK qualifier
 patterns to fit the 6144-character managed-policy limit. AWS-managed policies are
 read as metadata, never attached by these grants. Encryption discovery is separate
-from key use: decrypt/data-key grants require the exact key, S3 service, account
-and bootstrap object encryption context.
+from key use: decrypt grants require the exact key, S3 service, account and
+bootstrap object encryption context. Apply drops unnecessary data-key generation
+and compresses the three source-validated execution-policy identities to a
+single-character read-only ARN pattern after their exact inventory is checked.
+Other profiles retain their reviewed documents so commissioning changes only the
+Apply boundary.
 `infrastructure.release_permissions.build_permissions` owns the four routine release
 profiles without SDK effects. It validates account, region, bootstrap bucket,
 observed IAM inventory, scheduler/queue/table and encryption key. Plan publishes
@@ -215,8 +226,17 @@ executes only those two stacks. CDKToolkit and the admin commissioning stack are
 read-only. Routine IAM permissions are reads plus exact PassRole: plan may pass
 the existing CDK executor to CloudFormation; apply may pass the fixed admin-owned
 runtime role to AgentCore. All profiles explicitly deny IAM policy, trust, boundary
-and role mutation and STS role assumption. IAM reads include the admin CI/runtime
-roles, their ceilings and the existing runtime identity service-linked role.
+and role mutation and STS role assumption, except Apply's exact conditioned
+`CreateServiceLinkedRole` grant for the already commissioned AgentCore runtime
+identity role. Apply also carries the regional permission-only
+`PassCapacityProvider` dependency required by the Runtime CloudFormation handler;
+that wildcard is also region-bound and requires CloudFormation as the first service
+in a forward-access session. Runtime creation additionally requires the exact
+stack/logical-ID request tags, while the reviewed serverless template cannot select
+a capacity provider. The Apply boundary grants no other IAM create operation, even
+though its broad explicit `iam:Create*` deny is omitted so this one exact grant can
+be effective. IAM reads include the admin CI/runtime roles, their ceilings and the
+existing runtime identity service-linked role.
 
 `executor_policy_documents` returns the source-owned existing CDK execution policy
 documents for live comparison before delegation. Their BoundaryImmutable,
@@ -239,7 +259,9 @@ is introduced by these profiles; trust/environment setup has a separate owner.
 
 The offline release commissioning owner synthesizes only four named OIDC roles and four matching managed boundaries using explicit account/provider/resource inputs. Its GitHub environment plan is data,not API execution. Policy generation is pure Python; actual CDK synthesis uses the same strict warning/error gate and resource-specific IAM5 dispositions. The CLI creates no providers,environments or role assignments and never fills release approval variables.
 
-GitHub commissioning binds the repository's observed immutable subject prefix,including owner/repository numeric IDs. Do not substitute legacy textual subjects or change repository customization to match a policy. Generated role-name/path and action-environment pairs are fixed; private operational email config stays in protected generated artifacts.
+The retired GitHub commissioning candidate bound immutable owner/repository subject IDs, but its required private-environment protections were unavailable. Current operational commissioning binds the exact local SSO permission-set role ARN/RoleId instead and emits no GitHub environment or OIDC request. Private operational email configuration remains only in generated review artifacts.
+
+Private-repository releases use the exact local SSO source role to assume one bounded action role at a time. The CLI validates source, packet and plan identities before authentication; SDK clients disable configured endpoint overrides and use only in-memory temporary credentials from the assumed action role. Administrator commissioning and boundary operations use the source SSO session only after exact review/plan approval checks and retain separate journals. They never infer approval from a successful routine action.
 
 Runtime and application publishing refresh the bootstrap bucket encryption and
 AWS-managed S3 key metadata against the packet before writing. Apply repeats this
@@ -278,9 +300,35 @@ and change-set creation even if the stack template itself has not changed.
 The two exact stack-resource scopes continue to constrain account and region.
 
 
-Admin snapshot validation now checks the four routine CI identities as well as the runtime ceiling. The committed commissioning configuration supplies the expected action policies and GitHub trust; the actual managed identity/boundary policy, role attachments, lack of inline policies, physical IDs and exact CloudFormation role/policy properties must match. Capturing a fresh snapshot cannot approve an admin-drifted permission ceiling. Routine source or scope changes that alter these policies require separate admin commissioning before preparing an acceptable packet.
+Admin snapshot validation now checks the four routine CI identities as well as the runtime ceiling. The committed commissioning configuration supplies the expected action policies and exact local SSO principal trust; the actual managed identity/boundary policy, role attachments, lack of inline policies, physical IDs and exact CloudFormation role/policy properties must match. Capturing a fresh snapshot cannot approve an admin-drifted permission ceiling. Routine source or scope changes that alter these policies require separate admin commissioning before preparing an acceptable packet.
+
+The exact managed-policy property comparison includes CDK's synthesized empty
+`Description`; missing, non-empty or additional properties fail rather than being
+silently normalized away during live snapshot validation.
 
 Each administrator-owned release/runtime role uses its ceiling managed policy
 as both its identity policy and permissions boundary. This preserves the same
 permission intersection while removing duplicate inline policy documents, keeping
 the commissioning template within the direct CloudFormation upload limit.
+
+Private-repository commissioning uses explicit `authority_mode: local-sso`.
+The four bounded action roles trust only the reviewed SSO IAM role through
+`sts:AssumeRole`; runtime IAM remains administrator owned. The commissioning
+packet records the source role ARN and immutable RoleId. Local preflight must
+compare both against a fresh `GetRole` result and stop if the role was replaced.
+Schema 3 rejects earlier OIDC commissioning packets and writes a local authority
+plan with no GitHub environment requests. Session credentials never enter artifacts.
+
+Release schema3 includes authority={authority_mode,source_role_arn,source_role_id}, derived from the committed local-sso commissioning configuration. Operational application configuration remains unchanged. The profile name is a local CLI selection and is not an artifact authority field. Packet verification requires exact equality to the source authority before checking live-snapshot bindings; old GitHub-mode packets must be prepared again. Current SSO caller and target-role identity checks remain the CLI owner’s responsibility, with credentials kept out of packets. Local authentication does not supply the separate packet/plan/admin approvals.
+The local operational CLI reads its authority from committed commissioning
+settings and checks packet/plan approval and clean source before authentication.
+`--profile` selects the SSO profile (otherwise `AWS_PROFILE`, then `ambient`).
+The source session may only identify itself, read the exact source/action role
+identities and assume the fixed role for the requested action. The source and
+assumed identities must match their expected account, role name and RoleId.
+All operational and diagnostic clients use the verified temporary action session;
+missing or expired credentials fail without falling back to SSO. Credentials
+remain in memory, are never exported, and are discarded when the CLI finishes.
+SDK clients and credential-provider clients ignore configured endpoint overrides.
+The 3600-second action session is never renewed automatically during a release;
+unknown outcomes retain the existing reconciliation requirements.

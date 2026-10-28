@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 
 from scripts import release_changes as cf
 from scripts import release_cloud as cloud
+from scripts import release_runtime as runtime
 
 
 class ReleaseCloudTests(unittest.TestCase):
@@ -33,7 +34,7 @@ class ReleaseCloudTests(unittest.TestCase):
         admin_patch = patch.object(cloud, "require_admin_ceiling")
         admin_patch.start()
         self.addCleanup(admin_patch.stop)
-        encryption_patch = patch.object(cloud, "verify_bucket_encryption")
+        encryption_patch = patch.object(cloud.release_runtime, "verify_bucket_encryption")
         self.encryption_check = encryption_patch.start()
         self.addCleanup(encryption_patch.stop)
         self.report = Mock()
@@ -185,6 +186,184 @@ class ReleaseCloudTests(unittest.TestCase):
         self.assertTrue(cloud.activation_required(self.directory, packet))
         (self.directory / "old.json").write_text(json.dumps(new))
         self.assertFalse(cloud.activation_required(self.directory, packet))
+
+    def runtime_hardening_fixture(self):
+        properties = {
+            "AgentRuntimeArtifact": {
+                "CodeConfiguration": {
+                    "Code": {
+                        "S3": {
+                            "Bucket": "code-bucket",
+                            "Prefix": "operational-runtime/" + "a" * 64 + ".zip",
+                            "VersionId": "version-1",
+                        }
+                    },
+                    "EntryPoint": ["app.py"],
+                    "Runtime": "PYTHON_3_13",
+                }
+            },
+            "AgentRuntimeName": "agent",
+            "EnvironmentVariables": {"OTEL_SDK_DISABLED": "true"},
+            "LifecycleConfiguration": {"IdleRuntimeSessionTimeout": 60, "MaxLifetime": 300},
+            "NetworkConfiguration": {"NetworkMode": "PUBLIC"},
+            "PlatformVersion": "V1",
+            "ProtocolConfiguration": "HTTP",
+            "RoleArn": "arn:aws:iam::123:role/runtime",
+        }
+        template = {
+            "Resources": {
+                "Runtime": {
+                    "Type": "AWS::BedrockAgentCore::Runtime",
+                    "Properties": properties,
+                }
+            }
+        }
+        (self.directory / "desired.json").write_text(json.dumps(template))
+        hardening = runtime.hardening_plan(template, self.plan["packet_sha256"])
+        self.plan["runtime"] = {"hardening": hardening}
+        self.packet.update(account="123", region="us-east-1")
+        arn = "arn:aws:bedrock-agentcore:us-east-1:123:runtime/agent-abcdefghij"
+        stack = {
+            "Outputs": [
+                {"OutputKey": "AgentRuntimeId", "OutputValue": "agent-abcdefghij"},
+                {"OutputKey": "AgentRuntimeArn", "OutputValue": arn},
+            ]
+        }
+        live = {
+            **hardening["configuration"],
+            "agentRuntimeArn": arn,
+            "agentRuntimeId": "agent-abcdefghij",
+            "agentRuntimeName": "agent",
+            "agentRuntimeVersion": "2",
+            "status": "READY",
+        }
+        endpoint = {
+            "agentRuntimeArn": arn,
+            "agentRuntimeEndpointArn": arn + "/runtime-endpoint/DEFAULT",
+            "name": "DEFAULT",
+            "status": "READY",
+            "liveVersion": "2",
+            "targetVersion": "2",
+        }
+        return hardening, stack, live, endpoint
+
+    def test_mmdsv2_intent_precedes_exact_update(self):
+        hardening, stack, hardened, endpoint = self.runtime_hardening_fixture()
+        control = Mock()
+        before = {**hardened, "metadataConfiguration": None, "agentRuntimeVersion": "1"}
+        control.get_agent_runtime.side_effect = [before, hardened]
+        control.get_agent_runtime_endpoint.return_value = endpoint
+
+        def update(**request):
+            retained = json.loads((self.directory / "transaction.json").read_text())
+            intent = retained["operations"]["harden:ambient-agent-runtime"]
+            self.assertTrue(intent["requested"])
+            self.assertEqual(intent["client_token"], request["clientToken"])
+
+        control.update_agent_runtime.side_effect = update
+
+        def clients(service):
+            return self.cfn if service == "cloudformation" else control
+
+        with patch.object(cf, "stack", return_value=stack):
+            runtime.harden_runtime(
+                self.directory,
+                self.packet,
+                self.plan,
+                clients,
+                self.journal,
+                self.report,
+                10**12,
+            )
+        control.update_agent_runtime.assert_called_once_with(
+            agentRuntimeId="agent-abcdefghij",
+            clientToken=hardening["client_token"],
+            **hardening["configuration"],
+        )
+        self.assertTrue(self.journal.entry("harden:ambient-agent-runtime")["completed"])
+        self.report.checkpoint.assert_called_with("harden_runtime")
+
+    def test_unknown_mmdsv2_update_is_not_replayed(self):
+        hardening, stack, hardened, _ = self.runtime_hardening_fixture()
+        control = Mock()
+        control.get_agent_runtime.return_value = {
+            **hardened,
+            "metadataConfiguration": None,
+            "agentRuntimeVersion": "1",
+        }
+        self.journal.record(
+            "harden:ambient-agent-runtime",
+            requested=True,
+            runtime_id="agent-abcdefghij",
+            client_token=hardening["client_token"],
+            configuration_sha256=cf.digest(hardening["configuration"]),
+        )
+
+        def clients(service):
+            return self.cfn if service == "cloudformation" else control
+
+        with patch.object(cf, "stack", return_value=stack):
+            with self.assertRaisesRegex(RuntimeError, "no blind retry"):
+                runtime.harden_runtime(
+                    self.directory,
+                    self.packet,
+                    self.plan,
+                    clients,
+                    self.journal,
+                    self.report,
+                    10**12,
+                )
+        control.update_agent_runtime.assert_not_called()
+
+    def test_observed_mmdsv2_update_reconciles_without_replay(self):
+        hardening, stack, hardened, endpoint = self.runtime_hardening_fixture()
+        control = Mock()
+        control.get_agent_runtime.side_effect = [hardened, hardened]
+        control.get_agent_runtime_endpoint.return_value = endpoint
+        self.journal.record(
+            "harden:ambient-agent-runtime",
+            requested=True,
+            runtime_id="agent-abcdefghij",
+            client_token=hardening["client_token"],
+            configuration_sha256=cf.digest(hardening["configuration"]),
+        )
+
+        def clients(service):
+            return self.cfn if service == "cloudformation" else control
+
+        with patch.object(cf, "stack", return_value=stack):
+            runtime.harden_runtime(
+                self.directory,
+                self.packet,
+                self.plan,
+                clients,
+                self.journal,
+                self.report,
+                10**12,
+            )
+        control.update_agent_runtime.assert_not_called()
+        self.assertTrue(self.journal.entry("harden:ambient-agent-runtime")["completed"])
+
+    def test_runtime_hardening_plan_is_exact_and_reviewable(self):
+        hardening, _, _, _ = self.runtime_hardening_fixture()
+        changed = json.loads(json.dumps(hardening))
+        changed["configuration"]["metadataConfiguration"]["requireMMDSV2"] = False
+        template = json.loads((self.directory / "desired.json").read_text())
+        with self.assertRaisesRegex(ValueError, "MMDSv2 hardening"):
+            runtime.validate_hardening(template, self.plan["packet_sha256"], changed)
+
+        for platform in (None, "V2"):
+            changed_template = json.loads(json.dumps(template))
+            properties = changed_template["Resources"]["Runtime"]["Properties"]
+            if platform is None:
+                properties.pop("PlatformVersion")
+            else:
+                properties["PlatformVersion"] = platform
+            with (
+                self.subTest(platform=platform),
+                self.assertRaisesRegex(ValueError, "reviewed serverless"),
+            ):
+                runtime.hardening_plan(changed_template, self.plan["packet_sha256"])
 
 
 if __name__ == "__main__":

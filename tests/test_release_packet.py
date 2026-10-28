@@ -140,7 +140,7 @@ class ReleasePacketTests(unittest.TestCase):
         self.assertNotIn(packet.RUNTIME_STACK, result["snapshots"])
         self.assertTrue(result["runtime_identity_service_role_present"])
         self.assertIn(packet.ADMIN_STACK, result["snapshots"])
-        self.assertEqual(result["schema"], 2)
+        self.assertEqual(result["schema"], 3)
         self.assertEqual(
             result["snapshots"]["amb-sandbox"]["parameters"][0]["ParameterValue"], "original"
         )
@@ -170,6 +170,32 @@ class ReleasePacketTests(unittest.TestCase):
             endpoint[key] = "wrong"
             with patch.object(self.cloud, "get_agent_runtime_endpoint", return_value=endpoint):
                 with self.assertRaises(ValueError):
+                    prepare.ready_runtime(config(), inputs, self.cloud.client)
+
+    def test_application_rejects_runtime_without_mmdsv2(self):
+        snapshot = {"outputs": {"AgentRuntimeArn": RUNTIME}}
+        inputs = {"snapshots": {packet.RUNTIME_STACK: snapshot}}
+        current = self.cloud.get_agent_runtime("ambient_agent-abcdefghij")
+        current["metadataConfiguration"] = {"requireMMDSV2": False}
+        with patch.object(self.cloud, "get_agent_runtime", return_value=current):
+            with self.assertRaisesRegex(ValueError, "must be READY"):
+                prepare.ready_runtime(config(), inputs, self.cloud.client)
+
+    def test_application_requires_explicit_platform_v1(self):
+        snapshot = {"outputs": {"AgentRuntimeArn": RUNTIME}}
+        inputs = {"snapshots": {packet.RUNTIME_STACK: snapshot}}
+        original = self.cloud.get_agent_runtime("ambient_agent-abcdefghij")
+        for platform in (None, "V2"):
+            current = dict(original)
+            if platform is None:
+                current.pop("platformVersion")
+            else:
+                current["platformVersion"] = platform
+            with (
+                self.subTest(platform=platform),
+                patch.object(self.cloud, "get_agent_runtime", return_value=current),
+            ):
+                with self.assertRaisesRegex(ValueError, "must be READY"):
                     prepare.ready_runtime(config(), inputs, self.cloud.client)
 
     def test_application_discovers_actual_runtime_role_ids_and_preserves_base(self):
@@ -203,6 +229,51 @@ class ReleasePacketTests(unittest.TestCase):
                 packet.verify_packet(
                     directory, REVISION, packet.digest(directory / "packet.json"), "runtime"
                 )
+
+    def test_cross_mode_or_replaced_sso_identity_cannot_reuse_a_resealed_packet(self):
+        import copy
+
+        directory, original = self.prepare()
+        self.assertEqual(original["authority"]["authority_mode"], "local-sso")
+        for change in (
+            lambda value: value.update(schema=2),
+            lambda value: value.pop("authority"),
+            lambda value: value["authority"].update(authority_mode="github-oidc"),
+            lambda value: value["authority"].update(source_role_id="AROAREPLACED"),
+            lambda value: value["authority"].update(
+                source_role_arn="arn:aws:iam::222222222222:role/foreign"
+            ),
+            lambda value: value["authority"].update(profile="ambient-admin"),
+        ):
+            with self.subTest(change=change):
+                modified = copy.deepcopy(original)
+                change(modified)
+                prepare.write_json(directory / "packet.json", modified)
+                with self.assertRaises(ValueError):
+                    packet.verify_packet(
+                        directory, REVISION, packet.digest(directory / "packet.json"), "runtime"
+                    )
+
+    def test_previous_authority_mode_fails_preparation_before_cloud_reads(self):
+        from scripts import release_settings
+        from tests.test_release_ci_admin import source_settings
+
+        source = source_settings(ACCOUNT)
+        source["authority_mode"] = "github-oidc"
+        with (
+            patch.object(release_settings, "commissioning_settings", return_value=source),
+            patch.object(packet, "require_source"),
+        ):
+            with self.assertRaisesRegex(ValueError, "local SSO authority"):
+                packet.prepare(
+                    self.root / "old-mode",
+                    REVISION,
+                    config(),
+                    "runtime",
+                    self.cloud.client,
+                    self.report,
+                )
+        self.assertEqual(self.cloud.calls, [])
 
     def test_admin_review_is_bound_but_never_grants_routine_boundary_authority(self):
         directory, value = self.prepare("application")

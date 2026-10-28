@@ -329,3 +329,35 @@ Application preparation exports a boundary-only administrator proposal; routine 
 Hardening source502b392 passes325 tooling/178 infrastructure tests plus common/site gates. Independent review passed43 focused security tests and44 real CDK tests with no blocking IAM-ceiling path. New administrator packet4c54722cde2677b1e47c1e0fb8f588df2786ede264b7ccfec74109e821a84596 contains11IAMresources in40,020bytes; oldeight-resource packets are retired. Final read-only AWS policy/template validation was unavailable because profileambient login expired; no live validation pass is claimed for this source. Live federation,execution and setup remain unperformed.
 
 Read-only validation completed using the previously authorised ambient-sandbox session after confirming it is the same619827396949 ambient-admin identity; the preferredambient login had expired. CloudFormation accepted the11-resource40,020-byte template with NamedIAM. Five identity/five trust policies have no errors/security warnings; remaining literalconditional-header/immutable-environment warnings and audience/resource suggestions retain their documented dispositions. All three actual existing CDK executor default documents matched source,with verified CFN-onlytrust,noinline andnoboundary. NoIAM/cloud mutation occurred. PR30 code checks all passed on266a608; this documentation records the completed validation rather than a live execution claim.
+
+
+## GitHub private-environment protection blocker —27 October2026
+
+The owner approved merged-source administrator commissioning packet bd3d23a2423e50a427d87af258057a6c83622d04365f257012f04f4f5c938cb5. Read-only refresh found all11 proposed IAM resources and eight operational environments absent,application stacks CREATE_COMPLETE and toolkit UPDATE_COMPLETE. Its compact template matched the reviewed candidate byte-for-byte and passed CloudFormation validation.
+
+The repository is private despite its name. GitHub returned HTTP422 when the approved environment protection settings were requested because the current plan does not support the requested private-environment protections. [GitHub's documentation](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) distinguishes private environment/branch restrictions from required reviewer availability. A runtime-prepare environment was briefly created without rules; checks found zero variables,secrets and deployments,and it was removed. A fresh list confirms no operational environments. No IAM,bootstrap,application or AWS resource mutation occurred. Receipt: ignored dist/verification/commissioning-environments.json.
+
+The existing ambient-github-deploy role still trusts the legacy ambient-sandbox environment and may assume existing CDK deploy/file-publishing roles. GitHub's API displays a main branch policy for that old environment,but its effective enforcement under the current private-repository plan is not established. Do not broaden,remove or alter the role without separate review/approval. The owner is selecting a path; no automatic fallback,bypass or model invocation is authorised by the earlier approval.
+
+Read-only IAM inspection also found ambient-github-destroy trusts the legacy destroy environment and its inline policy allows cloudformation:DeleteStack on the two application stacks. GitHub displays main as that environment's branch policy but no required reviewer; enforcement on the current private-repository plan is not established. The owner is the only listed repository collaborator. A read-only review packet for optionally pausing GitHub federation on the exact deploy/destroy roles is retained under ignored dist/verification/legacy-github-trust-review, SHA256 7c9f7d3bc1ec58d902d53aada188286444d2ef92ce2620fefffc7b56b9fa1042; it has not been approved or applied. Existing sessions would not be revoked automatically. No legacy trust was changed.
+
+## Private local-SSO release path —27 October2026
+
+The owner selected keeping the repository private. Operational GitHub/GitLab deployment adapters are removed while credential-free quality checks and legacy sandbox workflows remain unchanged. Commissioning schema3 binds the exact Identity Center permission-set role ARN/RoleId and creates no OIDC trust or environments. Routine packet schema3 and plan schema2 carry the same authority identity; cross-mode or recreated-role artifacts fail before cloud reads.
+
+Local commands validate approvals and exact source before authentication, verify the source SSO identity and RoleId, then assume the fixed action role for one hour. All routine SDK clients use only that in-memory scoped session and ignore configured endpoint overrides. No administrator fallback is allowed. Default verify remains read-only; paid direct-runtime acceptance requires separate scoped authority.
+
+Administrator commissioning and application-boundary operations have distinct immutable plans and journals. Planning creates unexecuted change sets only; apply revalidates full templates,parameters,stack/change-set identities and change scope. Unknown create/execute outcomes are not replayed. Commissioning templates are checked against source-generated policies/trust before AWS use; boundary proposals permit only SandboxApplicationBoundary.PolicyDocument in-place and require fresh application preparation after completion. No local-SSO IAM or workload mutation has yet occurred.
+
+Source15cb222 passes341 tooling tests,179 infrastructure tests,full runtime gates and generated-site checks. The offline local-SSO commissioning packet SHA256 is d3bdf459bbb20d66e2c9bcd84b7837f76817f5717d9fabc9297fac02729b8787 and verifies with AWS credentials/endpoints disabled. It contains11 IAM resources in a source-validated template and no GitHub environment requests. CloudFormation/Access Analyzer revalidation still requires a renewed SSO login; no setup change set has been created.
+
+On28 October2026 the approved commissioning stack completed, but the first
+source-bound runtime CREATE rolled back on AgentCore AccessDenied. CloudTrail
+request826d2579-5238-4ca7-8093-f734233e145c confirmed the exact PUBLIC
+CreateAgentRuntime request had no capacity-provider configuration. The live
+CloudFormation Runtime type and IAM simulation isolated two handler dependencies
+outside the Apply ceiling: regional `bedrock-agentcore:PassCapacityProvider` and
+exact `iam:CreateServiceLinkedRole` for the retained runtime-identity SLR. The
+candidate repair adds only those grants; no runtime survived and no retry is
+authorised by this finding. A changed source requires fresh packet, plan and
+approvals.

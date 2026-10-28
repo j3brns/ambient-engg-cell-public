@@ -119,10 +119,42 @@ Leaf and descendant symlink checks do not protect a packaged input whose ancesto
 
 Excluding host launcher scripts and bytecode from an ARM64 runtime ZIP also requires reconciling dependency `.dist-info/RECORD` entries. The packager removes only entries for intentionally excluded launchers/bytecode, sorts the remaining records, and rejects other missing references instead of silently accepting a broken package. Repeated identical ZIP hashes and ARM64 ELF headers verify reproducibility/architecture at packaging time; they do not prove live AgentCore execution. The existing build owner and regressions retain the fix; no separate report or generic instruction file is needed.
 
+AgentCore's current MMDSv2 requirement is not represented by the CloudFormation Runtime schema or CreateAgentRuntime request,only by UpdateAgentRuntime. Treating stack completion as readiness would therefore create a runtime that cannot be invoked. The release plan now exposes the exact post-create update,binds every repeated setting including explicit platform V1 to the reviewed template,persists intent before the API call and verifies V1,MMDSv2 and DEFAULT endpoint state. A deterministic token does not make an unknown acknowledgement safe to replay; read reconciliation remains mandatory.
+
 
 ## Repeatable release corrections —27 October2026
 
 The feature PR supplied code and a manual runbook but did not complete the user's request for repeatable deployment. The owning release workflow now separates source-bound preparation, approved asset/change-set planning, approved execution and verification; both providers call one Python owner. AWS CLI remains read-only debugging. GitLab retry transport must restore the failed attempt's artifact rather than silently using only an upstream successful job. Operation-report validation must recognise the same phase and change-set names emitted by cloud execution,otherwise finalization can discard valid failure evidence. Verification must persist only sanitized summaries at every intermediate checkpoint and distinguish infrastructure verification from requested feature acceptance. These contracts belong to the release tests, RUNBOOK and GITLAB, not a new policy/report file.
+
+Live commissioning exposed a validator/synthesis mismatch: CDK emits an explicit
+empty managed-policy `Description`, while the snapshot checker omitted that field
+from its expected object. Exact validation must model generated defaults rather
+than discard them; the source validator and snapshot regressions now require the
+empty value and reject changed, missing or additional policy properties.
+
+Live runtime creation then exposed a permissions contract that was newer than the
+initial source review. CloudFormation's live Runtime type declares
+`PassCapacityProvider` and `CreateServiceLinkedRole` for create, even for the
+reviewed PUBLIC request with no capacity-provider configuration and a precreated
+runtime-identity role. The release ceiling must model those handler dependencies
+directly: regional permission-only capacity passing and one ARN/service-conditioned
+identity SLR grant. Removing Apply's broad create deny is safe only because the
+same exact document remains its permissions boundary and counterexamples prove all
+other IAM create actions stay outside it.
+
+The first bounded runtime create also showed why initial commissioning and later
+ceiling maintenance need different owners. Recreating the eleven-resource stack
+would conflict with retained runtime identities, while allowing the routine apply
+role to edit its own boundary defeats the ceiling. The administrator update path
+therefore binds the approved historical creation to a fresh desired packet and
+permits only the reviewed apply-boundary document transition.
+
+A failed first-create runtime stack is not a safe retry reservation. Even when its
+only logical resource is `DELETE_COMPLETE`, removal needs an approval-bound owner
+that proves the service-created runtime, workload identity and log group absent,
+keeps the immutable ZIP version, and records deletion intent before releasing the
+stack name. This belongs beside administrator recovery rather than in AWS CLI
+mutation instructions or a broad cleanup script.
 
 
 ## GitHub release commissioning findings —27 October2026
@@ -135,3 +167,8 @@ Independent review caught default textual GitHub subjects in the initial new-rol
 ## Immutable IAM ceiling ownership —27 October2026
 
 The prior commissioning design correctly disclosed privileged Apply access,but writable runtime role+ceiling allowed delegated account administration. The owner requested removing that authority. Stable IAM now belongs to a separate admin stack; routine stacks cannot own it and routine profiles explicitly deny IAM administration. PassRole must be audited through the delegated executor's source-defined effective denies,not only the direct actor policy or a fresh captured snapshot. Routine app planning must stop before writes when an admin boundary transition remains. IAM permission boundaries do not universally constrain resource-policy session grants,so acceptance claims remain limited to immutable IAM ceilings.
+
+
+## Private repository release authority —27 October2026
+
+GitHub rejected the proposed environment protections on the private repository's current plan. The owner selected a local SSO release path,not public visibility or a review bypass. Each action uses a distinct bounded role trusted by the exact Identity Center permission-set role and bound to its immutable RoleId; role credentials stay in memory and administrator fallback is forbidden. This protects routine role sessions but does not sandbox hostile code running as the local administrator user. Unverified legacy GitHub deploy/destroy trust is a separate issue; do not change it without explicit approval.

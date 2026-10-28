@@ -48,6 +48,7 @@ def add_ci_fixture(resources, physical, authorization, account):
         resources[policy_id] = {
             "Type": "AWS::IAM::ManagedPolicy",
             "Properties": {
+                "Description": "",
                 "ManagedPolicyName": policy.rsplit("/", 1)[-1],
                 "Path": "/ambient-release/",
                 "PolicyDocument": document,
@@ -156,6 +157,25 @@ class AdminCISourceProofTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "CI authorization"):
                     self.verify(self.template, auth)
 
+    def test_previous_oidc_trust_cannot_be_added_to_local_sso_roles(self):
+        for action in ("prepare", "plan", "apply", "verify"):
+            with self.subTest(action=action):
+                template, auth = copy.deepcopy(self.template), copy.deepcopy(self.auth)
+                arn = role_arn(self.config["account"], action)
+                previous = {
+                    "Effect": "Allow",
+                    "Action": "sts:AssumeRoleWithWebIdentity",
+                    "Principal": {
+                        "Federated": f"arn:aws:iam::{self.config['account']}:oidc-provider/token.actions.githubusercontent.com"
+                    },
+                }
+                auth["roles"][arn]["trust"]["Statement"].append(previous)
+                template["Resources"][action.title() + "Role0123"]["Properties"][
+                    "AssumeRolePolicyDocument"
+                ] = auth["roles"][arn]["trust"]
+                with self.assertRaisesRegex(ValueError, "CI authorization"):
+                    self.verify(template, auth)
+
     def test_template_only_permission_drift_is_rejected(self):
         template = copy.deepcopy(self.template)
         template["Resources"]["ApplyBoundary4567"]["Properties"]["PolicyDocument"]["Statement"] = []
@@ -167,6 +187,20 @@ class AdminCISourceProofTests(unittest.TestCase):
         template["Resources"]["PlanRole0123"]["Properties"]["MaxSessionDuration"] = 7200
         with self.assertRaisesRegex(ValueError, "CI template"):
             self.verify(template, self.auth)
+
+    def test_managed_policy_properties_must_match_synthesized_source(self):
+        for change in ("changed", "missing", "extra"):
+            with self.subTest(change=change):
+                template = copy.deepcopy(self.template)
+                properties = template["Resources"]["PlanBoundary4567"]["Properties"]
+                if change == "changed":
+                    properties["Description"] = "unreviewed"
+                elif change == "missing":
+                    del properties["Description"]
+                else:
+                    properties["Tags"] = [{"Key": "unreviewed", "Value": "true"}]
+                with self.assertRaisesRegex(ValueError, "CI template"):
+                    self.verify(template, self.auth)
 
     def test_source_loader_reads_committed_config(self):
         self.assertEqual(

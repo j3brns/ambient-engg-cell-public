@@ -11,6 +11,7 @@ from infrastructure.agent_access import validate_agent_access
 from scripts.release_settings import (
     ADMIN_STACK,
     admin_review,
+    authority_binding,
     check_admin_snapshot,
     check_resource_identities,
     check_runtime_ownership,
@@ -46,6 +47,7 @@ APP_KEYS = {
 }
 PACKET_KEYS = {
     "schema",
+    "authority",
     "stage",
     "source_revision",
     "account",
@@ -64,6 +66,7 @@ SIDE_EFFECTS = [
     "DEFAULT runtime endpoint",
     "Runtime workload identity",
     "Service-created runtime log group",
+    "MMDSv2 hardening update",
 ]
 
 
@@ -215,7 +218,8 @@ def prepare(directory: Path, revision: str, config: dict, stage: str, clients, r
     directory.mkdir(parents=True)
     (directory / "inputs").mkdir()
     packet = {
-        "schema": 2,
+        "schema": 3,
+        "authority": authority_binding(),
         "stage": stage,
         "source_revision": revision,
         "account": config["account"],
@@ -392,7 +396,7 @@ def verify_packet(directory: Path, revision: str, approved: str, stage: str) -> 
     if (
         not isinstance(packet, dict)
         or set(packet) != PACKET_KEYS
-        or packet["schema"] != 2
+        or packet["schema"] != 3
         or type(packet["schema"]) is not int
     ):
         raise ValueError("Unexpected packet schema")
@@ -403,6 +407,8 @@ def verify_packet(directory: Path, revision: str, approved: str, stage: str) -> 
         or not re.fullmatch(r"[0-9a-f]{40}", revision)
     ):
         raise ValueError("Packet source or stage mismatch")
+    if packet["authority"] != authority_binding():
+        raise ValueError("Packet authority differs from the source-bound local SSO identity")
     config = validate_config(packet["config"])
     if (
         packet["expected_side_effects"] != SIDE_EFFECTS
