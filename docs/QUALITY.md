@@ -268,6 +268,14 @@ The action-policy template comparison includes CDK's explicit empty
 This keeps live snapshot validation aligned with the exact synthesized template
 without ignoring a field that could later carry unreviewed content.
 
+Commissioning updates bind an approved historical creation packet and plan to a
+fresh current-source packet. Tests constrain the delta and CloudFormation change
+set to the apply boundary document, reject replacements or other resource
+changes, and require the full live IAM fingerprint and role identities to remain
+stable between plan and execution. Post-apply verification accepts only the new
+apply document while requiring every unrelated managed-policy version to remain
+unchanged.
+
 Administrator IAM synthesis checks require each of the five roles to attach its
 ceiling as both its sole managed identity policy and permissions boundary, without
 an inline duplicate. The eleven-resource template must fit the 51,200-byte direct

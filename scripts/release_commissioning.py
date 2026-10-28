@@ -16,6 +16,7 @@ from infrastructure.release_commissioning import (
     validate_settings,
 )
 from infrastructure.release_permissions import build_permissions
+from scripts.release_admin_verify import prepare_commissioning_update
 from scripts.release_packet import canonical, inventory, require_source, unlinked
 
 
@@ -267,7 +268,12 @@ def _approved_review(kind: str, output: Path, revision: str, approved: str) -> d
     require_source(revision)
     if not re.fullmatch(r"[0-9a-f]{64}", approved):
         raise ValueError("Exact administrator review approval required")
-    name = "commissioning.json" if kind == "commissioning" else "admin-boundary.json"
+    names = {
+        "commissioning": "commissioning.json",
+        "boundary": "admin-boundary.json",
+        "commissioning-update": "admin-commissioning-update.json",
+    }
+    name = names[kind]
     raw = (output / name).read_bytes()
     if hashlib.sha256(raw).hexdigest() != approved:
         raise ValueError("Administrator review approval mismatch")
@@ -388,14 +394,22 @@ def _run_admin_locked(args) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "verify", "boundary", "plan", "apply"))
+    parser.add_argument(
+        "action",
+        choices=("prepare", "verify", "boundary", "commissioning-update", "plan", "apply"),
+    )
     parser.add_argument("--revision", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--kind", choices=("commissioning", "boundary"))
+    parser.add_argument("--kind", choices=("commissioning", "boundary", "commissioning-update"))
     parser.add_argument("--profile", default=os.environ.get("AWS_PROFILE", "ambient"))
     parser.add_argument("--settings", type=Path)
     parser.add_argument("--release-directory", type=Path)
     parser.add_argument("--packet-sha256", default="")
+    parser.add_argument("--previous-review-directory", type=Path)
+    parser.add_argument("--previous-review-sha256", default="")
+    parser.add_argument("--previous-plan-sha256", default="")
+    parser.add_argument("--desired-review-directory", type=Path)
+    parser.add_argument("--desired-review-sha256", default="")
     parser.add_argument("--operational-config", type=Path)
     parser.add_argument("--approved-sha256", default="")
     parser.add_argument("--approved-plan-sha256", default="")
@@ -413,6 +427,27 @@ def main() -> int:
             )
             print(
                 json.dumps({"admin_boundary_sha256": digest, "approved": False, "applied": False})
+            )
+        elif args.action == "commissioning-update":
+            if args.previous_review_directory is None or args.desired_review_directory is None:
+                raise ValueError("Historical and desired commissioning packets required")
+            digest = prepare_commissioning_update(
+                args.output,
+                args.revision,
+                args.previous_review_directory,
+                args.previous_review_sha256,
+                args.previous_plan_sha256,
+                args.desired_review_directory,
+                args.desired_review_sha256,
+            )
+            print(
+                json.dumps(
+                    {
+                        "admin_commissioning_update_sha256": digest,
+                        "approved": False,
+                        "applied": False,
+                    }
+                )
             )
         elif args.action == "prepare":
             if args.settings is None or args.operational_config is None:

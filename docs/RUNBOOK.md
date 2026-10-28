@@ -363,6 +363,16 @@ The four action roles trust only the exact Identity Center permission-set IAM ro
 
 After explicit approval,prepare and inspect the separate eleven-resource IAM stack change set,then execute only the reviewed additions. Read back all role policies,boundaries and trust before routine use. Inspect current state again before changes and preserve legacy roles,provider,application stacks,toolkit and assets. AWS CLI remains read-only debugging; repository code/CDK owns provisioning. Keep the setup packet and operation reports; no approval digest is inferred from a successful build.
 
+If a later source change alters one of those administrator-owned ceilings, do not
+rerun first commissioning or let a routine role rewrite itself. Export a
+`commissioning-update` review from the exact approved historical commissioning
+packet/plan and a fresh current-source commissioning packet. The administrator
+owner accepts only an in-place `ApplyBoundary.PolicyDocument` modification,
+preserves all parameters and physical identities, and binds the complete live IAM
+snapshot into the separately approved plan. It repeats that snapshot check before
+execution and verifies all eleven identities afterwards. Any role, trust,
+attachment, runtime ceiling, service-linked role or unrelated policy change stops.
+
 Plan's application assets/change sets are now prepared directly with the SDK from the sealed CDK assembly. It cannot assume the legacy CDK deploy role or execute change sets; legacy trust and execution policies remain untouched. Conditional object writes preserve current asset versions. Routine roles explicitly deny IAM administration and role chaining. Apply cannot create or rewrite runtime IAM,change an application boundary,or mutate the toolkit/admin stacks. The passed legacy application executor must match the source-defined policy/trust contract,including explicit boundary immutability,no removal and no IAM outside bounded application roles. Runtime creation and mapping enumeration still require wildcard resources; application deployment retains bounded service/resource-policy administration. This is an IAM ceiling guarantee,not universal isolation from application data or invocation authority.
 
 The observed bootstrap bucket uses the AWS-managed S3 KMS key. Preparation binds its exact ARN and bucket-key mode; runtime permissions add only version-scoped artifact read and exact-key decrypt via S3/account/encryption-context conditions. Publishing/checksum roles receive the separately reviewed key operations needed by their SDK reads/writes. Encryption drift or unsupported customer-managed keys stop the release. No key policy is changed by commissioning or by release planning.

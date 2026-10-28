@@ -8,7 +8,13 @@ import time
 from pathlib import Path
 
 from scripts import release_changes as cf
-from scripts.release_admin_verify import verify_toolkit_authorization
+from scripts.release_admin_verify import (
+    commissioning_authorization,
+    inspect_commissioning_update,
+    validate_commissioning_update_input,
+    verify_admin_result,
+    verify_toolkit_authorization,
+)
 
 ADMIN_STACK = "ambient-release-commissioning"
 SLR_NAME = "AWSServiceRoleForBedrockAgentCoreRuntimeIdentity"
@@ -16,6 +22,12 @@ SLR_SERVICE = "runtime-identity.bedrock-agentcore.amazonaws.com"
 KINDS = {
     "commissioning": (3, "commissioning.json", "inputs/commissioning-template.json", ADMIN_STACK),
     "boundary": (2, "admin-boundary.json", "inputs/desired-template.json", "CDKToolkit"),
+    "commissioning-update": (
+        1,
+        "admin-commissioning-update.json",
+        "inputs/desired-template.json",
+        ADMIN_STACK,
+    ),
 }
 
 
@@ -65,7 +77,7 @@ def _input(kind: str, directory: Path, review: dict) -> tuple[str, dict, dict | 
         settings, _ = _load(directory, "inputs/settings.json")
         validate_admin_template(desired, settings)
         _identities(desired, settings, review["account"])
-    else:
+    elif kind == "boundary":
         if review.get("use_previous_parameters") is not True:
             raise ValueError("Boundary updates must preserve parameters")
         previous, _ = _load(directory, "inputs/existing-template.json")
@@ -76,6 +88,10 @@ def _input(kind: str, directory: Path, review: dict) -> tuple[str, dict, dict | 
         ):
             if review.get(key) != cf.digest(value):
                 raise ValueError("Boundary template fingerprint differs")
+    else:
+        previous, _ = _load(directory, "inputs/existing-template.json")
+        settings, _ = _load(directory, "inputs/settings.json")
+        validate_commissioning_update_input(previous, desired, settings, review)
     return hashlib.sha256(raw).hexdigest(), desired, previous
 
 
@@ -216,8 +232,10 @@ def _inspect(cfn, entry: dict, desired: dict, previous: dict | None) -> dict:
     _inspect_identity(cfn, entry, desired, value)
     changes = cf.bounded_changes(value["Changes"])
     cf.inspect_scope(changes, desired, previous)
-    if previous is not None:
+    if previous is not None and entry["kind"] == "boundary":
         _inspect_boundary(entry, changes)
+    elif entry["kind"] == "commissioning-update":
+        inspect_commissioning_update(desired, changes)
     if "changes" in entry and entry["changes"] != changes:
         raise ValueError("Administrator change details differ from plan")
     return {"changes": changes, "execution_status": value["ExecutionStatus"]}
@@ -281,17 +299,39 @@ def check_plan(kind: str, directory: Path, review: dict, plan: dict) -> tuple[di
         "change_set_name": f"ambient-admin-{kind}-{review_sha[:32]}",
         "create_client_token": f"ambient-admin-{kind}-{review_sha[:32]}",
     }
-    if set(plan) != set(expected) | {"stack_id", "change_set_id", "changes"} or any(
-        plan.get(k) != v for k, v in expected.items()
-    ):
+    dynamic = {"stack_id", "change_set_id", "changes"}
+    if kind == "commissioning-update":
+        dynamic |= {
+            "baseline_authorization_sha256",
+            "baseline_role_ids",
+            "baseline_policy_versions",
+        }
+    if set(plan) != set(expected) | dynamic or any(plan.get(k) != v for k, v in expected.items()):
         raise ValueError("Administrator plan binding differs from review")
     _arn(plan["stack_id"], "stack", review["account"], expected["stack_name"])
     _arn(plan["change_set_id"], "changeSet", review["account"], expected["change_set_name"])
-    if kind == "boundary" and plan["stack_id"] != review["stack_id"]:
-        raise ValueError("Toolkit stack identity differs from review")
+    if kind != "commissioning" and plan["stack_id"] != review["stack_id"]:
+        raise ValueError("Administrator stack identity differs from review")
+    if kind == "commissioning-update":
+        if (
+            not re.fullmatch(r"[0-9a-f]{64}", plan["baseline_authorization_sha256"])
+            or not isinstance(plan["baseline_role_ids"], dict)
+            or not isinstance(plan["baseline_policy_versions"], dict)
+            or not all(
+                re.fullmatch(r"AROA[A-Z0-9]+", value)
+                for value in plan["baseline_role_ids"].values()
+            )
+            or not all(
+                re.fullmatch(r"v[1-9][0-9]*", value)
+                for value in plan["baseline_policy_versions"].values()
+            )
+        ):
+            raise ValueError("Invalid commissioning authorization baseline")
     cf.inspect_scope(plan["changes"], desired, previous)
-    if previous is not None:
+    if kind == "boundary":
         cf.inspect_toolkit(plan, plan["changes"])
+    elif kind == "commissioning-update":
+        inspect_commissioning_update(desired, plan["changes"])
     return desired, previous
 
 
@@ -306,6 +346,10 @@ def plan(kind: str, directory: Path, review: dict, clients, report) -> dict:
     if path.exists():
         result, _ = _load(directory, "admin-plan.json")
         check_plan(kind, directory, review, result)
+        if kind == "commissioning-update":
+            current = commissioning_authorization(previous, review["account"], clients)
+            if cf.digest(current) != result["baseline_authorization_sha256"]:
+                raise ValueError("Commissioning authorization changed after plan review")
         if _inspect(cfn, result, desired, previous)["execution_status"] != "AVAILABLE":
             raise ValueError("Existing administrator plan is no longer pending")
         _snapshot(cfn, result, previous)
@@ -333,6 +377,15 @@ def plan(kind: str, directory: Path, review: dict, clients, report) -> dict:
         "role_arn": None if previous is None else review["role_arn"],
         "capabilities": ["CAPABILITY_NAMED_IAM"],
     }
+    if kind == "commissioning-update":
+        baseline = commissioning_authorization(previous, review["account"], clients)
+        result["baseline_authorization_sha256"] = cf.digest(baseline)
+        result["baseline_role_ids"] = {
+            arn: value["role_id"] for arn, value in baseline["roles"].items()
+        }
+        result["baseline_policy_versions"] = {
+            arn: value["version"] for arn, value in baseline["policies"].items()
+        }
     _prepare(cfn, clients, directory, review, result, desired, previous, journal, report)
     check_plan(kind, directory, review, result)
     cf.write_new(path, result)
@@ -411,8 +464,18 @@ def apply(kind: str, directory: Path, review: dict, plan: dict, clients, report)
         _snapshot(cfn, plan, previous)
         if previous is None:
             _absent_identities(directory, review, desired, clients)
-        else:
+        elif kind == "boundary":
             verify_toolkit_authorization(directory, review, desired, clients, completed=False)
+        else:
+            current = commissioning_authorization(previous, review["account"], clients)
+            if (
+                cf.digest(current) != plan["baseline_authorization_sha256"]
+                or {arn: value["role_id"] for arn, value in current["roles"].items()}
+                != plan["baseline_role_ids"]
+                or {arn: value["version"] for arn, value in current["policies"].items()}
+                != plan["baseline_policy_versions"]
+            ):
+                raise ValueError("Commissioning authorization changed after plan review")
         journal.record("execute", requested=True, token=token, change_set_id=plan["change_set_id"])
         report.checkpoint("admin_apply")
         cfn.execute_change_set(
@@ -433,62 +496,5 @@ def apply(kind: str, directory: Path, review: dict, plan: dict, clients, report)
         report,
         time.monotonic() + 1800,
     )
-    _verify(kind, directory, review, plan, desired, clients, report)
+    verify_admin_result(kind, directory, review, plan, desired, clients, report)
     journal.record("execute", completed=True)
-
-
-def _verify(kind, directory, review, plan, desired, clients, report) -> None:
-    cfn = clients("cloudformation")
-    current = cf.stack(cfn, plan["stack_id"])
-    if (
-        current is None
-        or current["StackId"] != plan["stack_id"]
-        or current.get("RoleARN") != plan["role_arn"]
-    ):
-        raise ValueError("Administrator result identity changed")
-    if (
-        cf.parameters(current.get("Parameters", [])) != cf.parameters(plan["parameters"])
-        or cf.template(cfn, plan["stack_id"]) != desired
-    ):
-        raise ValueError("Administrator result differs from approved plan")
-    report.checkpoint("admin_verify")
-    metadata = {}
-    if kind == "commissioning":
-        settings, _ = _load(directory, "inputs/settings.json")
-        expected = _identities(desired, settings, review["account"])
-        resources = [
-            r
-            for p in cf.pages(cfn, "list_stack_resources", StackName=plan["stack_id"])
-            for r in p["StackResourceSummaries"]
-        ]
-        if {r["LogicalResourceId"] for r in resources} != set(expected):
-            raise ValueError("Commissioned identity inventory differs")
-        for resource in resources:
-            kind_name, name, arn = expected[resource["LogicalResourceId"]]
-            if resource["ResourceType"] != kind_name or resource["PhysicalResourceId"] != (
-                arn if kind_name == "AWS::IAM::ManagedPolicy" else name
-            ):
-                raise ValueError("Commissioned physical identity differs")
-            if kind_name != "AWS::IAM::ManagedPolicy":
-                role = clients("iam").get_role(RoleName=name)["Role"]
-                if role["Arn"] != arn or not re.fullmatch(r"AROA[A-Z0-9]{17}", role["RoleId"]):
-                    raise ValueError("Commissioned role metadata differs")
-                metadata[name] = {"arn": arn, "role_id": role["RoleId"]}
-    else:
-        verify_toolkit_authorization(directory, review, desired, clients, completed=True)
-        live_iam_verified = True
-    if kind == "commissioning":
-        live_iam_verified = False
-    value = {
-        "completed": True,
-        "kind": kind,
-        "stack_id": plan["stack_id"],
-        "template_matches": True,
-        "parameters_preserved": True,
-        "role_metadata": metadata,
-        "live_iam_authorization_verified": live_iam_verified,
-    }
-    path = cf.safe_file(directory, "admin-verification.json")
-    temporary = path.with_suffix(".tmp")
-    temporary.write_bytes(cf.encoded(value))
-    temporary.replace(path)

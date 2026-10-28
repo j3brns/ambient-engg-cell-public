@@ -142,6 +142,13 @@ identity SLR grant. Removing Apply's broad create deny is safe only because the
 same exact document remains its permissions boundary and counterexamples prove all
 other IAM create actions stay outside it.
 
+The first bounded runtime create also showed why initial commissioning and later
+ceiling maintenance need different owners. Recreating the eleven-resource stack
+would conflict with retained runtime identities, while allowing the routine apply
+role to edit its own boundary defeats the ceiling. The administrator update path
+therefore binds the approved historical creation to a fresh desired packet and
+permits only the reviewed apply-boundary document transition.
+
 
 ## GitHub release commissioning findings —27 October2026
 

@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 from scripts import release_admin_operations as admin
 from scripts import release_changes as cf
+from scripts.release_admin_verify import commissioning_delta
 from scripts.release_settings import authority_binding
 
 ACCOUNT = "619827396949"
@@ -111,6 +112,78 @@ class AdminOperationsTests(unittest.TestCase):
         (self.directory / "admin-boundary.json").write_bytes(encoded(self.review))
         with self.assertRaises(ValueError):
             admin._input("boundary", self.directory, self.review)
+
+    def test_commissioning_update_allows_only_apply_boundary_document(self):
+        old = {
+            "Resources": {
+                "Apply": {
+                    "Type": "AWS::IAM::ManagedPolicy",
+                    "Properties": {
+                        "ManagedPolicyName": "ambient-release-apply-boundary",
+                        "PolicyDocument": {"Statement": []},
+                    },
+                },
+                "Stable": {"Type": "AWS::IAM::Role", "Properties": {"RoleName": "stable"}},
+            }
+        }
+        desired = json.loads(json.dumps(old))
+        desired["Resources"]["Apply"]["Properties"]["PolicyDocument"] = {
+            "Statement": [{"Effect": "Allow", "Action": "example:Action", "Resource": "*"}]
+        }
+        commissioning_delta(old, desired)
+        for change in ("role", "policy-name", "extra"):
+            changed = json.loads(json.dumps(desired))
+            if change == "role":
+                changed["Resources"]["Stable"]["Properties"]["RoleName"] = "changed"
+            elif change == "policy-name":
+                changed["Resources"]["Apply"]["Properties"]["ManagedPolicyName"] = "changed"
+            else:
+                changed["Resources"]["Unexpected"] = {"Type": "AWS::SNS::Topic"}
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                commissioning_delta(old, changed)
+
+    def test_commissioning_change_set_is_exact_static_policy_update(self):
+        desired = {
+            "Resources": {
+                "ApplyBoundary": {
+                    "Type": "AWS::IAM::ManagedPolicy",
+                    "Properties": {
+                        "ManagedPolicyName": "ambient-release-apply-boundary",
+                        "PolicyDocument": {"Statement": []},
+                    },
+                }
+            }
+        }
+        change = {
+            "Type": "Resource",
+            "ResourceChange": {
+                "Action": "Modify",
+                "LogicalResourceId": "ApplyBoundary",
+                "ResourceType": "AWS::IAM::ManagedPolicy",
+                "Replacement": "False",
+                "Scope": ["Properties"],
+                "Details": [
+                    {
+                        "Evaluation": "Static",
+                        "Target": {
+                            "Attribute": "Properties",
+                            "Name": "PolicyDocument",
+                            "RequiresRecreation": "Never",
+                        },
+                    }
+                ],
+            },
+        }
+        admin.inspect_commissioning_update(desired, [change])
+        for field, value in (
+            ("Action", "Add"),
+            ("LogicalResourceId", "Other"),
+            ("Replacement", "True"),
+        ):
+            changed = json.loads(json.dumps(change))
+            changed["ResourceChange"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                admin.inspect_commissioning_update(desired, [changed])
 
     def test_plan_prepares_only_and_persists_immutable_identity(self):
         stack_id = self.review["stack_id"]
