@@ -172,6 +172,32 @@ class ReleasePacketTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     prepare.ready_runtime(config(), inputs, self.cloud.client)
 
+    def test_application_rejects_runtime_without_mmdsv2(self):
+        snapshot = {"outputs": {"AgentRuntimeArn": RUNTIME}}
+        inputs = {"snapshots": {packet.RUNTIME_STACK: snapshot}}
+        current = self.cloud.get_agent_runtime("ambient_agent-abcdefghij")
+        current["metadataConfiguration"] = {"requireMMDSV2": False}
+        with patch.object(self.cloud, "get_agent_runtime", return_value=current):
+            with self.assertRaisesRegex(ValueError, "must be READY"):
+                prepare.ready_runtime(config(), inputs, self.cloud.client)
+
+    def test_application_requires_explicit_platform_v1(self):
+        snapshot = {"outputs": {"AgentRuntimeArn": RUNTIME}}
+        inputs = {"snapshots": {packet.RUNTIME_STACK: snapshot}}
+        original = self.cloud.get_agent_runtime("ambient_agent-abcdefghij")
+        for platform in (None, "V2"):
+            current = dict(original)
+            if platform is None:
+                current.pop("platformVersion")
+            else:
+                current["platformVersion"] = platform
+            with (
+                self.subTest(platform=platform),
+                patch.object(self.cloud, "get_agent_runtime", return_value=current),
+            ):
+                with self.assertRaisesRegex(ValueError, "must be READY"):
+                    prepare.ready_runtime(config(), inputs, self.cloud.client)
+
     def test_application_discovers_actual_runtime_role_ids_and_preserves_base(self):
         directory, result = self.prepare("application")
         self.assertEqual(result["runtime"]["arn"], RUNTIME)

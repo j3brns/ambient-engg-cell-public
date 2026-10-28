@@ -66,6 +66,7 @@ SIDE_EFFECTS = [
     "DEFAULT runtime endpoint",
     "Runtime workload identity",
     "Service-created runtime log group",
+    "MMDSv2 hardening update",
 ]
 
 

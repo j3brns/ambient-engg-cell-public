@@ -119,6 +119,8 @@ Leaf and descendant symlink checks do not protect a packaged input whose ancesto
 
 Excluding host launcher scripts and bytecode from an ARM64 runtime ZIP also requires reconciling dependency `.dist-info/RECORD` entries. The packager removes only entries for intentionally excluded launchers/bytecode, sorts the remaining records, and rejects other missing references instead of silently accepting a broken package. Repeated identical ZIP hashes and ARM64 ELF headers verify reproducibility/architecture at packaging time; they do not prove live AgentCore execution. The existing build owner and regressions retain the fix; no separate report or generic instruction file is needed.
 
+AgentCore's current MMDSv2 requirement is not represented by the CloudFormation Runtime schema or CreateAgentRuntime request,only by UpdateAgentRuntime. Treating stack completion as readiness would therefore create a runtime that cannot be invoked. The release plan now exposes the exact post-create update,binds every repeated setting including explicit platform V1 to the reviewed template,persists intent before the API call and verifies V1,MMDSv2 and DEFAULT endpoint state. A deterministic token does not make an unknown acknowledgement safe to replay; read reconciliation remains mandatory.
+
 
 ## Repeatable release corrections —27 October2026
 

@@ -4,10 +4,13 @@ import base64
 import hashlib
 import json
 import tempfile
+import time
 from pathlib import Path
 
 from scripts import release_changes as cf
 from scripts.release_settings import discover_encryption, verify_object_encryption
+
+MMDS_CONFIGURATION = {"requireMMDSV2": True}
 
 
 def verify_bucket_encryption(packet: dict, clients) -> None:
@@ -105,6 +108,184 @@ def runtime_template(directory: Path, packet: dict, uploaded: dict) -> str:
     return relative
 
 
+def update_configuration(template: dict) -> dict:
+    """Translate the reviewed CFN runtime into the exact post-create SDK update."""
+    resources = [
+        value
+        for value in template.get("Resources", {}).values()
+        if value.get("Type") == "AWS::BedrockAgentCore::Runtime"
+    ]
+    if len(resources) != 1:
+        raise ValueError("Expected one reviewed runtime for MMDSv2 hardening")
+    props = resources[0].get("Properties", {})
+    expected = {
+        "AgentRuntimeArtifact",
+        "AgentRuntimeName",
+        "EnvironmentVariables",
+        "LifecycleConfiguration",
+        "NetworkConfiguration",
+        "PlatformVersion",
+        "ProtocolConfiguration",
+        "RoleArn",
+    }
+    if (
+        set(props) != expected
+        or props["NetworkConfiguration"] != {"NetworkMode": "PUBLIC"}
+        or props["PlatformVersion"] != "V1"
+    ):
+        raise ValueError("Runtime hardening requires the exact reviewed serverless configuration")
+    code = props["AgentRuntimeArtifact"]["CodeConfiguration"]
+    source = code["Code"]["S3"]
+    return {
+        "agentRuntimeArtifact": {
+            "codeConfiguration": {
+                "code": {
+                    "s3": {
+                        "bucket": source["Bucket"],
+                        "prefix": source["Prefix"],
+                        "versionId": source["VersionId"],
+                    }
+                },
+                "runtime": code["Runtime"],
+                "entryPoint": code["EntryPoint"],
+            }
+        },
+        "roleArn": props["RoleArn"],
+        "environmentVariables": props["EnvironmentVariables"],
+        "lifecycleConfiguration": {
+            "idleRuntimeSessionTimeout": props["LifecycleConfiguration"][
+                "IdleRuntimeSessionTimeout"
+            ],
+            "maxLifetime": props["LifecycleConfiguration"]["MaxLifetime"],
+        },
+        "networkConfiguration": {"networkMode": "PUBLIC"},
+        "platformVersion": "V1",
+        "protocolConfiguration": {"serverProtocol": props["ProtocolConfiguration"]},
+        "metadataConfiguration": dict(MMDS_CONFIGURATION),
+    }
+
+
+def hardening_plan(template: dict, packet_sha: str) -> dict:
+    configuration = update_configuration(template)
+    return {
+        "action": "bedrock-agentcore:UpdateAgentRuntime",
+        "client_token": "release-mmdsv2-" + packet_sha[:32],
+        "configuration": configuration,
+        "configuration_sha256": cf.digest(configuration),
+    }
+
+
+def validate_hardening(template: dict, packet_sha: str, value: object) -> dict:
+    expected = hardening_plan(template, packet_sha)
+    if value != expected:
+        raise ValueError("Runtime MMDSv2 hardening differs from the reviewed template")
+    return expected
+
+
+def _matches_configuration(live: dict, expected: dict, *, require_metadata: bool) -> bool:
+    fields = {key: value for key, value in expected.items() if key != "metadataConfiguration"}
+    return all(live.get(key) == value for key, value in fields.items()) and (
+        not require_metadata
+        or live.get("metadataConfiguration") == expected["metadataConfiguration"]
+    )
+
+
+def _ready(control, runtime_id: str, expected: dict, deadline: float) -> dict:
+    while True:
+        live = control.get_agent_runtime(agentRuntimeId=runtime_id)
+        if not _matches_configuration(live, expected, require_metadata=True):
+            if live.get("status") not in {"CREATING", "UPDATING"}:
+                raise ValueError("Live runtime differs from the reviewed MMDSv2 configuration")
+        elif live.get("status") == "READY":
+            endpoint = control.get_agent_runtime_endpoint(
+                agentRuntimeId=runtime_id, endpointName="DEFAULT"
+            )
+            version = live.get("agentRuntimeVersion")
+            arn = live.get("agentRuntimeArn")
+            if (
+                isinstance(arn, str)
+                and isinstance(version, str)
+                and all(
+                    endpoint.get(key) == value
+                    for key, value in {
+                        "agentRuntimeArn": arn,
+                        "name": "DEFAULT",
+                        "status": "READY",
+                        "liveVersion": version,
+                        "targetVersion": version,
+                        "agentRuntimeEndpointArn": arn + "/runtime-endpoint/DEFAULT",
+                    }.items()
+                )
+            ):
+                return live
+        if live.get("status") in {"CREATE_FAILED", "UPDATE_FAILED", "DELETE_FAILED"}:
+            raise ValueError("Runtime MMDSv2 hardening reached a failed state")
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Runtime MMDSv2 hardening did not become ready")
+        time.sleep(5)
+
+
+def harden_runtime(
+    directory: Path,
+    packet: dict,
+    plan: dict,
+    clients,
+    journal: cf.Journal,
+    report,
+    deadline: float,
+) -> None:
+    """Apply the API-only MMDSv2 setting once, with durable intent and reconciliation."""
+    entry = plan["change_sets"][0]
+    template = json.loads(cf.safe_file(directory, entry["template"]).read_text())
+    hardening = validate_hardening(template, plan["packet_sha256"], plan["runtime"]["hardening"])
+    stack = cf.stack(clients("cloudformation"), entry["stack_id"])
+    outputs = {value["OutputKey"]: value["OutputValue"] for value in stack.get("Outputs", [])}
+    runtime_id = outputs.get("AgentRuntimeId")
+    arn = outputs.get("AgentRuntimeArn")
+    if (
+        not isinstance(runtime_id, str)
+        or arn
+        != f"arn:aws:bedrock-agentcore:{packet['region']}:{packet['account']}:runtime/{runtime_id}"
+    ):
+        raise ValueError("Runtime hardening target identity differs")
+    configuration = hardening["configuration"]
+    request_hash = hardening["configuration_sha256"]
+    operation = "harden:ambient-agent-runtime"
+    retained = journal.entry(operation)
+    binding = {
+        "runtime_id": runtime_id,
+        "client_token": hardening["client_token"],
+        "configuration_sha256": request_hash,
+    }
+    if retained and any(retained.get(key) != value for key, value in binding.items()):
+        raise ValueError("Runtime hardening journal binding changed")
+    control = clients("bedrock-agentcore-control")
+    live = control.get_agent_runtime(agentRuntimeId=runtime_id)
+    if not _matches_configuration(live, configuration, require_metadata=False):
+        raise ValueError("Runtime changed before MMDSv2 hardening")
+    if live.get("metadataConfiguration") == MMDS_CONFIGURATION:
+        _ready(control, runtime_id, configuration, deadline)
+        journal.record(operation, **binding, requested=True, completed=True)
+        return
+    if retained.get("requested"):
+        if live.get("status") == "UPDATING":
+            _ready(control, runtime_id, configuration, deadline)
+            journal.record(operation, completed=True)
+            return
+        raise RuntimeError("Previous runtime hardening outcome is unknown; no blind retry")
+    if live.get("status") != "READY":
+        raise ValueError("Runtime must be ready before MMDSv2 hardening")
+    journal.record(operation, **binding, requested=True)
+    report.checkpoint("harden_runtime")
+    control.update_agent_runtime(
+        agentRuntimeId=runtime_id,
+        clientToken=hardening["client_token"],
+        **configuration,
+    )
+    _ready(control, runtime_id, configuration, deadline)
+    journal.record(operation, completed=True)
+
+
 def verify_runtime(clients, packet: dict, plan: dict, stack_info: dict) -> dict:
     outputs = {v["OutputKey"]: v["OutputValue"] for v in stack_info.get("Outputs", [])}
     runtime_id = outputs["AgentRuntimeId"]
@@ -119,6 +300,8 @@ def verify_runtime(clients, packet: dict, plan: dict, stack_info: dict) -> dict:
         raise ValueError("Runtime output identity differs from the deployed service")
     if (
         runtime["status"] != "READY"
+        or runtime.get("metadataConfiguration") != MMDS_CONFIGURATION
+        or runtime.get("platformVersion") != "V1"
         or endpoint["status"] != "READY"
         or endpoint["agentRuntimeArn"] != runtime["agentRuntimeArn"]
     ):

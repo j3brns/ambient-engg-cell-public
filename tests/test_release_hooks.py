@@ -67,10 +67,15 @@ class HookTests(unittest.TestCase):
                 cloud.release_live, "preflight", side_effect=lambda *a: events.append("live")
             ),
             patch.object(cloud, "apply_change", side_effect=lambda *a: events.append("execute")),
+            patch.object(
+                cloud.release_runtime,
+                "harden_runtime",
+                side_effect=lambda *a: events.append("harden"),
+            ),
             patch.object(cloud, "verify"),
         ):
             cloud.apply(self.directory, self.packet, self.plan, lambda _: self.cfn, self.report)
-        self.assertEqual(events, ["reconcile", "live", "execute"])
+        self.assertEqual(events, ["reconcile", "live", "execute", "harden"])
 
     def test_reconcile_waits_without_executing(self):
         with (
@@ -107,6 +112,20 @@ class HookTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "live drift"):
                 cloud.apply(self.directory, self.packet, self.plan, lambda _: self.cfn, self.report)
         execute.assert_not_called()
+
+    def test_failed_stack_execution_never_attempts_runtime_hardening(self):
+        with (
+            patch.object(cloud, "check_plan"),
+            patch.object(cloud, "check_context"),
+            patch.object(cloud, "preflight_change"),
+            patch.object(cloud, "reconcile_change"),
+            patch.object(cloud.release_live, "preflight"),
+            patch.object(cloud, "apply_change", side_effect=RuntimeError("stack failed")),
+            patch.object(cloud.release_runtime, "harden_runtime") as harden,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "stack failed"):
+                cloud.apply(self.directory, self.packet, self.plan, lambda _: self.cfn, self.report)
+        harden.assert_not_called()
 
     def test_final_verify_calls_actual_live_owner(self):
         with (

@@ -193,6 +193,8 @@ def ready_runtime(config: dict, packet: dict, clients) -> dict:
     if (
         current.get("roleArn") != runtime_role_arn(config["account"], config["runtime_name"])
         or current.get("status") != "READY"
+        or current.get("metadataConfiguration") != {"requireMMDSV2": True}
+        or current.get("platformVersion") != "V1"
         or endpoint.get("status") != "READY"
         or endpoint.get("name") != "DEFAULT"
         or endpoint.get("agentRuntimeArn") != arn
@@ -220,6 +222,8 @@ def ready_runtime(config: dict, packet: dict, clients) -> dict:
                 "roleArn",
                 "status",
                 "agentRuntimeArtifact",
+                "metadataConfiguration",
+                "platformVersion",
             )
         },
     }

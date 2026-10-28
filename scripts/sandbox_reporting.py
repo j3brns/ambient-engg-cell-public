@@ -64,6 +64,7 @@ PHASES = {
     "publish_assets",
     "wait_update",
     "runtime_ready",
+    "harden_runtime",
     "verify_features",
     "invoke_smoke",
     "application_smoke",

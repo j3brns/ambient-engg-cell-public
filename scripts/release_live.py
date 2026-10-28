@@ -213,8 +213,10 @@ def runtime_state(directory, packet, plan, clients) -> dict:
         "roleArn": outputs["RuntimeRoleArn"],
         "status": "READY",
         "environmentVariables": props["EnvironmentVariables"],
-        "protocolConfiguration": props["ProtocolConfiguration"],
+        "protocolConfiguration": {"serverProtocol": props["ProtocolConfiguration"]},
+        "metadataConfiguration": {"requireMMDSV2": True},
         "networkConfiguration": {"networkMode": "PUBLIC"},
+        "platformVersion": "V1",
         "lifecycleConfiguration": {
             "idleRuntimeSessionTimeout": props["LifecycleConfiguration"][
                 "IdleRuntimeSessionTimeout"

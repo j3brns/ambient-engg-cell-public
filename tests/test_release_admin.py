@@ -424,6 +424,8 @@ class CloudFixture:
             "agentRuntimeName": "ambient_agent",
             "agentRuntimeVersion": "1",
             "status": "READY" if self.ready else "CREATING",
+            "metadataConfiguration": {"requireMMDSV2": True},
+            "platformVersion": "V1",
             "roleArn": self.outputs[packet.RUNTIME_STACK]["RuntimeRoleArn"],
             "agentRuntimeArtifact": self.runtime_artifact,
         }

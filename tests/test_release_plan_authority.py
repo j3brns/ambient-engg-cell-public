@@ -42,9 +42,39 @@ class PlanAuthorityTests(unittest.TestCase):
         }
         raw = json.dumps(self.packet).encode()
         (self.directory / "packet.json").write_bytes(raw)
-        template = json.dumps(
-            {"Resources": {"Runtime": {"Type": "AWS::BedrockAgentCore::Runtime"}}}
-        ).encode()
+        template_value = {
+            "Resources": {
+                "Runtime": {
+                    "Type": "AWS::BedrockAgentCore::Runtime",
+                    "Properties": {
+                        "AgentRuntimeArtifact": {
+                            "CodeConfiguration": {
+                                "Code": {
+                                    "S3": {
+                                        "Bucket": "bucket",
+                                        "Prefix": "source.zip",
+                                        "VersionId": "version",
+                                    }
+                                },
+                                "EntryPoint": ["app.py"],
+                                "Runtime": "PYTHON_3_13",
+                            }
+                        },
+                        "AgentRuntimeName": "agent",
+                        "EnvironmentVariables": {"OTEL_SDK_DISABLED": "true"},
+                        "LifecycleConfiguration": {
+                            "IdleRuntimeSessionTimeout": 60,
+                            "MaxLifetime": 300,
+                        },
+                        "NetworkConfiguration": {"NetworkMode": "PUBLIC"},
+                        "PlatformVersion": "V1",
+                        "ProtocolConfiguration": "HTTP",
+                        "RoleArn": "arn:aws:iam::619827396949:role/runtime",
+                    },
+                }
+            }
+        }
+        template = json.dumps(template_value).encode()
         (self.directory / "runtime.json").write_bytes(template)
         self.entry = {
             "stack_name": "ambient-agent-runtime",
@@ -59,6 +89,11 @@ class PlanAuthorityTests(unittest.TestCase):
             "packet_sha256": hashlib.sha256(raw).hexdigest(),
             "files": {"runtime.json": self.entry["template_sha256"]},
             "change_sets": [self.entry],
+            "runtime": {
+                "hardening": cloud.release_runtime.hardening_plan(
+                    template_value, hashlib.sha256(raw).hexdigest()
+                )
+            },
         }
 
     def test_plan_binds_authority_and_keeps_distinct_copy(self):
@@ -67,8 +102,8 @@ class PlanAuthorityTests(unittest.TestCase):
             patch.object(cloud, "require_admin_ceiling"),
             patch.object(cloud.release_live, "verify_authorization"),
             patch.object(cloud, "check_context"),
-            patch.object(cloud, "upload_runtime", return_value={}),
-            patch.object(cloud, "runtime_template", return_value="runtime.json"),
+            patch.object(cloud.release_runtime, "upload_runtime", return_value={}),
+            patch.object(cloud.release_runtime, "runtime_template", return_value="runtime.json"),
             patch.object(cloud, "create_change", return_value=self.entry),
         ):
             plan = cloud.plan(self.directory, self.packet, clients, report)

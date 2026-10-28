@@ -211,6 +211,7 @@ class LiveTests(unittest.TestCase):
             "AgentRuntimeName": "agent",
             "RoleArn": ROLE,
             "EnvironmentVariables": {"OTEL_SDK_DISABLED": "true"},
+            "PlatformVersion": "V1",
             "ProtocolConfiguration": "HTTP",
             "LifecycleConfiguration": {"IdleRuntimeSessionTimeout": 60, "MaxLifetime": 300},
             "AgentRuntimeArtifact": {
@@ -251,8 +252,10 @@ class LiveTests(unittest.TestCase):
             "roleArn": ROLE,
             "status": "READY",
             "environmentVariables": props["EnvironmentVariables"],
-            "protocolConfiguration": "HTTP",
+            "protocolConfiguration": {"serverProtocol": "HTTP"},
+            "metadataConfiguration": {"requireMMDSV2": True},
             "networkConfiguration": {"networkMode": "PUBLIC"},
+            "platformVersion": "V1",
             "lifecycleConfiguration": {"idleRuntimeSessionTimeout": 60, "maxLifetime": 300},
             "agentRuntimeArtifact": {
                 "codeConfiguration": {
@@ -305,6 +308,8 @@ class LiveTests(unittest.TestCase):
             ("roleArn", ROLE + "other"),
             ("environmentVariables", {}),
             ("networkConfiguration", {"networkMode": "VPC"}),
+            ("metadataConfiguration", {"requireMMDSV2": False}),
+            ("platformVersion", "V2"),
             ("agentRuntimeArtifact", {}),
         ]:
             current[key] = value
