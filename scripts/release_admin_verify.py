@@ -133,7 +133,21 @@ def prepare_commissioning_update(
     if old_settings != new_settings:
         raise ValueError("Commissioning update changed settings or authority")
     _identities(old, old_settings, new_review["account"])
-    commissioning_delta(old, new)
+    old_id, _ = apply_boundary(old)
+    new_id, new_boundary = apply_boundary(new)
+    if old_id != new_id:
+        raise ValueError("Apply boundary identity changed")
+    # CDK compliance metadata can change independently of deployed properties.
+    # Preserve the approved live template and transplant only the validated policy.
+    proposed = copy.deepcopy(old)
+    proposed["Resources"][old_id]["Properties"]["PolicyDocument"] = copy.deepcopy(
+        new_boundary["Properties"]["PolicyDocument"]
+    )
+    commissioning_delta(old, proposed)
+    from infrastructure.release_commissioning import validate_admin_template
+
+    validate_admin_template(proposed, new_settings)
+    new = proposed
     historical = _historical_plan(previous, previous_plan_sha, previous_sha, old)
     unlinked(output)
     if output.exists():
