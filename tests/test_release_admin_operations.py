@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 from scripts import release_admin_operations as admin
 from scripts import release_changes as cf
-from scripts.release_admin_verify import commissioning_delta
+from scripts.release_admin_verify import commissioning_authorization, commissioning_delta
 from scripts.release_settings import authority_binding
 
 ACCOUNT = "619827396949"
@@ -184,6 +184,65 @@ class AdminOperationsTests(unittest.TestCase):
             changed["ResourceChange"][field] = value
             with self.subTest(field=field), self.assertRaises(ValueError):
                 admin.inspect_commissioning_update(desired, [changed])
+
+    def test_commissioning_authorization_rejects_session_duration_drift(self):
+        template = {
+            "Resources": {
+                "ApplyRole": {
+                    "Type": "AWS::IAM::Role",
+                    "Properties": {
+                        "RoleName": "ambient-release-apply",
+                        "Path": "/ambient-release/",
+                        "MaxSessionDuration": 3600,
+                        "AssumeRolePolicyDocument": {
+                            "Version": "2012-10-17",
+                            "Statement": [],
+                        },
+                    },
+                }
+            }
+        }
+        arn = f"arn:aws:iam::{ACCOUNT}:role/ambient-release/ambient-release-apply"
+        actual = {
+            "schema": 1,
+            "account": ACCOUNT,
+            "roles": {
+                arn: {
+                    "role_id": "AROATEST123",
+                    "path": "/ambient-release/",
+                    "trust": {"Version": "2012-10-17", "Statement": []},
+                    "boundary": None,
+                    "attached": [],
+                    "inline": {},
+                }
+            },
+            "policies": {},
+        }
+        iam = Mock()
+        cfn = Mock()
+        cfn.describe_stacks.return_value = {"Stacks": [{"StackId": "stack-id"}]}
+
+        def clients(service):
+            return {"iam": iam, "cloudformation": cfn}[service]
+
+        with (
+            patch(
+                "scripts.release_live.physical_resources",
+                return_value=[
+                    {
+                        "logical_id": "ApplyRole",
+                        "physical_id": "ambient-release-apply",
+                        "type": "AWS::IAM::Role",
+                    }
+                ],
+            ),
+            patch("scripts.release_authorization.capture_authorization", return_value=actual),
+        ):
+            iam.get_role.return_value = {"Role": {"MaxSessionDuration": 3600}}
+            commissioning_authorization(template, ACCOUNT, clients)
+            iam.get_role.return_value = {"Role": {"MaxSessionDuration": 43200}}
+            with self.assertRaisesRegex(ValueError, "session duration"):
+                commissioning_authorization(template, ACCOUNT, clients)
 
     def test_plan_prepares_only_and_persists_immutable_identity(self):
         stack_id = self.review["stack_id"]

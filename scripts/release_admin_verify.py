@@ -307,6 +307,17 @@ def commissioning_authorization(template, account, clients):
     from scripts.release_authorization import capture_authorization, compare_authorization
     from scripts.release_live import physical_resources
 
+    identities = commissioning_identities(template, account)
+    iam = clients("iam")
+    for logical, (kind, name, _) in identities.items():
+        if kind not in {"AWS::IAM::Role", "AWS::IAM::ServiceLinkedRole"}:
+            continue
+        expected_duration = (
+            template["Resources"][logical].get("Properties", {}).get("MaxSessionDuration", 3600)
+        )
+        role = iam.get_role(RoleName=name)["Role"]
+        if role.get("MaxSessionDuration") != expected_duration:
+            raise ValueError("Commissioning role session duration changed")
     expected_resources = commissioning_resources(template, account)
     stack_id = clients("cloudformation").describe_stacks(StackName="ambient-release-commissioning")[
         "Stacks"
