@@ -149,6 +149,13 @@ role to edit its own boundary defeats the ceiling. The administrator update path
 therefore binds the approved historical creation to a fresh desired packet and
 permits only the reviewed apply-boundary document transition.
 
+A failed first-create runtime stack is not a safe retry reservation. Even when its
+only logical resource is `DELETE_COMPLETE`, removal needs an approval-bound owner
+that proves the service-created runtime, workload identity and log group absent,
+keeps the immutable ZIP version, and records deletion intent before releasing the
+stack name. This belongs beside administrator recovery rather than in AWS CLI
+mutation instructions or a broad cleanup script.
+
 
 ## GitHub release commissioning findings —27 October2026
 

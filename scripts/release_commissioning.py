@@ -392,11 +392,74 @@ def _run_admin_locked(args) -> int:
     return 0
 
 
+def _run_other(args) -> int:
+    if args.action == "cleanup-runtime":
+        from scripts.release_admin_recovery import run
+
+        return run(
+            args.output,
+            args.revision,
+            args.profile,
+            args.approved_sha256,
+            args.approved_plan_sha256,
+        )
+    if args.action == "boundary":
+        if args.release_directory is None:
+            raise ValueError("Source-bound application packet required")
+        digest = prepare_boundary(
+            args.output, args.revision, args.release_directory, args.packet_sha256
+        )
+        print(json.dumps({"admin_boundary_sha256": digest, "approved": False, "applied": False}))
+    elif args.action == "commissioning-update":
+        if args.previous_review_directory is None or args.desired_review_directory is None:
+            raise ValueError("Historical and desired commissioning packets required")
+        digest = prepare_commissioning_update(
+            args.output,
+            args.revision,
+            args.previous_review_directory,
+            args.previous_review_sha256,
+            args.previous_plan_sha256,
+            args.desired_review_directory,
+            args.desired_review_sha256,
+        )
+        print(
+            json.dumps(
+                {
+                    "admin_commissioning_update_sha256": digest,
+                    "approved": False,
+                    "applied": False,
+                }
+            )
+        )
+    elif args.action == "prepare":
+        if args.settings is None or args.operational_config is None:
+            raise ValueError("Settings and operational config required")
+        digest = prepare(
+            args.output,
+            args.revision,
+            json.loads(args.settings.read_text()),
+            json.loads(args.operational_config.read_text()),
+        )
+        print(json.dumps({"commissioning_sha256": digest, "approved": False}))
+    else:
+        verify(args.output, args.revision, args.approved_sha256)
+        print(json.dumps({"verified": True, "applied": False}))
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "action",
-        choices=("prepare", "verify", "boundary", "commissioning-update", "plan", "apply"),
+        choices=(
+            "prepare",
+            "verify",
+            "boundary",
+            "commissioning-update",
+            "cleanup-runtime",
+            "plan",
+            "apply",
+        ),
     )
     parser.add_argument("--revision", required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -419,50 +482,7 @@ def main() -> int:
             if args.kind is None:
                 raise ValueError("Administrator operation kind required")
             return _run_admin(args)
-        if args.action == "boundary":
-            if args.release_directory is None:
-                raise ValueError("Source-bound application packet required")
-            digest = prepare_boundary(
-                args.output, args.revision, args.release_directory, args.packet_sha256
-            )
-            print(
-                json.dumps({"admin_boundary_sha256": digest, "approved": False, "applied": False})
-            )
-        elif args.action == "commissioning-update":
-            if args.previous_review_directory is None or args.desired_review_directory is None:
-                raise ValueError("Historical and desired commissioning packets required")
-            digest = prepare_commissioning_update(
-                args.output,
-                args.revision,
-                args.previous_review_directory,
-                args.previous_review_sha256,
-                args.previous_plan_sha256,
-                args.desired_review_directory,
-                args.desired_review_sha256,
-            )
-            print(
-                json.dumps(
-                    {
-                        "admin_commissioning_update_sha256": digest,
-                        "approved": False,
-                        "applied": False,
-                    }
-                )
-            )
-        elif args.action == "prepare":
-            if args.settings is None or args.operational_config is None:
-                raise ValueError("Settings and operational config required")
-            digest = prepare(
-                args.output,
-                args.revision,
-                json.loads(args.settings.read_text()),
-                json.loads(args.operational_config.read_text()),
-            )
-            print(json.dumps({"commissioning_sha256": digest, "approved": False}))
-        else:
-            verify(args.output, args.revision, args.approved_sha256)
-            print(json.dumps({"verified": True, "applied": False}))
-        return 0
+        return _run_other(args)
     except Exception:
         print(
             json.dumps(

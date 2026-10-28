@@ -399,6 +399,18 @@ CloudFormation does not expose AgentCore's required MMDSv2 metadata setting on t
 
 AgentCore still creates its DEFAULT endpoint and workload identity as service effects; the identity service-linked role is commissioned and retained by the admin stack first. No VPC,Gateway orInstances role is expected for this PUBLIC/serverless profile. Wait for runtime,MMDSv2 hardening and DEFAULT READY and verify exact service configuration. The separate operator log-retention readback remains required after the service-created runtime log group exists. No model agreement is accepted implicitly.
 
+If the first runtime CREATE reaches `ROLLBACK_COMPLETE`, do not adopt it or reuse
+its packet/plan. Refresh the exact stack resource, AgentCore runtime, workload
+identity and log-group inventories. After separate deletion approval, run
+`python -m scripts.release_commissioning cleanup-runtime` with the current clean
+source, failed packet directory and its exact approved packet/plan digests. The
+administrator owner accepts only one `Runtime` resource already at
+`DELETE_COMPLETE` without a physical ID, proves the service residuals absent,
+persists delete intent and removes only that failed stack ID. It verifies and
+preserves the reviewed versioned ZIP before and after cleanup. Unknown delete
+acknowledgements are never replayed; prepare a fresh source-bound packet after the
+stack name is released.
+
 ### Prepare and review the existing application UPDATE
 
 Capture fresh immutable stack IDs,current parameters,caller role ARNs from the actual Chat/job Lambda Role fields,and preserved base configuration. Do not change Cognito users,storage retention or base identities. Inspect existing enabled schedules/signals and queued messages before activation; old work may otherwise run immediately. A metadata-only readiness check found no stored agents/jobs/signals or queued work at00:25 UTC on27 October,but this must be refreshed at execution.
