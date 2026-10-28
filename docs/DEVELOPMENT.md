@@ -230,8 +230,8 @@ and role mutation and STS role assumption, except Apply's exact conditioned
 `CreateServiceLinkedRole` grant for the already commissioned AgentCore runtime
 identity role. Apply also carries the regional permission-only
 `PassCapacityProvider` dependency required by the Runtime CloudFormation handler;
-that wildcard is also region-bound and requires an AWS service forward-access
-session. Runtime creation additionally requires the exact
+that wildcard is also region-bound and requires CloudFormation as the first service
+in a forward-access session. Runtime creation additionally requires the exact
 stack/logical-ID request tags, while the reviewed serverless template cannot select
 a capacity provider. The Apply boundary grants no other IAM create operation, even
 though its broad explicit `iam:Create*` deny is omitted so this one exact grant can

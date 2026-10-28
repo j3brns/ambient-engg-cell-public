@@ -14,7 +14,7 @@ class RuntimeReleasePermissionsTests(unittest.TestCase):
     def test_runtime_wildcard_is_only_regional_creation_and_list(self):
         policy = self.policies["apply"]
         create_context = {
-            "aws:ViaAWSService": "true",
+            "aws:CalledViaFirst": "cloudformation.amazonaws.com",
             "aws:RequestedRegion": "us-east-1",
             "aws:RequestTag/aws:cloudformation:logical-id": "Runtime",
             "aws:RequestTag/aws:cloudformation:stack-name": "ambient-agent-runtime",
@@ -29,7 +29,7 @@ class RuntimeReleasePermissionsTests(unittest.TestCase):
         )
         for changed in (
             {**create_context, "aws:RequestedRegion": "us-west-2"},
-            {**create_context, "aws:ViaAWSService": "false"},
+            {**create_context, "aws:CalledViaFirst": "lambda.amazonaws.com"},
             {
                 **create_context,
                 "aws:RequestTag/aws:cloudformation:stack-name": "other-stack",

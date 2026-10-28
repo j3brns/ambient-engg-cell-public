@@ -238,8 +238,10 @@ def planning(c: dict) -> list[dict]:
 
 def applying(c: dict) -> list[dict]:
     forwarded_runtime = {
-        "Bool": {"aws:ViaAWSService": "true"},
-        "StringEquals": {"aws:RequestedRegion": "us-east-1"},
+        "StringEquals": {
+            "aws:CalledViaFirst": "cloudformation.amazonaws.com",
+            "aws:RequestedRegion": "us-east-1",
+        },
     }
     runtime_create = {
         **forwarded_runtime,

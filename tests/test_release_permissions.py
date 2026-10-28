@@ -43,7 +43,7 @@ def patterns(value):
 def condition_matches(operator, actual, expected):
     if operator == "Null":
         return (actual is None) == (expected == "true")
-    if operator in ("StringEquals", "ArnEquals", "Bool"):
+    if operator in ("StringEquals", "ArnEquals"):
         return actual in patterns(expected)
     if operator in ("StringLike", "ArnLike"):
         return isinstance(actual, str) and any(
