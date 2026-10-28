@@ -350,3 +350,14 @@ Local commands validate approvals and exact source before authentication, verify
 Administrator commissioning and application-boundary operations have distinct immutable plans and journals. Planning creates unexecuted change sets only; apply revalidates full templates,parameters,stack/change-set identities and change scope. Unknown create/execute outcomes are not replayed. Commissioning templates are checked against source-generated policies/trust before AWS use; boundary proposals permit only SandboxApplicationBoundary.PolicyDocument in-place and require fresh application preparation after completion. No local-SSO IAM or workload mutation has yet occurred.
 
 Source15cb222 passes341 tooling tests,179 infrastructure tests,full runtime gates and generated-site checks. The offline local-SSO commissioning packet SHA256 is d3bdf459bbb20d66e2c9bcd84b7837f76817f5717d9fabc9297fac02729b8787 and verifies with AWS credentials/endpoints disabled. It contains11 IAM resources in a source-validated template and no GitHub environment requests. CloudFormation/Access Analyzer revalidation still requires a renewed SSO login; no setup change set has been created.
+
+On28 October2026 the approved commissioning stack completed, but the first
+source-bound runtime CREATE rolled back on AgentCore AccessDenied. CloudTrail
+request826d2579-5238-4ca7-8093-f734233e145c confirmed the exact PUBLIC
+CreateAgentRuntime request had no capacity-provider configuration. The live
+CloudFormation Runtime type and IAM simulation isolated two handler dependencies
+outside the Apply ceiling: regional `bedrock-agentcore:PassCapacityProvider` and
+exact `iam:CreateServiceLinkedRole` for the retained runtime-identity SLR. The
+candidate repair adds only those grants; no runtime survived and no retry is
+authorised by this finding. A changed source requires fresh packet, plan and
+approvals.

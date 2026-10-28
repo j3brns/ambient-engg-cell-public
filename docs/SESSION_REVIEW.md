@@ -130,6 +130,16 @@ from its expected object. Exact validation must model generated defaults rather
 than discard them; the source validator and snapshot regressions now require the
 empty value and reject changed, missing or additional policy properties.
 
+Live runtime creation then exposed a permissions contract that was newer than the
+initial source review. CloudFormation's live Runtime type declares
+`PassCapacityProvider` and `CreateServiceLinkedRole` for create, even for the
+reviewed PUBLIC request with no capacity-provider configuration and a precreated
+runtime-identity role. The release ceiling must model those handler dependencies
+directly: regional permission-only capacity passing and one ARN/service-conditioned
+identity SLR grant. Removing Apply's broad create deny is safe only because the
+same exact document remains its permissions boundary and counterexamples prove all
+other IAM create actions stay outside it.
+
 
 ## GitHub release commissioning findings —27 October2026
 

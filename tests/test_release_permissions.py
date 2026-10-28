@@ -88,6 +88,18 @@ class ReleasePermissionsTests(unittest.TestCase):
         for policy in self.policies.values():
             self.assertLessEqual(len(json.dumps(policy, separators=(",", ":"))), 6144)
 
+    def test_non_apply_profiles_retain_the_reviewed_documents(self):
+        expected = {
+            "prepare": "666fb6277ae5455827579848899ed2837b3cb2076eb8fbabb1d0981e8375dab5",
+            "plan": "5544dbfc34b6f80232fa932a008bb40b9983d600d3a380713874d3d3376b1e35",
+            "verify": "51031d9a08fd99d21b1943c6a9e9b11c29e12c9a280f5502fed8dd0fdace784e",
+        }
+        for name, digest in expected.items():
+            encoded = json.dumps(
+                self.policies[name], sort_keys=True, separators=(",", ":")
+            ).encode()
+            self.assertEqual(hashlib.sha256(encoded).hexdigest(), digest)
+
     def test_no_assumption_or_paid_invocation_in_any_action(self):
         for policy in self.policies.values():
             for action in (
@@ -175,43 +187,72 @@ class ReleasePermissionsTests(unittest.TestCase):
                 ):
                     with self.subTest(profile=name, action=action, resource=resource):
                         self.assertFalse(allows(policy, action, resource))
-                        self.assertFalse(allows(supplemented, action, resource))
+                        if name != "apply" or not action.startswith("iam:Create"):
+                            self.assertFalse(allows(supplemented, action, resource))
             for statement in policy["Statement"]:
                 if statement["Effect"] == "Allow":
                     iam = [a for a in statement["Action"] if a.startswith("iam:")]
-                    self.assertTrue(
-                        all(
-                            a
-                            in {
-                                "iam:GetRole",
-                                "iam:GetRolePolicy",
-                                "iam:ListRolePolicies",
-                                "iam:ListAttachedRolePolicies",
-                                "iam:GetPolicy",
-                                "iam:GetPolicyVersion",
-                                "iam:PassRole",
-                            }
-                            for a in iam
-                        )
-                    )
+                    allowed = {
+                        "iam:GetRole",
+                        "iam:GetRolePolicy",
+                        "iam:ListRolePolicies",
+                        "iam:ListAttachedRolePolicies",
+                        "iam:GetPolicy",
+                        "iam:GetPolicyVersion",
+                        "iam:PassRole",
+                    }
+                    if name == "apply":
+                        allowed.add("iam:CreateServiceLinkedRole")
+                    self.assertTrue(all(a in allowed for a in iam))
 
     def test_runtime_wildcard_is_only_regional_creation_and_list(self):
         policy = self.policies["apply"]
+        create_context = {
+            "aws:CalledViaFirst": "cloudformation.amazonaws.com",
+            "aws:RequestedRegion": "us-east-1",
+            "aws:RequestTag/aws:cloudformation:logical-id": "Runtime",
+            "aws:RequestTag/aws:cloudformation:stack-name": "ambient-agent-runtime",
+        }
         self.assertTrue(
             allows(
                 policy,
                 "bedrock-agentcore:CreateAgentRuntime",
                 "*",
-                {"aws:RequestedRegion": "us-east-1"},
+                create_context,
+            )
+        )
+        for changed in (
+            {**create_context, "aws:RequestedRegion": "us-west-2"},
+            {**create_context, "aws:CalledViaFirst": "lambda.amazonaws.com"},
+            {
+                **create_context,
+                "aws:RequestTag/aws:cloudformation:stack-name": "other-stack",
+            },
+            {
+                **create_context,
+                "aws:RequestTag/aws:cloudformation:logical-id": "Other",
+            },
+            {"aws:RequestedRegion": "us-east-1"},
+        ):
+            self.assertFalse(allows(policy, "bedrock-agentcore:CreateAgentRuntime", "*", changed))
+        self.assertTrue(
+            allows(
+                policy,
+                "bedrock-agentcore:PassCapacityProvider",
+                "*",
+                create_context,
             )
         )
         self.assertFalse(
             allows(
                 policy,
-                "bedrock-agentcore:CreateAgentRuntime",
+                "bedrock-agentcore:PassCapacityProvider",
                 "*",
-                {"aws:RequestedRegion": "us-west-2"},
+                {"aws:RequestedRegion": "us-east-1"},
             )
+        )
+        self.assertFalse(
+            allows(self.policies["plan"], "bedrock-agentcore:PassCapacityProvider", "*")
         )
         runtime = (
             f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:runtime/ambient_cell_agent-Ab12345678"
@@ -240,6 +281,16 @@ class ReleasePermissionsTests(unittest.TestCase):
             self.assertFalse(
                 allows(policy, "kms:CreateGrant", self.config["code_kms_key_arn"], context)
             )
+            self.assertEqual(
+                allows(policy, "kms:GenerateDataKey", self.config["code_kms_key_arn"], context),
+                policy is not self.policies["apply"],
+            )
+
+    def test_executor_policy_metadata_reads_use_the_validated_one_digit_namespace(self):
+        suffix = hashlib.sha256(BOUNDARY.encode()).hexdigest()[:10]
+        expected = f"{BOUNDARY}-execution-{suffix}-1"
+        self.assertTrue(allows(self.policies["apply"], "iam:GetPolicyVersion", expected))
+        self.assertFalse(allows(self.policies["apply"], "iam:GetPolicyVersion", expected + "0"))
 
     def test_foreign_or_wildcard_inputs_rejected(self):
         for key in (
@@ -288,6 +339,45 @@ class ReleasePermissionsTests(unittest.TestCase):
                 {"iam:PassedToService": "bedrock-agentcore.amazonaws.com"},
             )
         )
+
+    def test_apply_can_only_create_the_precommissioned_identity_service_role(self):
+        policy = self.policies["apply"]
+        service = "runtime-identity.bedrock-agentcore.amazonaws.com"
+        slr = (
+            f"arn:aws:iam::{ACCOUNT}:role/aws-service-role/{service}/"
+            "AWSServiceRoleForBedrockAgentCoreRuntimeIdentity"
+        )
+        context = {"iam:AWSServiceName": service}
+        self.assertTrue(allows(policy, "iam:CreateServiceLinkedRole", slr, context))
+        for wrong_resource, wrong_context in (
+            (slr, {}),
+            (slr, {"iam:AWSServiceName": "network.bedrock-agentcore.amazonaws.com"}),
+            (slr.replace(ACCOUNT, "111111111111"), context),
+            (
+                slr.replace(
+                    "runtime-identity.bedrock-agentcore.amazonaws.com/"
+                    "AWSServiceRoleForBedrockAgentCoreRuntimeIdentity",
+                    "network.bedrock-agentcore.amazonaws.com/"
+                    "AWSServiceRoleForBedrockAgentCoreNetwork",
+                ),
+                {"iam:AWSServiceName": "network.bedrock-agentcore.amazonaws.com"},
+            ),
+        ):
+            self.assertFalse(
+                allows(
+                    policy,
+                    "iam:CreateServiceLinkedRole",
+                    wrong_resource,
+                    wrong_context,
+                )
+            )
+        self.assertFalse(allows(policy, "iam:CreateRole", slr, context))
+        self.assertFalse(allows(self.policies["plan"], "iam:CreateServiceLinkedRole", slr, context))
+        # An unrelated identity allow still cannot cross the apply boundary,
+        # because the boundary itself grants no other create operation.
+        extra = {"Statement": [{"Effect": "Allow", "Action": ["iam:*"], "Resource": "*"}]}
+        self.assertTrue(allows(extra, "iam:CreateRole", ROLE))
+        self.assertFalse(allows(policy, "iam:CreateRole", ROLE))
 
     def test_workload_identity_scope_is_separate_from_iam_administration(self):
         policy = self.policies["apply"]

@@ -212,8 +212,12 @@ only the platform's existing execution role may be passed to CloudFormation.
 Read-only IAM metadata uses the derived application path and fixed CDK qualifier
 patterns to fit the 6144-character managed-policy limit. AWS-managed policies are
 read as metadata, never attached by these grants. Encryption discovery is separate
-from key use: decrypt/data-key grants require the exact key, S3 service, account
-and bootstrap object encryption context.
+from key use: decrypt grants require the exact key, S3 service, account and
+bootstrap object encryption context. Apply drops unnecessary data-key generation
+and compresses the three source-validated execution-policy identities to a
+single-character read-only ARN pattern after their exact inventory is checked.
+Other profiles retain their reviewed documents so commissioning changes only the
+Apply boundary.
 `infrastructure.release_permissions.build_permissions` owns the four routine release
 profiles without SDK effects. It validates account, region, bootstrap bucket,
 observed IAM inventory, scheduler/queue/table and encryption key. Plan publishes
@@ -222,8 +226,17 @@ executes only those two stacks. CDKToolkit and the admin commissioning stack are
 read-only. Routine IAM permissions are reads plus exact PassRole: plan may pass
 the existing CDK executor to CloudFormation; apply may pass the fixed admin-owned
 runtime role to AgentCore. All profiles explicitly deny IAM policy, trust, boundary
-and role mutation and STS role assumption. IAM reads include the admin CI/runtime
-roles, their ceilings and the existing runtime identity service-linked role.
+and role mutation and STS role assumption, except Apply's exact conditioned
+`CreateServiceLinkedRole` grant for the already commissioned AgentCore runtime
+identity role. Apply also carries the regional permission-only
+`PassCapacityProvider` dependency required by the Runtime CloudFormation handler;
+that wildcard is also region-bound and requires CloudFormation as the first service
+in a forward-access session. Runtime creation additionally requires the exact
+stack/logical-ID request tags, while the reviewed serverless template cannot select
+a capacity provider. The Apply boundary grants no other IAM create operation, even
+though its broad explicit `iam:Create*` deny is omitted so this one exact grant can
+be effective. IAM reads include the admin CI/runtime roles, their ceilings and the
+existing runtime identity service-linked role.
 
 `executor_policy_documents` returns the source-owned existing CDK execution policy
 documents for live comparison before delegation. Their BoundaryImmutable,

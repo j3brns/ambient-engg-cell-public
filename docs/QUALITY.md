@@ -293,3 +293,16 @@ that endpoint overrides are disabled before client creation and that provider
 failures leave incomplete reports without secrets. The dependency regression keeps
 Botocore's CRT login provider in the locked platform extra. These use SDK doubles; live
 SSO login, role assumption and protected-cloud acceptance remain separate gates.
+
+Apply-ceiling regressions cover the Runtime handler's permission-only capacity
+provider dependency and the exact runtime-identity service-linked-role creation
+grant. They reject a missing or foreign service name, another account or AgentCore
+service role, other IAM create actions, other action profiles and another Region.
+Runtime creation and capacity passing additionally reject direct calls or another
+forwarding service, stack name or logical ID. `CalledViaFirst` exists only on a
+forward-access request, so only the reviewed CloudFormation path has the required
+global and request-tag condition context.
+The policy remains both the identity grant and permissions boundary, so an
+unrelated identity policy cannot add an IAM create action outside that ceiling.
+Pinned canonical hashes prove Prepare, Plan and Verify remain byte-for-byte at
+their previously reviewed documents; this repair changes only Apply authorization.

@@ -140,8 +140,14 @@ def reads(c: dict, action: str) -> list[dict]:
         f"arn:aws:iam::{account}:policy/ambient-release/ambient-release-*-boundary",
     ]
     actions += " cloudformation:ListStackResources iam:ListRolePolicies iam:GetRolePolicy iam:ListAttachedRolePolicies iam:GetPolicy iam:GetPolicyVersion"
+    observed = set(c["policy_arns"]) - set(c["ci_boundaries"])
+    if action == "apply":
+        suffix = hashlib.sha256(c["application_boundary_arn"].encode()).hexdigest()[:10]
+        executor_prefix = c["application_boundary_arn"] + f"-execution-{suffix}-"
+        observed = {arn for arn in observed if not arn.startswith(executor_prefix)}
+        observed.add(executor_prefix + "?")
     resources += sorted(
-        (set(c["policy_arns"]) - set(c["ci_boundaries"]))
+        observed
         | {
             c["runtime_boundary"],
             "arn:aws:iam::aws:policy/aws-service-role/BedrockAgentCoreRuntimeIdentityServiceRolePolicy",
@@ -190,9 +196,10 @@ def storage(c: dict, action: str) -> list[dict]:
             grant("s3:ListBucket s3:GetBucketVersioning", bucket),
             grant("s3:PutObject", objects, {"StringEquals": {"s3:if-none-match": "*"}}),
         ]
+    key_actions = "kms:Decrypt" if action == "apply" else "kms:Decrypt kms:GenerateDataKey"
     result.append(
         grant(
-            "kms:Decrypt kms:GenerateDataKey",
+            key_actions,
             c["code_kms_key_arn"],
             {
                 "StringEquals": {
@@ -230,6 +237,20 @@ def planning(c: dict) -> list[dict]:
 
 
 def applying(c: dict) -> list[dict]:
+    forwarded_runtime = {
+        "StringEquals": {
+            "aws:CalledViaFirst": "cloudformation.amazonaws.com",
+            "aws:RequestedRegion": "us-east-1",
+        },
+    }
+    runtime_create = {
+        **forwarded_runtime,
+        "StringEquals": {
+            **forwarded_runtime["StringEquals"],
+            "aws:RequestTag/aws:cloudformation:logical-id": "Runtime",
+            "aws:RequestTag/aws:cloudformation:stack-name": "ambient-agent-runtime",
+        },
+    }
     result = [
         grant(
             "cloudformation:ExecuteChangeSet",
@@ -250,7 +271,17 @@ def applying(c: dict) -> list[dict]:
         grant(
             "bedrock-agentcore:CreateAgentRuntime",
             "*",
-            {"StringEquals": {"aws:RequestedRegion": "us-east-1"}},
+            runtime_create,
+        ),
+        grant("bedrock-agentcore:PassCapacityProvider", "*", forwarded_runtime),
+        grant(
+            "iam:CreateServiceLinkedRole",
+            c["slr"],
+            {
+                "StringEquals": {
+                    "iam:AWSServiceName": "runtime-identity.bedrock-agentcore.amazonaws.com"
+                }
+            },
         ),
     ]
     identity = (
@@ -270,7 +301,7 @@ def build_permissions(config: dict) -> dict[str, dict]:
     c = identities(config)
     result = {}
     for action in ("prepare", "plan", "apply", "verify"):
-        statements = reads(c, action) + storage(c, action) + immutable_iam()
+        statements = reads(c, action) + storage(c, action) + immutable_iam(action)
         if action == "plan":
             statements += planning(c)
         if action == "apply":
@@ -294,9 +325,14 @@ def compact(statements: list[dict]) -> list[dict]:
     return [{**s, "Action": sorted(set(s["Action"]))} for s in grouped.values()]
 
 
-def immutable_iam() -> list[dict]:
-    """Deny administrative IAM mutation even if another identity policy is added."""
+def immutable_iam(action: str) -> list[dict]:
+    """Deny IAM mutation; apply leaves one exact SLR creation boundary allow."""
     verbs = "Create Delete Update Put Set Attach Detach Tag Untag Add Remove Upload Change Enable Disable Reset Resync Accept Reject Send"
+    if action == "apply":
+        # The same document is the role's identity policy and permissions boundary.
+        # Omitting the broad create deny lets the exact service-linked-role grant
+        # below work, while every other IAM create remains outside the boundary.
+        verbs = verbs.replace("Create ", "").replace(" Send", "")
     return [
         {
             "Effect": "Deny",
