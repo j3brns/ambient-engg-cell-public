@@ -142,6 +142,11 @@ identity SLR grant. Removing Apply's broad create deny is safe only because the
 same exact document remains its permissions boundary and counterexamples prove all
 other IAM create actions stay outside it.
 
+A subsequent create remained denied with no detailed CloudTrail reason. The
+candidate replaces CalledViaFirst with ViaAWSService while retaining exact runtime
+request tags and Region; this is a hypothesis, not a demonstrated root cause, and
+the capacity-provider dependency now permits other service-forwarded calls.
+
 The first bounded runtime create also showed why initial commissioning and later
 ceiling maintenance need different owners. Recreating the eleven-resource stack
 would conflict with retained runtime identities, while allowing the routine apply
