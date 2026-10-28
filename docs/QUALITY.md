@@ -283,6 +283,8 @@ changes, and require the full live IAM fingerprint and role identities to remain
 stable between plan and execution. Post-apply verification accepts only the new
 apply document while requiring every unrelated managed-policy version to remain
 unchanged.
+The update preflight accepts a stable `CREATE_COMPLETE` or `UPDATE_COMPLETE`
+stack and rejects rollback or in-progress states.
 
 Administrator IAM synthesis checks require each of the five roles to attach its
 ceiling as both its sole managed identity policy and permissions boundary, without

@@ -211,18 +211,7 @@ def _absent_identities(directory: Path, review: dict, desired: dict, clients) ->
             raise ValueError("Commissioning identity already exists; no adoption")
 
 
-def _snapshot(cfn, entry: dict, previous: dict | None) -> dict:
-    current = cf.stack(cfn, entry["stack_id"])
-    goal = "REVIEW_IN_PROGRESS" if previous is None else "UPDATE_COMPLETE"
-    if current is None or current["StackId"] != entry["stack_id"] or current["StackStatus"] != goal:
-        raise ValueError("Administrator stack is not in its reviewed state")
-    if current.get("RoleARN") != entry["role_arn"] or cf.parameters(
-        current.get("Parameters", [])
-    ) != cf.parameters(entry["parameters"]):
-        raise ValueError("Administrator stack role or parameters changed")
-    if previous is not None and cf.template(cfn, entry["stack_id"]) != previous:
-        raise ValueError("Existing toolkit template changed")
-    return current
+_snapshot = cf.admin_snapshot
 
 
 def _inspect(cfn, entry: dict, desired: dict, previous: dict | None) -> dict:
