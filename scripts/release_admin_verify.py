@@ -70,19 +70,28 @@ def _historical_commissioning(directory: Path, approved: str):
 
     if not re.fullmatch(r"[0-9a-f]{64}", approved):
         raise ValueError("Historical commissioning approval required")
-    raw = (directory / "commissioning.json").read_bytes()
+    update = (directory / "admin-commissioning-update.json").is_file()
+    raw = (
+        directory / ("admin-commissioning-update.json" if update else "commissioning.json")
+    ).read_bytes()
     if hashlib.sha256(raw).hexdigest() != approved:
         raise ValueError("Historical commissioning approval mismatch")
     review = json.loads(raw)
-    if review.get("schema") != 3 or review.get("files") != inventory(directory):
+    if review.get("schema") != (1 if update else 3) or review.get("files") != inventory(directory):
         raise ValueError("Historical commissioning packet changed")
-    template = json.loads((directory / "inputs/commissioning-template.json").read_text())
+    template = json.loads(
+        (
+            directory
+            / ("inputs/desired-template.json" if update else "inputs/commissioning-template.json")
+        ).read_text()
+    )
     settings = json.loads((directory / "inputs/settings.json").read_text())
+    authority = review.get("authority", review)
     if (
         review.get("account") != settings.get("permissions", {}).get("account")
-        or review.get("authority_mode") != "local-sso"
-        or review.get("source_role_arn") != settings.get("source_role_arn")
-        or review.get("source_role_id") != settings.get("source_role_id")
+        or authority.get("authority_mode") != "local-sso"
+        or authority.get("source_role_arn") != settings.get("source_role_arn")
+        or authority.get("source_role_id") != settings.get("source_role_id")
     ):
         raise ValueError("Historical commissioning authority changed")
     return review, template, settings
@@ -96,6 +105,18 @@ def _historical_plan(directory, approved, review_sha, old):
         raise ValueError("Historical commissioning plan approval mismatch")
     plan = json.loads(raw)
     changes = plan.get("changes", [])
+    if plan.get("kind") == "commissioning-update":
+        if (
+            plan.get("change_type") != "UPDATE"
+            or plan.get("review_sha256") != review_sha
+            or plan.get("template_sha256") != hashlib.sha256(canonical(old)).hexdigest()
+            or plan.get("parameters") != []
+            or plan.get("role_arn") is not None
+            or plan.get("stack_name") != "ambient-release-commissioning"
+        ):
+            raise ValueError("Historical commissioning update binding changed")
+        inspect_commissioning_update(old, changes)
+        return plan
     inventory = {
         change.get("ResourceChange", {}).get("LogicalResourceId"): change.get(
             "ResourceChange", {}

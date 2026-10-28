@@ -285,6 +285,8 @@ apply document while requiring every unrelated managed-policy version to remain
 unchanged.
 The update preflight accepts a stable `CREATE_COMPLETE` or `UPDATE_COMPLETE`
 stack and rejects rollback or in-progress states.
+Subsequent updates bind the preceding approved update review and its exact plan,
+then compare the live IAM state to that previously reviewed template.
 
 Administrator IAM synthesis checks require each of the five roles to attach its
 ceiling as both its sole managed identity policy and permissions boundary, without
