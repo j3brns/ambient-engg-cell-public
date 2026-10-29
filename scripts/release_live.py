@@ -262,10 +262,10 @@ def runtime_state(directory, packet, plan, clients) -> dict:
                 "name": "DEFAULT",
                 "status": "READY",
                 "liveVersion": version,
-                "targetVersion": version,
                 "agentRuntimeEndpointArn": arn + "/runtime-endpoint/DEFAULT",
             }.items()
         )
+        or endpoint.get("targetVersion") not in (None, version)
     ):
         raise ValueError("Runtime configuration or DEFAULT endpoint differs from the release")
     verify_external_runtime_role(directory, packet, clients, outputs, props)

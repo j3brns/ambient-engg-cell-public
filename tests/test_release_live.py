@@ -302,6 +302,9 @@ class LiveTests(unittest.TestCase):
     def test_runtime_requires_ready_version_exact_code_environment_and_iam(self):
         packet, plan, current, endpoint = self.runtime_fixture()
         self.assertTrue(live.runtime_state(self.root, packet, plan, self.clients)["default_ready"])
+        endpoint.pop("targetVersion")
+        self.assertTrue(live.runtime_state(self.root, packet, plan, self.clients)["default_ready"])
+        endpoint["targetVersion"] = "1"
         original = copy.deepcopy(current)
         for key, value in [
             ("status", "CREATING"),

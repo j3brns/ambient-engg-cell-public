@@ -216,10 +216,10 @@ def _ready(control, runtime_id: str, expected: dict, deadline: float) -> dict:
                         "name": "DEFAULT",
                         "status": "READY",
                         "liveVersion": version,
-                        "targetVersion": version,
                         "agentRuntimeEndpointArn": arn + "/runtime-endpoint/DEFAULT",
                     }.items()
                 )
+                and endpoint.get("targetVersion") in (None, version)
             ):
                 return live
         if live.get("status") in {"CREATE_FAILED", "UPDATE_FAILED", "DELETE_FAILED"}:
@@ -311,10 +311,9 @@ def verify_runtime(clients, packet: dict, plan: dict, stack_info: dict) -> dict:
         or endpoint["agentRuntimeArn"] != runtime["agentRuntimeArn"]
     ):
         raise ValueError("Runtime or DEFAULT endpoint is not ready")
-    if (
-        endpoint.get("liveVersion") != runtime["agentRuntimeVersion"]
-        or endpoint.get("targetVersion") != runtime["agentRuntimeVersion"]
-    ):
+    if endpoint.get("liveVersion") != runtime["agentRuntimeVersion"] or endpoint.get(
+        "targetVersion"
+    ) not in (None, runtime["agentRuntimeVersion"]):
         raise ValueError("DEFAULT endpoint does not target the reviewed live version")
     artifact = runtime["agentRuntimeArtifact"]["codeConfiguration"]
     if artifact != {
