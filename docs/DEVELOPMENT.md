@@ -238,6 +238,12 @@ though its broad explicit `iam:Create*` deny is omitted so this one exact grant 
 be effective. IAM reads include the admin CI/runtime roles, their ceilings and the
 existing runtime identity service-linked role.
 
+AgentCore checks `CreateAgentRuntimeEndpoint` against `runtime/*` before the
+runtime has a name-derived ARN. The apply boundary includes that action in the
+same Region, CloudFormation-first, stack-tag and logical-ID constrained creation
+statement. Its wildcard resource is broader than the named runtime; the exact
+condition and counterexample tests are part of the commissioning review.
+
 `executor_policy_documents` returns the source-owned existing CDK execution policy
 documents for live comparison before delegation. Their BoundaryImmutable,
 NoBoundaryRemoval and NoIamOutsideApplicationRoles denies prevent the passed
