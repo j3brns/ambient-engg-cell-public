@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from scripts import release_change_rules as change_rules
 from scripts import release_changes as cf
 from scripts import release_cloud as cloud
 from scripts import release_runtime as runtime
@@ -186,6 +187,96 @@ class ReleaseCloudTests(unittest.TestCase):
         self.assertTrue(cloud.activation_required(self.directory, packet))
         (self.directory / "old.json").write_text(json.dumps(new))
         self.assertFalse(cloud.activation_required(self.directory, packet))
+
+    def test_application_conditional_replacements_are_narrowly_allowed(self):
+        resources = {
+            "Worker": {"Type": "AWS::Lambda::Function", "Properties": {"Code": "new"}},
+            "Method": {"Type": "AWS::ApiGateway::Method", "Properties": {}},
+            "Policy": {"Type": "AWS::IAM::Policy", "Properties": {}},
+            "Permission": {
+                "Type": "AWS::Lambda::Permission",
+                "Properties": {"FunctionName": {"Fn::GetAtt": ["Worker", "Arn"]}},
+            },
+            "Deployment": {
+                "Type": "Custom::CDKBucketDeployment",
+                "Properties": {"SourceObjectKeys": ["new"], "ServiceToken": "stable"},
+            },
+        }
+        previous = {
+            "Worker": {"Type": "AWS::Lambda::Function", "Properties": {"Code": "old"}},
+            "Method": {"Type": "AWS::ApiGateway::Method", "Properties": {}},
+            "Policy": {"Type": "AWS::IAM::Policy", "Properties": {}},
+            "Permission": {
+                "Type": "AWS::Lambda::Permission",
+                "Properties": {"FunctionName": {"Fn::GetAtt": ["Worker", "Arn"]}},
+            },
+            "Deployment": {
+                "Type": "Custom::CDKBucketDeployment",
+                "Properties": {"SourceObjectKeys": ["old"], "ServiceToken": "stable"},
+            },
+        }
+        permission = {
+            "LogicalResourceId": "Permission",
+            "Details": [
+                {
+                    "Evaluation": "Dynamic",
+                    "CausingEntity": "Worker.Arn",
+                    "Target": {"Name": "FunctionName", "RequiresRecreation": "Always"},
+                }
+            ],
+        }
+        self.assertTrue(
+            change_rules.application_conditional_replacement(
+                permission, resources, previous, {"Worker", "Deployment"}
+            )
+        )
+        method = {
+            "LogicalResourceId": "Method",
+            "Details": [
+                {
+                    "Evaluation": "Dynamic",
+                    "CausingEntity": "Worker.Arn",
+                    "Target": {"Name": "Integration", "RequiresRecreation": "Never"},
+                }
+            ],
+        }
+        self.assertTrue(
+            change_rules.application_conditional_replacement(
+                method, resources, previous, {"Worker", "Deployment"}
+            )
+        )
+        policy = {
+            "LogicalResourceId": "Policy",
+            "Details": [
+                {
+                    "Evaluation": "Dynamic",
+                    "CausingEntity": "Worker.Arn",
+                    "Target": {"Name": "PolicyDocument", "RequiresRecreation": "Never"},
+                }
+            ],
+        }
+        self.assertTrue(
+            change_rules.application_conditional_replacement(
+                policy, resources, previous, {"Worker", "Deployment"}
+            )
+        )
+        deployment = {
+            "LogicalResourceId": "Deployment",
+            "Details": [
+                {"Target": {"Name": "SourceObjectKeys", "RequiresRecreation": "Conditionally"}}
+            ],
+        }
+        self.assertTrue(
+            change_rules.application_conditional_replacement(
+                deployment, resources, previous, {"Worker", "Deployment"}
+            )
+        )
+        deployment["Details"][0]["Target"]["Name"] = "ServiceToken"
+        self.assertFalse(
+            change_rules.application_conditional_replacement(
+                deployment, resources, previous, {"Worker", "Deployment"}
+            )
+        )
 
     def runtime_hardening_fixture(self):
         properties = {

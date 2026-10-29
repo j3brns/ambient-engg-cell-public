@@ -1,11 +1,9 @@
-"""Reviewed operational cloud transactions; no effects occur on import."""
-
 import hashlib
 import json
 import time
 from pathlib import Path
 
-from scripts import release_assets, release_live, release_runtime
+from scripts import release_assets, release_change_rules, release_live, release_runtime
 from scripts import release_changes as cf
 
 
@@ -230,7 +228,7 @@ def submit_or_reuse(directory, packet, cfn, entry, desired, previous, journal, r
             "Status": observed["Status"],
         }
     )
-    result = cf.inspect_change(cfn, entry, desired, previous)
+    result = release_change_rules.inspect_release_change(cfn, entry, desired, previous)
     if result["execution_status"] != "AVAILABLE":
         raise ValueError("Plan requires an unexecuted change set")
     return {**entry, "changes": result["changes"]}
@@ -258,7 +256,7 @@ def plan(directory: Path, packet: dict, clients, report) -> dict:
         check_context(directory, packet, clients)
         for entry in result["change_sets"]:
             if entry["change_type"] != "NOOP":
-                observed = cf.inspect_change(
+                observed = release_change_rules.inspect_release_change(
                     clients("cloudformation"),
                     entry,
                     expected_template(directory, entry),
@@ -368,7 +366,7 @@ def reconcile_change(directory, packet, plan, entry, cfn, journal, report, deadl
     if entry["change_type"] == "NOOP":
         return
     preflight_change(directory, packet, plan, entry, cfn, journal)
-    observed = cf.inspect_change(
+    observed = release_change_rules.inspect_release_change(
         cfn,
         entry,
         expected_template(directory, entry),
@@ -395,7 +393,7 @@ def preflight_change(directory, packet, plan, entry, cfn, journal) -> None:
     if entry["change_type"] == "NOOP":
         verify_stack(cfn, entry, desired)
         return
-    observed = cf.inspect_change(
+    observed = release_change_rules.inspect_release_change(
         cfn, entry, desired, previous_template(directory, packet, entry["stack_name"])
     )
     token = execution_token(plan, entry["stack_name"])
@@ -427,7 +425,9 @@ def apply_change(directory, packet, plan, entry, cfn, journal, report, deadline)
     if entry["change_type"] == "NOOP":
         verify_stack(cfn, entry, desired)
         return
-    observed = cf.inspect_change(cfn, entry, desired, previous_template(directory, packet, name))
+    observed = release_change_rules.inspect_release_change(
+        cfn, entry, desired, previous_template(directory, packet, name)
+    )
     token = execution_token(plan, name)
     operation = "execute:" + name
     if observed["execution_status"] == "AVAILABLE":

@@ -250,6 +250,12 @@ Runtime plans also bind the complete API-only MMDSv2 update configuration to the
 Endpoint readback accepts an omitted `targetVersion` only when the endpoint is
 READY and its `liveVersion` matches the runtime; an explicitly different target
 remains a failure. Tests cover both representations.
+Application plans accept only conditional Lambda-permission replacements caused by
+the function ARN and the CDK bucket deployment change caused solely by sealed
+frontend source keys. Other conditional replacements, additions, deletions and
+recreation-requiring changes remain rejected.
+Dynamic API-method integrations and inline policy documents are accepted only
+when a changed reviewed Lambda function is their recorded CloudFormation cause.
 
 Failed-runtime recovery tests bind the historical packet and executed plan,
 reject any non-terminal or physically retained runtime resource and any AgentCore
