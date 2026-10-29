@@ -124,3 +124,7 @@ Receipts integrated serially: infra3ae6eb2 as27cfa58; packet2a9762b/5cd4817 as18
 ## Private local SSO release —27 October2026
 
 Root integrates in /home/julesb/ambient-protection-blocker,branch feat/local-sso-operational-release. operational_packet owns local SSO commissioning/trust; agent_runtime owns scoped in-memory session handling; adapters owns schema3 packet authority binding; review owns schema2 plan binding; chat_permissions retires both operational OIDC adapters; chat_readiness owns administrator-only change-set operations. Each writer has an isolated worktree/branch/index and root integrates serially. Existing legacy IAM roles are not modified; no AWS mutation or deployment is authorised by implementation.
+
+## PR33 quality repair â€”29 October2026
+
+Q33: root owns the AgentCore runtime-ARN regression placement in `C:/Users/julia/ambient-pr33-quality-fix`, branch `fix/quality-platform-agent-test`, from PR33 head `0c2ee127d337ebc0676350442ee283d9bddd08ed`. Acceptance: the default unittest suite does not import platform SDK dependencies; the whitespace/invalid-ARN cases execute in `checks/platform` with platform dependencies. No AWS, deployment, runtime invocation or merge is authorised. Local receipt: focused platform test passed 3 cases; default discovery found 0 old agent-management tests. Full default suite is blocked locally by existing Windows path/encoding assumptions; exact-head Linux CI remains required.
