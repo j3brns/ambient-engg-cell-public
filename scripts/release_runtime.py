@@ -8,7 +8,11 @@ import time
 from pathlib import Path
 
 from scripts import release_changes as cf
-from scripts.release_settings import discover_encryption, verify_object_encryption
+from scripts.release_settings import (
+    discover_encryption,
+    runtime_output_arn,
+    verify_object_encryption,
+)
 
 MMDS_CONFIGURATION = {"requireMMDSV2": True}
 
@@ -241,7 +245,7 @@ def harden_runtime(
     stack = cf.stack(clients("cloudformation"), entry["stack_id"])
     outputs = {value["OutputKey"]: value["OutputValue"] for value in stack.get("Outputs", [])}
     runtime_id = outputs.get("AgentRuntimeId")
-    arn = outputs.get("AgentRuntimeArn")
+    arn = runtime_output_arn(outputs, packet["account"], packet["region"])
     if (
         not isinstance(runtime_id, str)
         or arn
@@ -294,7 +298,8 @@ def verify_runtime(clients, packet: dict, plan: dict, stack_info: dict) -> dict:
         agentRuntimeId=runtime_id, endpointName="DEFAULT"
     )
     if (
-        runtime["agentRuntimeArn"] != outputs["AgentRuntimeArn"]
+        runtime["agentRuntimeArn"]
+        != runtime_output_arn(outputs, packet["account"], packet["region"])
         or runtime["roleArn"] != outputs["RuntimeRoleArn"]
     ):
         raise ValueError("Runtime output identity differs from the deployed service")

@@ -9,6 +9,24 @@ STACKS = {"CDKToolkit", "amb-sandbox", "amb-sandbox-MultiAgent", "ambient-agent-
 CAPABILITIES = ["CAPABILITY_NAMED_IAM"]
 
 
+def admin_snapshot(cfn, entry: dict, previous: dict | None) -> dict:
+    current = stack(cfn, entry["stack_id"])
+    states = {"REVIEW_IN_PROGRESS"} if previous is None else {"CREATE_COMPLETE", "UPDATE_COMPLETE"}
+    if (
+        not current
+        or current["StackId"] != entry["stack_id"]
+        or current["StackStatus"] not in states
+    ):
+        raise ValueError("Administrator stack is not in its reviewed state")
+    if current.get("RoleARN") != entry["role_arn"] or parameters(
+        current.get("Parameters", [])
+    ) != parameters(entry["parameters"]):
+        raise ValueError("Administrator stack role or parameters changed")
+    if previous is not None and template(cfn, entry["stack_id"]) != previous:
+        raise ValueError("Existing administrator template changed")
+    return current
+
+
 def capabilities(name: str) -> list[str]:
     if name not in STACKS:
         raise ValueError("Unexpected release stack")

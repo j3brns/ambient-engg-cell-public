@@ -11,6 +11,19 @@ KEY = f"arn:aws:kms:us-east-1:{ACCOUNT}:key/12345678-1234-1234-1234-123456789abc
 
 
 class ReleaseEncryptionTests(unittest.TestCase):
+    def test_runtime_output_accepts_matching_ref_id_and_rejects_mismatch(self):
+        from scripts.release_settings import runtime_output_arn
+
+        runtime_id = "ambient_cell_agent-B1TeTVF2zY"
+        outputs = {"AgentRuntimeId": runtime_id, "AgentRuntimeArn": runtime_id}
+        arn = runtime_output_arn(outputs, "619827396949", "us-east-1")
+        self.assertEqual(
+            arn, f"arn:aws:bedrock-agentcore:us-east-1:619827396949:runtime/{runtime_id}"
+        )
+        outputs["AgentRuntimeArn"] = "other-ABCDEFGHIJ"
+        with self.assertRaises(ValueError):
+            runtime_output_arn(outputs, "619827396949", "us-east-1")
+
     def setUp(self):
         self.s3, self.kms = Mock(), Mock()
         self.clients = {"s3": self.s3, "kms": self.kms}.__getitem__

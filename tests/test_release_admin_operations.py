@@ -113,6 +113,20 @@ class AdminOperationsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             admin._input("boundary", self.directory, self.review)
 
+    def test_update_snapshot_accepts_both_stable_stack_states(self):
+        entry = {"stack_id": self.review["stack_id"], "role_arn": None, "parameters": []}
+        current = {"StackId": entry["stack_id"], "RoleARN": None, "Parameters": []}
+        with (
+            patch.object(cf, "stack") as stack,
+            patch.object(cf, "template", return_value=self.old),
+        ):
+            for status in ("CREATE_COMPLETE", "UPDATE_COMPLETE"):
+                stack.return_value = {**current, "StackStatus": status}
+                self.assertEqual(admin._snapshot(self.cfn, entry, self.old)["StackStatus"], status)
+            stack.return_value = {**current, "StackStatus": "ROLLBACK_COMPLETE"}
+            with self.assertRaisesRegex(ValueError, "reviewed state"):
+                admin._snapshot(self.cfn, entry, self.old)
+
     def test_commissioning_update_allows_only_apply_boundary_document(self):
         old = {
             "Resources": {

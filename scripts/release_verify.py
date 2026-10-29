@@ -99,7 +99,9 @@ def _runtime_target(directory: Path, packet: dict, clients) -> str:
         if stack["StackStatus"] not in ("CREATE_COMPLETE", "UPDATE_COMPLETE"):
             raise ValueError("Runtime stack is not ready")
         outputs = {item["OutputKey"]: item["OutputValue"] for item in stack["Outputs"]}
-        arn = outputs["AgentRuntimeArn"]
+        from scripts.release_settings import runtime_output_arn
+
+        arn = runtime_output_arn(outputs, packet["account"], packet["region"])
     match = re.fullmatch(ARN, arn)
     if not match or match.groups() != (packet["account"], packet["config"]["runtime_name"]):
         raise ValueError("Runtime identity differs from approved selection")

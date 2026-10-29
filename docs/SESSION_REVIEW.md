@@ -121,6 +121,11 @@ Excluding host launcher scripts and bytecode from an ARM64 runtime ZIP also requ
 
 AgentCore's current MMDSv2 requirement is not represented by the CloudFormation Runtime schema or CreateAgentRuntime request,only by UpdateAgentRuntime. Treating stack completion as readiness would therefore create a runtime that cannot be invoked. The release plan now exposes the exact post-create update,binds every repeated setting including explicit platform V1 to the reviewed template,persists intent before the API call and verifies V1,MMDSv2 and DEFAULT endpoint state. A deterministic token does not make an unknown acknowledgement safe to replay; read reconciliation remains mandatory.
 
+The live Runtime CloudFormation handler returned the runtime ID for `Ref`, despite
+the documented ARN return. Readback accepts that ID only when it matches the
+separate runtime ID output, constructs the account/region ARN, and verifies it
+against AgentCore before using it.
+
 
 ## Repeatable release corrections —27 October2026
 
@@ -141,6 +146,15 @@ directly: regional permission-only capacity passing and one ARN/service-conditio
 identity SLR grant. Removing Apply's broad create deny is safe only because the
 same exact document remains its permissions boundary and counterexamples prove all
 other IAM create actions stay outside it.
+
+A subsequent create remained denied. The actionable message was in CloudTrail's
+`responseElements.message`, not its `errorMessage`: AgentCore checked
+`CreateAgentRuntimeEndpoint` against the regional account's `runtime/*` before
+the named runtime existed. The endpoint-create grant now uses a wildcard resource
+with the same regional, CloudFormation-first, stack and logical-ID creation
+conditions to fit the IAM managed-policy size limit; this is broader than an
+account-specific ARN and must be evaluated accordingly. The speculative
+ViaAWSService change was retired.
 
 The first bounded runtime create also showed why initial commissioning and later
 ceiling maintenance need different owners. Recreating the eleven-resource stack
