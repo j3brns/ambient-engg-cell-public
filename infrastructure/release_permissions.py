@@ -269,7 +269,7 @@ def applying(c: dict) -> list[dict]:
             {"StringEquals": {"iam:PassedToService": "bedrock-agentcore.amazonaws.com"}},
         ),
         grant(
-            "bedrock-agentcore:CreateAgentRuntime bedrock-agentcore:CreateAgentRuntimeEndpoint",
+            "bedrock-agentcore:CreateAgentRuntime bedrock-agentcore:CreateAgentRuntimeEndpoint bedrock-agentcore:TagResource",
             "*",
             runtime_create,
         ),
