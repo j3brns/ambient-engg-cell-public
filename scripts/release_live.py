@@ -193,7 +193,12 @@ def runtime_state(directory, packet, plan, clients) -> dict:
         for r in template["Resources"].values()
         if r["Type"] == "AWS::BedrockAgentCore::Runtime"
     )
-    arn, runtime_id = outputs["AgentRuntimeArn"], outputs["AgentRuntimeId"]
+    from scripts.release_settings import runtime_output_arn
+
+    arn, runtime_id = (
+        runtime_output_arn(outputs, packet["account"], packet["region"]),
+        outputs["AgentRuntimeId"],
+    )
     if (
         arn
         != f"arn:aws:bedrock-agentcore:{packet['region']}:{packet['account']}:runtime/{runtime_id}"

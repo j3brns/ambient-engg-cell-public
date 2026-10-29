@@ -182,9 +182,10 @@ def caller_roles(config: dict, platform: dict, clients) -> tuple[dict, dict]:
 
 def ready_runtime(config: dict, packet: dict, clients) -> dict:
     from infrastructure.runtime_access import runtime_role_arn
+    from scripts.release_settings import runtime_output_arn
 
     snapshot = packet["snapshots"][RUNTIME_STACK]
-    arn = snapshot["outputs"]["AgentRuntimeArn"]
+    arn = runtime_output_arn(snapshot["outputs"], config["account"], config["region"])
     runtime_id = arn.rsplit("/", 1)[-1]
     current = clients("bedrock-agentcore-control").get_agent_runtime(agentRuntimeId=runtime_id)
     endpoint = clients("bedrock-agentcore-control").get_agent_runtime_endpoint(

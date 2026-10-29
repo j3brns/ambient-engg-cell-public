@@ -244,6 +244,10 @@ same Region, CloudFormation-first, stack-tag and logical-ID constrained creation
 statement. Its wildcard resource is broader than the named runtime; the exact
 condition and counterexample tests are part of the commissioning review.
 
+Runtime readback validates the CloudFormation runtime ID and accepts `Ref` as
+either that ID or its exact regional ARN; it checks the resulting ARN against
+the AgentCore response before verification or hardening.
+
 `executor_policy_documents` returns the source-owned existing CDK execution policy
 documents for live comparison before delegation. Their BoundaryImmutable,
 NoBoundaryRemoval and NoIamOutsideApplicationRoles denies prevent the passed

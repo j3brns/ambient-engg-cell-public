@@ -121,6 +121,11 @@ Excluding host launcher scripts and bytecode from an ARM64 runtime ZIP also requ
 
 AgentCore's current MMDSv2 requirement is not represented by the CloudFormation Runtime schema or CreateAgentRuntime request,only by UpdateAgentRuntime. Treating stack completion as readiness would therefore create a runtime that cannot be invoked. The release plan now exposes the exact post-create update,binds every repeated setting including explicit platform V1 to the reviewed template,persists intent before the API call and verifies V1,MMDSv2 and DEFAULT endpoint state. A deterministic token does not make an unknown acknowledgement safe to replay; read reconciliation remains mandatory.
 
+The live Runtime CloudFormation handler returned the runtime ID for `Ref`, despite
+the documented ARN return. Readback accepts that ID only when it matches the
+separate runtime ID output, constructs the account/region ARN, and verifies it
+against AgentCore before using it.
+
 
 ## Repeatable release corrections —27 October2026
 

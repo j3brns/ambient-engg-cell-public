@@ -3,6 +3,21 @@
 import re
 
 
+def runtime_output_arn(outputs: dict, account: str, region: str) -> str:
+    """Validate CloudFormation's Ref (ID on current handler) against its runtime ID."""
+    runtime_id = outputs.get("AgentRuntimeId")
+    if runtime_id is None and isinstance(outputs.get("AgentRuntimeArn"), str):
+        runtime_id = outputs["AgentRuntimeArn"].rsplit("/", 1)[-1]
+    if not isinstance(runtime_id, str) or not re.fullmatch(
+        r"[A-Za-z][A-Za-z0-9_]{0,47}-[A-Za-z0-9]{10}", runtime_id
+    ):
+        raise ValueError("Invalid runtime output identity")
+    arn = f"arn:aws:bedrock-agentcore:{region}:{account}:runtime/{runtime_id}"
+    if outputs.get("AgentRuntimeArn") not in (runtime_id, arn):
+        raise ValueError("Runtime ARN output differs from runtime ID")
+    return arn
+
+
 def validate_encryption(value: dict, account: str, region: str) -> None:
     if (
         not isinstance(value, dict)
