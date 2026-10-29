@@ -142,9 +142,14 @@ identity SLR grant. Removing Apply's broad create deny is safe only because the
 same exact document remains its permissions boundary and counterexamples prove all
 other IAM create actions stay outside it.
 
-A subsequent create remained denied with no detailed CloudTrail reason. Replacing
-CalledViaFirst with ViaAWSService did not resolve it; the speculative broadening
-was retired and the previously reviewed condition restored.
+A subsequent create remained denied. The actionable message was in CloudTrail's
+`responseElements.message`, not its `errorMessage`: AgentCore checked
+`CreateAgentRuntimeEndpoint` against the regional account's `runtime/*` before
+the named runtime existed. The endpoint-create grant now uses a wildcard resource
+with the same regional, CloudFormation-first, stack and logical-ID creation
+conditions to fit the IAM managed-policy size limit; this is broader than an
+account-specific ARN and must be evaluated accordingly. The speculative
+ViaAWSService change was retired.
 
 The first bounded runtime create also showed why initial commissioning and later
 ceiling maintenance need different owners. Recreating the eleven-resource stack

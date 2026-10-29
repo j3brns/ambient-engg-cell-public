@@ -165,7 +165,7 @@ def reads(c: dict, action: str) -> list[dict]:
         actions += " sqs:GetQueueAttributes dynamodb:Scan"
         resources += [c["queue_arn"], c["task_table_arn"]]
     if action == "apply":
-        actions += " bedrock-agentcore:UpdateAgentRuntime bedrock-agentcore:DeleteAgentRuntime bedrock-agentcore:CreateAgentRuntimeEndpoint bedrock-agentcore:UpdateAgentRuntimeEndpoint bedrock-agentcore:DeleteAgentRuntimeEndpoint bedrock-agentcore:TagResource bedrock-agentcore:UntagResource bedrock-agentcore:ListTagsForResource"
+        actions += " bedrock-agentcore:UpdateAgentRuntime bedrock-agentcore:DeleteAgentRuntime bedrock-agentcore:UpdateAgentRuntimeEndpoint bedrock-agentcore:DeleteAgentRuntimeEndpoint bedrock-agentcore:TagResource bedrock-agentcore:UntagResource bedrock-agentcore:ListTagsForResource"
     statements = [grant(actions, sorted(set(resources)))]
     if action in ("apply", "verify"):
         statements.append(
@@ -269,7 +269,7 @@ def applying(c: dict) -> list[dict]:
             {"StringEquals": {"iam:PassedToService": "bedrock-agentcore.amazonaws.com"}},
         ),
         grant(
-            "bedrock-agentcore:CreateAgentRuntime",
+            "bedrock-agentcore:CreateAgentRuntime bedrock-agentcore:CreateAgentRuntimeEndpoint",
             "*",
             runtime_create,
         ),

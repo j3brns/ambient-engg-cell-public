@@ -71,6 +71,20 @@ class RuntimeReleasePermissionsTests(unittest.TestCase):
                 "*",
             )
         )
+        wildcard_runtime = f"arn:aws:bedrock-agentcore:us-east-1:{permissions.ACCOUNT}:runtime/*"
+        self.assertTrue(
+            permissions.allows(
+                policy,
+                "bedrock-agentcore:CreateAgentRuntimeEndpoint",
+                wildcard_runtime,
+                create_context,
+            )
+        )
+        self.assertFalse(
+            permissions.allows(
+                policy, "bedrock-agentcore:CreateAgentRuntimeEndpoint", wildcard_runtime, {}
+            )
+        )
         runtime = (
             "arn:aws:bedrock-agentcore:us-east-1:"
             f"{permissions.ACCOUNT}:runtime/ambient_cell_agent-Ab12345678"
