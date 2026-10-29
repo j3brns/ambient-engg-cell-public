@@ -250,6 +250,10 @@ the AgentCore response before verification or hardening.
 The DEFAULT endpoint must be READY and its live version must match the runtime;
 AWS may omit `targetVersion`, but a supplied target must also match.
 
+Agent registration trims only leading and trailing whitespace from a typed runtime
+ARN before enforcing the exact AgentCore ARN shape. Embedded or malformed values
+remain rejected.
+
 `executor_policy_documents` returns the source-owned existing CDK execution policy
 documents for live comparison before delegation. Their BoundaryImmutable,
 NoBoundaryRemoval and NoIamOutsideApplicationRoles denies prevent the passed
