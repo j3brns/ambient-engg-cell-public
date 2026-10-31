@@ -203,7 +203,7 @@ def ready_runtime(config: dict, packet: dict, clients) -> dict:
         or current.get("agentRuntimeArn") != arn
         or current.get("agentRuntimeName") != config["runtime_name"]
         or endpoint.get("liveVersion") != current.get("agentRuntimeVersion")
-        or endpoint.get("targetVersion") != current.get("agentRuntimeVersion")
+        or endpoint.get("targetVersion") not in (None, current.get("agentRuntimeVersion"))
     ):
         raise ValueError("Selected runtime and DEFAULT endpoint must be READY")
     callers, role_ids = caller_roles(config, packet["snapshots"]["amb-sandbox-MultiAgent"], clients)

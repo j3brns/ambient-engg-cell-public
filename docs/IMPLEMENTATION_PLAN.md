@@ -6,7 +6,7 @@ This is the current progress ledger. [The ingestion plan](AMBIENT_INGESTION_PLAN
 
 ## Current position
 
-The current candidate enables the existing agent/Chat/Jobs/handover/S3-tools/signals/schedules feature set through an explicit scoped operational profile. It uses regional Nova Lite, a published guardrail, one exact runtime/default endpoint and two exact existing platform caller ARNs. Source and offline artifacts are prepared; live activation has not occurred. The deployed infrastructure and authenticated10/10 HTTP smoke remain bound to source6d53d3e/preparation40307895496/deployment40309720304. See the [current operational checkpoint](#operational-feature-candidate-27-october-2026) for verification limits and approval gates.
+The current candidate enables the existing agent/Chat/Jobs/handover/S3-tools/signals/schedules feature set through an explicit scoped operational profile. It uses regional Nova Lite, a published guardrail, one exact runtime/default endpoint and two exact existing platform caller ARNs. Source and offline artifacts are prepared; live activation has not occurred. The deployed infrastructure and authenticated10/10 HTTP smoke remain bound to source6d53d3e/preparation40307895496/deployment40309720304. PR33 moves its runtime-ARN registration regression into the platform suite because the default Quality environment intentionally excludes platform SDK dependencies; fresh Linux CI remains required. See the [current operational checkpoint](#operational-feature-candidate-27-october-2026) for verification limits and approval gates.
 
 ### Historical position —25–26 October2026
 

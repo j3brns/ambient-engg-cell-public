@@ -312,7 +312,38 @@ def inspect_identity(cfn, entry: dict, desired: dict) -> dict:
     return observed
 
 
-def inspect_scope(changes, desired, previous) -> None:
+def _in_scope(change, expected, resources, old_resources, allow_conditional) -> bool:
+    logical = change["ResourceChange"]["LogicalResourceId"]
+    return logical in expected or bool(
+        old_resources
+        and allow_conditional
+        and allow_conditional(change["ResourceChange"], resources, old_resources, expected)
+    )
+
+
+def _validate_scope_change(
+    change, resources, previous, old_resources, expected, allow_conditional
+) -> None:
+    logical = change["LogicalResourceId"]
+    if change["ResourceType"] != resources[logical]["Type"]:
+        raise ValueError("Changed resource type differs")
+    if previous is None:
+        if change["Action"] != "Add":
+            raise ValueError("Runtime creation must contain additions only")
+        return
+    if change["Action"] != "Modify":
+        raise ValueError("Update contains deletion, replacement or addition")
+    conditional = change.get("Replacement") != "False" or any(
+        detail["Target"].get("RequiresRecreation") not in (None, "Never")
+        for detail in change["Details"]
+    )
+    if conditional and not (
+        allow_conditional and allow_conditional(change, resources, old_resources, expected)
+    ):
+        raise ValueError("Resource property may require recreation")
+
+
+def inspect_scope(changes, desired, previous, allow_conditional=None) -> None:
     resources = desired["Resources"]
     if previous is not None and set(resources) != set(previous["Resources"]):
         raise ValueError("Resource inventory changed")
@@ -321,26 +352,21 @@ def inspect_scope(changes, desired, previous) -> None:
         if previous is None
         else {name for name in resources if resources[name] != previous["Resources"][name]}
     )
-    if not changes or any(
-        x["ResourceChange"]["LogicalResourceId"] not in expected for x in changes
+    if not changes:
+        raise ValueError("Unexpected or empty resource change scope")
+    old_resources = previous["Resources"] if previous is not None else None
+    if any(
+        not _in_scope(change, expected, resources, old_resources, allow_conditional)
+        for change in changes
     ):
         raise ValueError("Unexpected or empty resource change scope")
     ids = [item["ResourceChange"]["LogicalResourceId"] for item in changes]
     if len(set(ids)) != len(ids) or (previous is None and set(ids) != expected):
         raise ValueError("Incomplete or duplicate change inventory")
     for item in changes:
-        change = item["ResourceChange"]
-        if change["ResourceType"] != resources[change["LogicalResourceId"]]["Type"]:
-            raise ValueError("Changed resource type differs")
-        if previous is None:
-            if change["Action"] != "Add":
-                raise ValueError("Runtime creation must contain additions only")
-        elif change["Action"] != "Modify" or change.get("Replacement") != "False":
-            raise ValueError("Update contains deletion, replacement or addition")
-        if any(
-            d["Target"].get("RequiresRecreation") not in (None, "Never") for d in change["Details"]
-        ):
-            raise ValueError("Resource property may require recreation")
+        _validate_scope_change(
+            item["ResourceChange"], resources, previous, old_resources, expected, allow_conditional
+        )
 
 
 def inspect_toolkit(entry, changes) -> None:
@@ -356,10 +382,12 @@ def inspect_toolkit(entry, changes) -> None:
         raise ValueError("Toolkit update is not boundary-only")
 
 
-def inspect_change(cfn, entry: dict, desired: dict, previous: dict | None) -> dict:
+def inspect_change(
+    cfn, entry: dict, desired: dict, previous: dict | None, allow_conditional=None
+) -> dict:
     observed = inspect_identity(cfn, entry, desired)
     changes = bounded_changes(observed["Changes"])
-    inspect_scope(changes, desired, previous)
+    inspect_scope(changes, desired, previous, allow_conditional)
     inspect_toolkit(entry, changes)
     if "changes" in entry and changes != entry["changes"]:
         raise ValueError("Live change details differ from approved plan")

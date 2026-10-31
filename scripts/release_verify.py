@@ -119,7 +119,7 @@ def _runtime_target(directory: Path, packet: dict, clients) -> str:
         or live.get("status") != "READY"
         or endpoint_state.get("status") != "READY"
         or endpoint_state.get("liveVersion") != live.get("agentRuntimeVersion")
-        or endpoint_state.get("targetVersion") != live.get("agentRuntimeVersion")
+        or endpoint_state.get("targetVersion") not in (None, live.get("agentRuntimeVersion"))
     ):
         raise ValueError("Selected runtime and DEFAULT endpoint are not ready")
     observed = packet["runtime"].get("observed")

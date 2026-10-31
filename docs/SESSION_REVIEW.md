@@ -186,3 +186,5 @@ The prior commissioning design correctly disclosed privileged Apply access,but w
 ## Private repository release authority —27 October2026
 
 GitHub rejected the proposed environment protections on the private repository's current plan. The owner selected a local SSO release path,not public visibility or a review bypass. Each action uses a distinct bounded role trusted by the exact Identity Center permission-set role and bound to its immutable RoleId; role credentials stay in memory and administrator fallback is forbidden. This protects routine role sessions but does not sandbox hostile code running as the local administrator user. Unverified legacy GitHub deploy/destroy trust is a separate issue; do not change it without explicit approval.
+
+PR33 lesson: a regression that imports a platform Lambda module belongs in `checks/platform`, whose runtime check installs platform dependencies. The default Quality suite intentionally uses only the development dependency group; adding an AWS SDK dependency there solely for a platform regression would blur that boundary. Exact-head Linux CI remains the acceptance evidence.

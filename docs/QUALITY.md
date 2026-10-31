@@ -247,6 +247,15 @@ with bucket keys, while IAM/STS/AgentCore administration stays explicitly denied
 Release packet schema3 retires mutable-IAM and GitHub/OIDC-mode runtime packets. Its exact authority object binds local-sso mode and the source SSO role ARN/RoleId to committed commissioning settings; changing those values or resealing an older-mode packet cannot pass verification. Both stages require a stable admin commissioning snapshot, captured fixed-role and service-linked-role identities, and exact runtime trust and shared identity/boundary managed-policy document matching the frozen-scope factory, with no inline runtime policies. Tests reject omitted admin/SLR prerequisites, old schema, IAM-owned runtime stacks, changed model/guardrail/signal/encryption scope, role or boundary drift, and altered admin-review decisions even when packet/file digests are recomputed. Existing source ZIP, content-addressed key, S3 version/checksum/encryption and base-stack invariants remain enforced. These are offline packet checks; live authorization and admin execution require separate acceptance.
 
 Runtime plans also bind the complete API-only MMDSv2 update configuration to the reviewed CloudFormation template and packet. Transaction tests persist intent before UpdateAgentRuntime,reject changed runtime/configuration identities,never replay an unknown acknowledgement,and reconcile an already observed update. Synthesis,plan,live and application-preparation checks require explicit platform V1 and reject omission/V2 drift; live checks also require `requireMMDSV2=true` plus the exact reviewed code,role,environment,lifecycle,network,protocol and READY DEFAULT endpoint. These checks establish configuration state,not successful invocation or model behavior.
+Endpoint readback accepts an omitted `targetVersion` only when the endpoint is
+READY and its `liveVersion` matches the runtime; an explicitly different target
+remains a failure. Tests cover both representations.
+Application plans accept only conditional Lambda-permission replacements caused by
+the function ARN and the CDK bucket deployment change caused solely by sealed
+frontend source keys. Other conditional replacements, additions, deletions and
+recreation-requiring changes remain rejected.
+Dynamic API-method integrations and inline policy documents are accepted only
+when a changed reviewed Lambda function is their recorded CloudFormation cause.
 
 Failed-runtime recovery tests bind the historical packet and executed plan,
 reject any non-terminal or physically retained runtime resource and any AgentCore

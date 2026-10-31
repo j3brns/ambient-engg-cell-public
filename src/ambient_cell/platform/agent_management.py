@@ -181,7 +181,7 @@ def register_agent(user_id: str, body: Dict[str, Any]) -> Dict[str, Any]:
         # anchors the whole string to the actual AgentCore runtime ARN
         # shape: partition, a literal `bedrock-agentcore` service, a
         # region, a 12-digit account id, and a `runtime/<name>` resource.
-        agent_arn = body["agentArn"]
+        agent_arn = body["agentArn"].strip() if isinstance(body["agentArn"], str) else ""
         arn_pattern = re.compile(
             r"^arn:aws[a-zA-Z-]*:bedrock-agentcore:"
             r"[a-z0-9-]+:"
