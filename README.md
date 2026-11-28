@@ -2,6 +2,8 @@
 
 # Ambient Engineering Cell
 
+[Git clone URL](https://github.com/j3brns/ambient-engg-cell-public.git) · [Published documentation](https://j3brns.github.io/ambient-engg-cell-public/)
+
 A team workspace based on the AWS ambient application: signals create durable jobs, agents perform bounded work, and people answer questions or approve consequences. The planned Kiro route on Amazon Bedrock AgentCore adds concurrent engineering from authorised work to reviewed changes.
 
 **Current status: deployed sandbox infrastructure; agent-feature activation under review.** Authenticated read-only smoke passed on the deployed rehearsal. Agent execution remains disabled pending the reviewed operational release. The reviewed release workflow uses local SSO and bounded action roles; the [runbook](docs/RUNBOOK.md#repository-managed-operational-features) owns prepare, plan, apply and verify steps for both CI providers. The [implementation ledger](docs/IMPLEMENTATION_PLAN.md) distinguishes deployed evidence, source checks and outstanding acceptance. Kanban and Kiro integrations remain planned.
