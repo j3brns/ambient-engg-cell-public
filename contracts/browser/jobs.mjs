@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+const a2ui = process.env.A2UI_BROWSER_CONTRACT === "1";
 const server = spawn(
   process.execPath,
   [
@@ -13,6 +14,7 @@ const server = spawn(
     "127.0.0.1",
     "--port",
     "4181",
+    ...(a2ui ? ["--outDir", "../dist/verification/a2ui-site"] : []),
   ],
   {
     cwd: fileURLToPath(new URL("../../frontend", import.meta.url)),
@@ -258,12 +260,103 @@ try {
         method === "POST" && path === "/prod/jobs/job-1/execute",
     );
   const beforeDetail = executeRequests().length;
+  const fixture = [
+    {
+      version: "v0.9.1",
+      createSurface: {
+        surfaceId: "clarification",
+        catalogId:
+          "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
+        sendDataModel: false,
+      },
+    },
+    {
+      version: "v0.9.1",
+      updateComponents: {
+        surfaceId: "clarification",
+        components: [
+          {
+            id: "root",
+            component: "Column",
+            children: ["response", "submit"],
+          },
+          {
+            id: "response",
+            component: "TextField",
+            label: "Agent clarification",
+            variant: "longText",
+            value: { path: "/response" },
+          },
+          {
+            id: "submit",
+            component: "Button",
+            child: "caption",
+            action: {
+              event: {
+                name: "submitClarification",
+                context: { response: { path: "/response" } },
+              },
+            },
+          },
+          {
+            id: "caption",
+            component: "Text",
+            text: "Submit clarification",
+          },
+        ],
+      },
+    },
+  ];
+  const installFixture = (messages) =>
+    page.evaluate((messages) => {
+      window.ambientA2uiFixture = messages;
+    }, messages);
+  if (a2ui) {
+    const invalidComponent = structuredClone(fixture);
+    invalidComponent[1].updateComponents.components[1].component = "Image";
+    const invalidAction = structuredClone(fixture);
+    invalidAction[1].updateComponents.components[2].action.event.name =
+      "navigate";
+    const invalidBinding = structuredClone(fixture);
+    invalidBinding[1].updateComponents.components[2].action.event.context.response.path =
+      "/other";
+    for (const invalid of [
+      fixture.slice(0, 1),
+      invalidComponent,
+      invalidAction,
+      invalidBinding,
+    ]) {
+      await installFixture(invalid);
+      await page.getByRole("button", { name: "Provide Response" }).click();
+      await dialog.getByText("Your Response", { exact: true }).waitFor();
+      await dialog
+        .getByRole("button", { name: "Send Response", exact: true })
+        .waitFor();
+      assert.equal(
+        await dialog
+          .getByRole("button", { name: "Submit clarification" })
+          .count(),
+        0,
+      );
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await dialog.waitFor({ state: "hidden" });
+      assert.equal(executeRequests().length, beforeDetail);
+    }
+  }
+  await installFixture(fixture);
   await page.getByRole("button", { name: "Provide Response" }).click();
+  await dialog
+    .getByText(a2ui ? "Agent clarification" : "Your Response", { exact: true })
+    .waitFor();
   await dialog
     .getByPlaceholder("Enter your response here...")
     .fill("Detail approval");
+  if (a2ui) await capture(page, "jobs-a2ui-clarification");
   await dialog
-    .getByRole("button", { name: "Send Response", exact: true })
+    .getByRole("button", {
+      name: a2ui ? "Submit clarification" : "Send Response",
+      exact: true,
+    })
     .press("Enter");
   await dialog.waitFor({ state: "hidden" });
   assert.deepEqual(
@@ -280,6 +373,11 @@ try {
   );
   assert.equal(executeRequests().length, beforeDetail + 1);
   checks.push("detail response submits once and reload reflects server state");
+  checks.push(
+    a2ui
+      ? "A2UI fixture renders and incomplete, unsupported, or misbound input falls back"
+      : "standard build ignores a valid A2UI fixture",
+  );
   await page.getByRole("button", { name: "Back to Jobs" }).click();
   await page.getByText("Job Management", { exact: true }).waitFor();
   checks.push("detail navigation returns to jobs list");

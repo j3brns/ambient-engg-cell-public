@@ -138,6 +138,8 @@ ambient-frontend:
   - npm ci
   - npx --no-install playwright install --with-deps chromium
   - npm test
+  - (cd ../../frontend && VITE_A2UI_PROTOTYPE=1 npm run build -- --outDir ../dist/verification/a2ui-site)
+  - A2UI_BROWSER_CONTRACT=1 node jobs.mjs
   artifacts:
     when: always
     paths:

@@ -193,6 +193,8 @@ Prove on-premises GitLab routing, DNS, TLS trust and least-privilege repository 
 
 ## 10. UI and communications
 
+The local A2UI clarification prototype maps one v0.9.1 surface to the existing Jobs detail controls. The accepted component graph binds one text field to `/response` and one submit action to the existing `humanResponse` request. Job selection, authentication, and submission stay application-owned. Invalid fixtures fall back to the standard clarification form. A build-time switch keeps this fixture path out of standard builds. Live agent-supplied surfaces require a separate server-side handover contract.
+
 Board columns project lifecycle states; they are not the execution lock. Cards display parent/dependency links, repository, mode, stage, pending question, evidence and MR.
 
 Plan approval queues implementation automatically. Change review is distinct from plan review. Answers do not expand authority. Conflicting writes return a version conflict and refresh the view.
