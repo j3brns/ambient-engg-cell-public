@@ -239,6 +239,27 @@ try {
     "daily at 9am",
   );
   checks.push("scheduled create dialog submits schedule payload");
+  const listRespond = page
+    .getByRole("button", { name: "Respond", exact: true })
+    .first();
+  await listRespond.click();
+  const listResponse = dialog.getByPlaceholder("Enter your response here...");
+  const listSubmit = dialog.getByRole("button", {
+    name: "Send Response",
+    exact: true,
+  });
+  await listResponse.fill("Stale approval");
+  await listSubmit.click();
+  await dialog
+    .getByText("This clarification is no longer pending.", { exact: false })
+    .waitFor();
+  assert.equal(await listResponse.inputValue(), "Stale approval");
+  assert.equal(await listSubmit.isDisabled(), true);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  checks.push(
+    "list clarification conflict keeps its draft and disables repeat submission",
+  );
   await page
     .getByRole("button", { name: "Respond", exact: true })
     .first()
@@ -250,7 +271,10 @@ try {
   await dialog.waitFor({ state: "hidden" });
   assert(
     requests.some(
-      (r) => r.method === "POST" && r.path === "/prod/jobs/job-1/execute",
+      (r) =>
+        r.method === "POST" &&
+        r.path === "/prod/jobs/job-1/execute" &&
+        JSON.parse(r.body).humanResponse === "Approved",
     ),
   );
   checks.push("human response dialog submits execution");
@@ -275,13 +299,16 @@ try {
   assert.equal(await defaultSubmit.isDisabled(), true);
   await responseInput.fill("Stale approval");
   await defaultSubmit.click();
-  await dialog.getByText(/Execution failed: .*status 409/).waitFor();
+  await dialog
+    .getByText("This clarification is no longer pending.", { exact: false })
+    .waitFor();
   assert.equal(await responseInput.inputValue(), "Stale approval");
+  assert.equal(await defaultSubmit.isDisabled(), true);
   assert.deepEqual(JSON.parse(executeRequests().at(-1).body), {
     humanResponse: "Stale approval",
     expectedHandoverRevision: now,
   });
-  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
   await dialog.waitFor({ state: "hidden" });
   assert.equal(executeRequests().length, beforeDetail + 1);
   checks.push(

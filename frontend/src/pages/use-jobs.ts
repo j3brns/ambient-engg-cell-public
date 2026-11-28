@@ -272,10 +272,23 @@ export function useJobs() {
         setExecutingTask(
           selectedItems.find((t) => t.jobId === variables.jobId) || null
         );
+      } else if ("status" in error && error.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ["jobs"] });
+        queryClient.invalidateQueries({ queryKey: ["all-jobs-for-counts"] });
+        queryClient.invalidateQueries({ queryKey: ["job", variables.jobId] });
       }
       console.error("Job execution failed:", error);
     },
   });
+  const clarificationConflict =
+    !!executeTaskMutation.variables?.expectedHandoverRevision &&
+    executeTaskMutation.error !== null &&
+    "status" in executeTaskMutation.error &&
+    executeTaskMutation.error.status === 409;
+  const executionError = clarificationConflict
+    ? "This clarification is no longer pending. Copy your draft before closing, then review the latest job."
+    : executeTaskMutation.error &&
+      `Execution failed: ${executeTaskMutation.error.message}`;
   const deleteTaskMutation = useMutation({
     mutationFn: (jobId: string) => apiClient.multiAgentClient.deleteTask(jobId),
     onSuccess: (_, deletedTaskId) => {
@@ -337,7 +350,11 @@ export function useJobs() {
   };
   const handleRunExecution = () => {
     if (executingTask) {
-      if (executingTask.requiresAction && !humanResponse.trim()) return;
+      if (
+        clarificationConflict ||
+        (executingTask.requiresAction && !humanResponse.trim())
+      )
+        return;
       executeTaskMutation.mutate({
         jobId: executingTask.jobId,
         humanResponse: humanResponse || undefined,
@@ -433,6 +450,8 @@ export function useJobs() {
     taskLogs,
     createTaskMutation,
     executeTaskMutation,
+    clarificationConflict,
+    executionError,
     deleteTaskMutation,
     resetForm,
     handleCreateTask,

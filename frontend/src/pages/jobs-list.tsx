@@ -24,6 +24,8 @@ export default function JobsList({
   handleViewTask,
   createTaskMutation,
   executeTaskMutation,
+  clarificationConflict,
+  executionError,
   deleteTaskMutation,
   handleCreateTask,
   handleExecuteTask,
@@ -61,6 +63,8 @@ export default function JobsList({
   | "handleViewTask"
   | "createTaskMutation"
   | "executeTaskMutation"
+  | "clarificationConflict"
+  | "executionError"
   | "deleteTaskMutation"
   | "handleCreateTask"
   | "handleExecuteTask"
@@ -362,6 +366,8 @@ export default function JobsList({
           <JobDialogs
             createTaskMutation={createTaskMutation}
             executeTaskMutation={executeTaskMutation}
+            clarificationConflict={clarificationConflict}
+            executionError={executionError}
             handleCreateTask={handleCreateTask}
             handleRunExecution={handleRunExecution}
             agentOptions={agentOptions}
