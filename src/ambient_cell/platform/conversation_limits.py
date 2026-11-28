@@ -13,6 +13,13 @@ MAX_MESSAGES = 16
 MAX_MESSAGE_BYTES = 16384
 
 
+def validate_message_content(content: object) -> None:
+    if not isinstance(content, str) or len(content.encode("utf-8")) > MAX_MESSAGE_BYTES:
+        raise ConversationLimitError(
+            f"Conversation message exceeds {MAX_MESSAGE_BYTES} UTF-8 bytes; start a shorter turn"
+        )
+
+
 def bounded_append(request: dict, *, reserve: int = 0) -> dict:
     """Reject oversize turns and conditionally cap aggregate item growth.
 
@@ -23,11 +30,7 @@ def bounded_append(request: dict, *, reserve: int = 0) -> dict:
     if not messages or reserve < 0 or len(messages) + reserve > MAX_MESSAGES:
         raise ConversationLimitError("Conversation requires between one and sixteen messages")
     for message in messages:
-        content = message.get("content")
-        if not isinstance(content, str) or len(content.encode("utf-8")) > MAX_MESSAGE_BYTES:
-            raise ConversationLimitError(
-                "Conversation message exceeds 16384 UTF-8 bytes; start a shorter turn"
-            )
+        validate_message_content(message.get("content"))
         metadata = {key: value for key, value in message.items() if key != "content"}
         if len(json.dumps(metadata, ensure_ascii=False).encode("utf-8")) > 1024:
             raise ConversationLimitError("Conversation message metadata exceeds size limit")

@@ -111,6 +111,32 @@ def test_clarification_requires_revision_and_text(clarification_request, revisio
     effects.sqs.send_message.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    "suffix,status_code,error",
+    [("", 202, None), ("a", 400, "UTF-8 bytes"), ("\ud800", 400, "valid UTF-8 text")],
+    ids=["max-bytes", "over-limit", "invalid-unicode"],
+)
+def test_clarification_checks_utf8_limit_before_claim(
+    clarification_request, suffix, status_code, error
+):
+    from ambient_cell.platform.conversation_limits import MAX_MESSAGE_BYTES
+
+    api, event, effects = clarification_request
+    text = "\N{LATIN SMALL LETTER E WITH ACUTE}" * (MAX_MESSAGE_BYTES // 2) + suffix
+    event["body"] = json.dumps({"humanResponse": text, "expectedHandoverRevision": "revision"})
+    response = api.handle_api_enqueue(event)
+    assert response["statusCode"] == status_code
+    if error is None:
+        effects.table.update_item.assert_called_once()
+        effects.human.assert_called_once_with("s", "a", text, user_id="u")
+        effects.sqs.send_message.assert_called_once()
+    else:
+        assert error in json.loads(response["body"])["error"]
+        effects.table.update_item.assert_not_called()
+        effects.human.assert_not_called()
+        effects.sqs.send_message.assert_not_called()
+
+
 def test_cached_clarification_replay_skips_the_revision_claim(clarification_request, monkeypatch):
     api, event, effects = clarification_request
     saved = {}

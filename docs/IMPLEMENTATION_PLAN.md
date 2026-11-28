@@ -90,6 +90,8 @@ Replacement evidence supersedes the earlier calculator counts:68 tooling,194 pla
 
 ## Queued A2UI prototype
 
+An offline admission regression covers invalid Unicode and the existing message byte limit for versioned clarifications. Input rejected at this boundary leaves the handover available for a corrected submission.
+
 The local fixture trial uses a build-time opt-in and renders one scripted v0.9.1 clarification surface with the existing Jobs controls. A local adapter validates the fixed component graph and the text-only action binding. The standard React SDK remains blocked by its dependency audit. The fixture leaves server contracts unchanged. See the [local test procedure](DEVELOPMENT.md#locked-setup).
 
 Versioned clarification conflicts keep the draft in the open list or detail dialog, disable repeat submission, and refresh the job behind the dialog. The mocked Jobs browser contract checks both dialogs and subsequent explicit reopening.
