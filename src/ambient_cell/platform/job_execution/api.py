@@ -39,7 +39,11 @@ from ambient_cell.platform.job_execution.clients import (
 )
 from ambient_cell.platform.job_execution.conversation_store import append_human_turn
 from ambient_cell.platform.job_execution.response import api_response
-from ambient_cell.platform.job_execution.status import claim_handover, update_task_status
+from ambient_cell.platform.job_execution.status import (
+    claim_handover,
+    record_handover_delivery,
+    update_task_status,
+)
 
 logger = Logger(service="job-execution", level="INFO", child=True)
 metrics = Metrics(namespace="AmbientAgents", service="job-execution")
@@ -66,6 +70,31 @@ _idempotency_config = IdempotencyConfig(
     raise_on_no_idempotency_key=False,
     use_local_cache=True,
 )
+
+
+def _send_job_message(
+    job_id: str, user_id: str, message_body: str, *, revision: Optional[str]
+) -> None:
+    if revision is not None:
+        record_handover_delivery(job_id, user_id, revision)
+    queued = sqs_client.send_message(
+        QueueUrl=JOB_EXECUTION_QUEUE_URL,
+        MessageBody=message_body,
+    )
+    if revision is not None:
+        correlation = {"jobId": job_id}
+        try:
+            message_id = queued["MessageId"]
+            if not isinstance(message_id, str) or not message_id:
+                raise ValueError("Queue response has no message identifier")
+            correlation["messageId"] = message_id
+            record_handover_delivery(job_id, user_id, revision, message_id=message_id)
+        except Exception as exc:  # pylint: disable=broad-except
+            # SQS already accepted the message, so preserve the 202 and its trace cache.
+            logger.warning(
+                "Handover receipt acknowledgement failed",
+                extra={**correlation, "error_type": type(exc).__name__},
+            )
 
 
 def _enqueue_once(
@@ -109,10 +138,7 @@ def _enqueue_once(
                 "userId": user_id,
             }
         )
-        sqs_client.send_message(
-            QueueUrl=JOB_EXECUTION_QUEUE_URL,
-            MessageBody=message_body,
-        )
+        _send_job_message(job_id, user_id, message_body, revision=expected_handover_revision)
         metrics.add_metric(name="JobEnqueued", unit=MetricUnit.Count, value=1)
         return {
             "status": "busy",

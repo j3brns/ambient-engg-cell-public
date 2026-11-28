@@ -52,6 +52,7 @@ def clarification_request(monkeypatch):
     }
     effects.table.update_item.return_value = {"Attributes": {"sessionId": "s", "agentId": "a"}}
     effects.table.meta.client.exceptions.ConditionalCheckFailedException = ConditionalConflict
+    effects.sqs.send_message.return_value = {"MessageId": "message-17"}
     monkeypatch.setattr(api, "task_table", effects.table)
     monkeypatch.setattr(status, "task_table", effects.table)
     monkeypatch.setattr(api, "append_human_turn", effects.human)
@@ -77,9 +78,13 @@ def test_clarification_admission_claims_exact_revision_before_side_effects(clari
         "table.get_item",
         "table.update_item",
         "human",
+        "table.update_item",
         "sqs.send_message",
+        "table.update_item",
     ]
-    update = effects.table.update_item.call_args.kwargs
+    update, sending, acknowledged = [
+        call.kwargs for call in effects.table.update_item.call_args_list
+    ]
     assert update["Key"] == {"jobId": "j"}
     assert update["ReturnValues"] == "ALL_OLD"
     assert update["ConditionExpression"] == (
@@ -90,6 +95,29 @@ def test_clarification_admission_claims_exact_revision_before_side_effects(clari
     )
     assert update["ExpressionAttributeValues"][":cleared"] is False
     assert update["ExpressionAttributeValues"][":busy"] == "busy"
+    assert "handoverDelivery = :receipt" in update["UpdateExpression"]
+    claimed = update["ExpressionAttributeValues"][":receipt"]
+    assert claimed == {
+        "revision": "revision",
+        "phase": "claimed",
+        "recordedAt": update["ExpressionAttributeValues"][":now"],
+    }
+    for receipt_update, prior_phase, phase in (
+        (sending, "claimed", "sending"),
+        (acknowledged, "sending", "acknowledged"),
+    ):
+        assert receipt_update["UpdateExpression"] == "SET handoverDelivery = :receipt"
+        assert receipt_update["ConditionExpression"] == (
+            Attr("userId").eq("u")
+            & Attr("handoverDelivery.revision").eq("revision")
+            & Attr("handoverDelivery.phase").eq(prior_phase)
+        )
+        receipt = receipt_update["ExpressionAttributeValues"][":receipt"].copy()
+        assert receipt.pop("recordedAt")
+        expected = {"phase": phase, "revision": "revision"}
+        if phase == "acknowledged":
+            expected["messageId"] = "message-17"
+        assert receipt == expected
 
     effects.table.update_item.side_effect = ConditionalConflict
     response = api.handle_api_enqueue(event)
@@ -97,6 +125,43 @@ def test_clarification_admission_claims_exact_revision_before_side_effects(clari
     assert json.loads(response["body"]) == {"error": "Clarification is no longer pending"}
     effects.human.assert_called_once_with("s", "a", "Paris", user_id="u")
     effects.sqs.send_message.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "failure,expected_status,update_count,send_count",
+    [("human", 500, 1, 0), ("sending", 500, 2, 0), ("sqs", 500, 2, 1), ("ack", 202, 3, 1)],
+)
+def test_clarification_delivery_failure_leaves_conservative_evidence(
+    clarification_request, monkeypatch, failure, expected_status, update_count, send_count
+):
+    api, event, effects = clarification_request
+    logger = Mock()
+    monkeypatch.setattr(api, "logger", logger)
+    claim = effects.table.update_item.return_value
+    if failure == "human":
+        effects.human.side_effect = TimeoutError
+    elif failure == "sending":
+        effects.table.update_item.side_effect = [claim, TimeoutError]
+    elif failure == "sqs":
+        effects.sqs.send_message.side_effect = TimeoutError
+    else:
+        effects.table.update_item.side_effect = [claim, {}, ConditionalConflict]
+
+    result = api.handle_api_enqueue(event)
+    assert result["statusCode"] == expected_status
+    assert effects.table.update_item.call_count == update_count
+    assert effects.sqs.send_message.call_count == send_count
+    if failure == "sqs":
+        receipt = effects.table.update_item.call_args.kwargs["ExpressionAttributeValues"][
+            ":receipt"
+        ]
+        assert receipt["phase"] == "sending"
+        assert "messageId" not in receipt
+    if failure == "ack":
+        logger.warning.assert_called_once_with(
+            "Handover receipt acknowledgement failed",
+            extra={"jobId": "j", "messageId": "message-17", "error_type": "ConditionalConflict"},
+        )
 
 
 @pytest.mark.parametrize(
@@ -127,7 +192,12 @@ def test_clarification_checks_utf8_limit_before_claim(
     response = api.handle_api_enqueue(event)
     assert response["statusCode"] == status_code
     if error is None:
-        effects.table.update_item.assert_called_once()
+        claims = [
+            call
+            for call in effects.table.update_item.call_args_list
+            if call.kwargs.get("ReturnValues") == "ALL_OLD"
+        ]
+        assert len(claims) == 1
         effects.human.assert_called_once_with("s", "a", text, user_id="u")
         effects.sqs.send_message.assert_called_once()
     else:
@@ -160,5 +230,5 @@ def test_cached_clarification_replay_skips_the_revision_claim(clarification_requ
     assert first["statusCode"] == 202
     effects.table.update_item.side_effect = ConditionalConflict
     assert api.handle_api_enqueue(event) == first
-    effects.table.update_item.assert_called_once()
+    assert effects.table.update_item.call_count == 3
     effects.sqs.send_message.assert_called_once()

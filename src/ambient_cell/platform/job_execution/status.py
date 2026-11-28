@@ -45,10 +45,14 @@ def update_task_status(job_id: str, status: str, error_message: Optional[str] = 
 
 def claim_handover(job_id: str, user_id: str, revision: str) -> Optional[Dict[str, Any]]:
     """Consume the exact interrupted revision before admitting a clarification."""
+    now = datetime.utcnow().isoformat()
     try:
         result = task_table.update_item(
             Key={"jobId": job_id},
-            UpdateExpression="SET #status = :busy, requiresAction = :cleared, updatedAt = :now",
+            UpdateExpression=(
+                "SET #status = :busy, requiresAction = :cleared, updatedAt = :now, "
+                "handoverDelivery = :receipt"
+            ),
             ConditionExpression=(
                 Attr("userId").eq(user_id)
                 & Attr("status").eq("interrupted")
@@ -59,13 +63,39 @@ def claim_handover(job_id: str, user_id: str, revision: str) -> Optional[Dict[st
             ExpressionAttributeValues={
                 ":busy": "busy",
                 ":cleared": False,
-                ":now": datetime.utcnow().isoformat(),
+                ":now": now,
+                ":receipt": {"revision": revision, "phase": "claimed", "recordedAt": now},
             },
             ReturnValues="ALL_OLD",
         )
     except task_table.meta.client.exceptions.ConditionalCheckFailedException:
         return None
     return result["Attributes"]
+
+
+def record_handover_delivery(
+    job_id: str, user_id: str, revision: str, *, message_id: Optional[str] = None
+) -> None:
+    """Advance only this admission's receipt without changing worker-owned state."""
+    phase = "acknowledged" if message_id else "sending"
+    previous = "sending" if message_id else "claimed"
+    receipt = {
+        "revision": revision,
+        "phase": phase,
+        "recordedAt": datetime.utcnow().isoformat(),
+    }
+    if message_id:
+        receipt["messageId"] = message_id
+    task_table.update_item(
+        Key={"jobId": job_id},
+        UpdateExpression="SET handoverDelivery = :receipt",
+        ConditionExpression=(
+            Attr("userId").eq(user_id)
+            & Attr("handoverDelivery.revision").eq(revision)
+            & Attr("handoverDelivery.phase").eq(previous)
+        ),
+        ExpressionAttributeValues={":receipt": receipt},
+    )
 
 
 def append_execution_log(job_id: str, level: str, message: str) -> None:
