@@ -32,6 +32,8 @@ export default function JobDetail({
   handleBackToTasks,
   taskLogs,
   executeTaskMutation,
+  clarificationConflict,
+  executionError,
   handleExecuteTask,
   handleRunExecution,
   getStatusColor,
@@ -51,6 +53,8 @@ export default function JobDetail({
   | "handleBackToTasks"
   | "taskLogs"
   | "executeTaskMutation"
+  | "clarificationConflict"
+  | "executionError"
   | "handleExecuteTask"
   | "handleRunExecution"
   | "getStatusColor"
@@ -343,13 +347,14 @@ export default function JobDetail({
                     variant="link"
                     onClick={() => setShowExecuteModal(false)}
                   >
-                    Cancel
+                    {clarificationConflict ? "Close" : "Cancel"}
                   </Button>
                   <Button
                     variant="primary"
                     onClick={handleRunExecution}
                     disabled={
-                      executingTask?.requiresAction && !humanResponse.trim()
+                      clarificationConflict ||
+                      (executingTask?.requiresAction && !humanResponse.trim())
                     }
                     loading={executeTaskMutation.isPending}
                   >
@@ -433,11 +438,7 @@ export default function JobDetail({
                 </Alert>
               )}
 
-              {executeTaskMutation.error && (
-                <Alert type="error">
-                  Execution failed: {executeTaskMutation.error.message}
-                </Alert>
-              )}
+              {executionError && <Alert type="error">{executionError}</Alert>}
             </SpaceBetween>
           </Modal>
         </SpaceBetween>

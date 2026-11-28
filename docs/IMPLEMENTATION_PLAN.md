@@ -92,6 +92,8 @@ Replacement evidence supersedes the earlier calculator counts:68 tooling,194 pla
 
 The local fixture trial uses a build-time opt-in and renders one scripted v0.9.1 clarification surface with the existing Jobs controls. A local adapter validates the fixed component graph and the text-only action binding. The standard React SDK remains blocked by its dependency audit. The fixture leaves server contracts unchanged. See the [local test procedure](DEVELOPMENT.md#locked-setup).
 
+Versioned clarification conflicts keep the draft in the open list or detail dialog, disable repeat submission, and refresh the job behind the dialog. The mocked Jobs browser contract checks both dialogs and subsequent explicit reopening.
+
 First scope: render one job clarification form from a validated declarative payload and submit through the existing authenticated handover API. Keep navigation, identity, persisted job state and approval authority application-owned. Define an approved component/action catalogue, bounded payloads and a pinned renderer/protocol pair before implementation. The agent supplies task content; it cannot supply executable code, arbitrary navigation or its own authority.
 
 Go/no-go: schema/unknown-component rejection; tenant/user/job/revision checks at submission; stale and duplicate actions handled deterministically; refresh/reconnect restores recorded state; conventional form fallback remains usable; keyboard/accessibility and normal HTTP browser review pass. Use scripted agent payloads and mocked APIs. Skills may later select the handover procedure; this spike does not add a skill loader, change orchestration or grant mutation permissions.
