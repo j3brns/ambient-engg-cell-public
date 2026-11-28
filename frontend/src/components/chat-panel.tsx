@@ -49,6 +49,8 @@ export interface ChatPanelProps {
   disabled?: boolean;
   /** Message shown below the composer when disabled. */
   disabledReason?: string;
+  /** Disable sending while keeping the draft available for review or copying. */
+  sendBlockedReason?: string;
 }
 
 /** Poll every 3s while the agent is still working. */
@@ -63,6 +65,7 @@ export default function ChatPanel({
   maxHeight,
   disabled = false,
   disabledReason,
+  sendBlockedReason,
 }: ChatPanelProps) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -134,7 +137,8 @@ export default function ChatPanel({
 
   const handleSend = async () => {
     const text = draft.trim();
-    if (!text || sending || status === "busy" || disabled) return;
+    if (!text || sending || status === "busy" || disabled || sendBlockedReason)
+      return;
     setSending(true);
 
     // Optimistically append the user's message to the cached conversation so
@@ -237,7 +241,11 @@ export default function ChatPanel({
   const agentLabel = conversation?.agentName?.trim() || "Agent";
 
   const canSend =
-    !disabled && !sending && status !== "busy" && draft.trim().length > 0;
+    !disabled &&
+    !sendBlockedReason &&
+    !sending &&
+    status !== "busy" &&
+    draft.trim().length > 0;
 
   const scrollStyle = useMemo<React.CSSProperties>(
     () => ({
@@ -408,9 +416,13 @@ export default function ChatPanel({
             textAlign: "center",
           }}
         >
-          {disabled && disabledReason
-            ? disabledReason
-            : "Press Enter to send, Shift+Enter for a new line"}
+          {sendBlockedReason ? (
+            <span role="alert">{sendBlockedReason}</span>
+          ) : disabled && disabledReason ? (
+            disabledReason
+          ) : (
+            "Press Enter to send, Shift+Enter for a new line"
+          )}
         </div>
       </div>
     </div>

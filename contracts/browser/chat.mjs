@@ -50,6 +50,7 @@ let jobStatus = "interrupted";
 const checks = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const now = new Date().toISOString();
+let jobRevision = now;
 const agent = {
   agentId: "agent-1",
   userId: "test",
@@ -175,6 +176,15 @@ await page.route("**/*", async (route) => {
     });
   }
   if (u.pathname === "/prod/jobs/job-1/execute") {
+    if (
+      route.request().postDataJSON().humanResponse === "Stale clarification"
+    ) {
+      jobRevision = new Date(Date.parse(now) + 1000).toISOString();
+      return route.fulfill({
+        status: 409,
+        json: { error: "Clarification is no longer pending" },
+      });
+    }
     jobStatus = "completed";
     conversationMessages = [
       ...conversationMessages,
@@ -206,6 +216,7 @@ await page.route("**/*", async (route) => {
         ...job,
         status: jobStatus,
         requiresAction: jobStatus === "interrupted",
+        updatedAt: jobRevision,
       };
       break;
     case "/prod/signals":
@@ -289,13 +300,28 @@ try {
   await page.goto("http://127.0.0.1:4178/#/jobs?jobId=job-1");
   const jobComposer = page.getByPlaceholder("Answer the agent's question...");
   await jobComposer.waitFor();
+  await jobComposer.fill("Stale clarification");
+  await jobComposer.press("Enter");
+  await page
+    .getByRole("alert")
+    .filter({ hasText: "This clarification is no longer pending." })
+    .waitFor();
+  assert.equal(await jobComposer.inputValue(), "Stale clarification");
+  assert.equal(
+    await page.getByRole("button", { name: "Send message" }).isDisabled(),
+    true,
+  );
+  await jobComposer.press("Enter");
+  assert.equal(
+    requests.filter((r) => r.path === "/prod/jobs/job-1/execute").length,
+    1,
+  );
+  await page.reload();
+  await jobComposer.waitFor();
+  assert.equal(await jobComposer.inputValue(), "");
   await jobComposer.fill("Approve details");
   await jobComposer.press("Enter");
   await page.getByText("Job continuation accepted", { exact: true }).waitFor();
-  assert.deepEqual(
-    requests.find((r) => r.path === "/prod/jobs/job-1/execute").body,
-    { humanResponse: "Approve details", expectedHandoverRevision: now },
-  );
   await page.reload();
   const freshJobComposer = page.getByPlaceholder(/^Message /);
   await freshJobComposer.fill("Fresh job prompt");
@@ -310,11 +336,16 @@ try {
       .filter((r) => r.path === "/prod/jobs/job-1/execute")
       .map((r) => r.body),
     [
-      { humanResponse: "Approve details", expectedHandoverRevision: now },
+      { humanResponse: "Stale clarification", expectedHandoverRevision: now },
+      {
+        humanResponse: "Approve details",
+        expectedHandoverRevision: jobRevision,
+      },
       { humanResponse: "Fresh job prompt" },
     ],
   );
   checks.push(
+    "a stale inline clarification retains its draft, blocks resending and requires reopening",
     "interrupted job chat sends a revision and fresh job chat omits it",
   );
   assert.deepEqual(errors, []);

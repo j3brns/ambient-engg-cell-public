@@ -1,6 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 import { apiClient } from "../common/api-client/api-clients";
+import { useState } from "react";
 import {
   Alert,
   Badge,
@@ -69,6 +70,7 @@ export default function JobDetail({
   | "setHumanResponse"
   | "specificTask"
 > & { specificTask: Job }) {
+  const [conflictedJobId, setConflictedJobId] = useState<string>();
   const clarification = executingTask?.requiresAction
     ? readClarificationSurface()
     : undefined;
@@ -210,8 +212,14 @@ export default function JobDetail({
                   id: "conversation",
                   content: specificTask.sessionId ? (
                     <ChatPanel
+                      key={specificTask.jobId}
                       sessionId={specificTask.sessionId}
                       status={jobStatusToChatStatus(specificTask)}
+                      sendBlockedReason={
+                        conflictedJobId === specificTask.jobId
+                          ? "This clarification is no longer pending. Copy your draft, then reopen the job to review the latest state."
+                          : undefined
+                      }
                       onSendMessage={async (message) => {
                         // Sending on a job-detail chat calls the existing
                         // execute endpoint. For an interrupted job we
@@ -221,16 +229,33 @@ export default function JobDetail({
                         // execution with the message as the new prompt via
                         // a conversation-store append + execute, matching
                         // the previous behaviour.
-                        await apiClient.multiAgentClient.executeTask(
-                          specificTask.jobId,
-                          {
-                            humanResponse: message,
-                            expectedHandoverRevision:
-                              specificTask.status === "interrupted"
-                                ? specificTask.updatedAt
-                                : undefined,
+                        const expectedHandoverRevision =
+                          specificTask.status === "interrupted"
+                            ? specificTask.updatedAt
+                            : undefined;
+                        try {
+                          await apiClient.multiAgentClient.executeTask(
+                            specificTask.jobId,
+                            {
+                              humanResponse: message,
+                              expectedHandoverRevision,
+                            }
+                          );
+                        } catch (error) {
+                          if (
+                            expectedHandoverRevision &&
+                            error instanceof Error &&
+                            "status" in error &&
+                            error.status === 409
+                          ) {
+                            setConflictedJobId(specificTask.jobId);
+                            void queryClient.invalidateQueries({
+                              queryKey: ["job", specificTask.jobId],
+                              refetchType: "none",
+                            });
                           }
-                        );
+                          throw error;
+                        }
                         // Optimistically mark the job busy so the panel
                         // locks its composer; the polling effect above
                         // will refresh the real status.
