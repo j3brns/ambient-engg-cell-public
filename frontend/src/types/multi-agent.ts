@@ -41,6 +41,17 @@ export interface Job {
   finalResult?: string;
   errorMessage?: string;
   executionLogs?: TaskExecutionLog[];
+  handoverDelivery?: HandoverDelivery;
+}
+
+export interface HandoverDelivery {
+  phase: "claimed" | "sending" | "acknowledged";
+  revision: string;
+  recordedAt: string;
+  admissionId?: string;
+  messageId?: string;
+  observedMessageId?: string;
+  observedAt?: string;
 }
 
 export type TaskStatus =

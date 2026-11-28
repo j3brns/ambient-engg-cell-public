@@ -217,6 +217,8 @@ Native terminal attachment is lower priority. Retain runtime/session/shell refer
 
 ### Board state projection
 
+Jobs detail shows the latest clarification delivery receipt when it has a recognised phase, a revision and a valid recorded timestamp. The read-only panel labels the queue acknowledgement and worker observation separately and displays their available identifiers and UTC timestamps. The job status remains the source for the execution outcome. The panel exposes no clarification text or recovery action.
+
 | State | Entry and exit |
 | --- | --- |
 | Backlog | Editable intent; Ready requests admission under the selected mode |

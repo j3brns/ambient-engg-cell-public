@@ -39,6 +39,8 @@ const errors = [];
 const requests = [];
 const blocked = [];
 let detailResponded = false;
+let queueAcknowledged = false;
+let malformedReceipt = false;
 page.on("pageerror", (e) => errors.push(e.message));
 const now = new Date().toISOString();
 const agent = {
@@ -168,8 +170,31 @@ await page.route("**/*", async (route) => {
       break;
     case "/prod/jobs/job-1":
       data = detailResponded
-        ? { ...job, status: "completed", requiresAction: false }
-        : job;
+        ? {
+            ...job,
+            status: "completed",
+            requiresAction: false,
+            handoverDelivery: {
+              revision: now,
+              phase: queueAcknowledged ? "acknowledged" : "sending",
+              recordedAt: "2026-11-28T21:00:00",
+              admissionId: "admission-17",
+              messageId: queueAcknowledged ? "sender-message-17" : undefined,
+              observedMessageId: "worker-message-17",
+              observedAt: "2026-11-28T21:00:01",
+              responseText: "internal response must not appear",
+            },
+          }
+        : malformedReceipt
+          ? {
+              ...job,
+              handoverDelivery: {
+                revision: now,
+                phase: "sending",
+                recordedAt: "invalid timestamp",
+              },
+            }
+          : job;
       break;
     case "/prod/signals":
       data = { signals: [signal], total: 1, page: 1, pageSize: 100 };
@@ -283,7 +308,18 @@ try {
   await page.getByText("Approve this change?", { exact: true }).waitFor();
   await page.getByRole("tab", { name: "Execution Logs" }).click();
   await page.getByText("No execution logs available yet.").waitFor();
+  assert.equal(
+    await page.getByRole("heading", { name: "Clarification delivery" }).count(),
+    0,
+  );
   checks.push("detail chat history and execution logs tabs render");
+  malformedReceipt = true;
+  await page.reload();
+  await page.getByText("Approve this change?", { exact: true }).waitFor();
+  assert.equal(
+    await page.getByRole("heading", { name: "Clarification delivery" }).count(),
+    0,
+  );
   const executeRequests = () =>
     requests.filter(
       ({ method, path }) =>
@@ -422,6 +458,33 @@ try {
   );
   await page.reload();
   await page.getByText("completed", { exact: true }).first().waitFor();
+  await page.getByRole("heading", { name: "Clarification delivery" }).waitFor();
+  await page
+    .getByText("Queue acknowledgement unresolved", { exact: true })
+    .waitFor();
+  await page.getByText("admission-17", { exact: true }).waitFor();
+  await page.getByText("worker-message-17", { exact: true }).waitFor();
+  await page.getByText("2026-11-28T21:00:01.000Z", { exact: true }).waitFor();
+  assert.equal(
+    await page
+      .getByText("Acknowledged SQS message ID", { exact: true })
+      .count(),
+    0,
+  );
+  assert.equal(
+    await page
+      .getByText("internal response must not appear", { exact: true })
+      .count(),
+    0,
+  );
+  queueAcknowledged = true;
+  await page.reload();
+  await page.getByText("Queue acknowledged", { exact: true }).waitFor();
+  await page.getByText("sender-message-17", { exact: true }).waitFor();
+  await page.getByText("worker-message-17", { exact: true }).waitFor();
+  checks.push(
+    "clarification delivery separates worker observations, acknowledgement, and job status",
+  );
   assert.equal(
     await page.getByRole("button", { name: "Provide Response" }).count(),
     0,

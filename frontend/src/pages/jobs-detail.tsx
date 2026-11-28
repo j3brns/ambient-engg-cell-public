@@ -22,6 +22,7 @@ import ChatPanel from "../components/chat-panel";
 import { InlineConversationHistory } from "../components/conversation-history";
 import { Job } from "../types/multi-agent";
 import { readClarificationSurface } from "./jobs-clarification-surface";
+import JobDeliveryReceipt from "./job-delivery-receipt";
 import {
   jobStatusToChatStatus,
   jobTypeBadgeColor,
@@ -202,6 +203,7 @@ export default function JobDetail({
           </Container>
 
           {/* Job Details Tabs */}
+          <JobDeliveryReceipt receipt={specificTask.handoverDelivery} />
           <Container>
             <Tabs
               activeTabId={taskDetailTabId}
