@@ -1,12 +1,14 @@
 # Implementation plan and progress
 
-Owner: project maintainer · Updated: 27 October 2026
+Owner: project maintainer · Updated: 28 November 2026
 
 This is the current progress ledger. [The ingestion plan](AMBIENT_INGESTION_PLAN.md) defines work packages and go/no-go criteria; DESIGN owns application contracts, ADRs own decisions and QUALITY owns checks. The maintained application is locally owned. AWS source attribution belongs in UPSTREAM.md and historical receipts.
 
 ## Current position
 
-The current candidate enables the existing agent/Chat/Jobs/handover/S3-tools/signals/schedules feature set through an explicit scoped operational profile. It uses regional Nova Lite, a published guardrail, one exact runtime/default endpoint and two exact existing platform caller ARNs. Source and offline artifacts are prepared; live activation has not occurred. The deployed infrastructure and authenticated10/10 HTTP smoke remain bound to source6d53d3e/preparation40307895496/deployment40309720304. PR33 moves its runtime-ARN registration regression into the platform suite because the default Quality environment intentionally excludes platform SDK dependencies; fresh Linux CI remains required. See the [current operational checkpoint](#operational-feature-candidate-27-october-2026) for verification limits and approval gates.
+Public GitHub `main` at `19ad1a4` passed [Quality](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/46172140018) and [Ambient mocked reproduction](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/46172140074), including the frontend audit and browser checks. The same revision [built and deployed](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/46172308547) after enabling GitHub Pages with GitHub Actions as its publishing source. The [F07 trial](#f07-task-tracking-trial) is complete.
+
+The local SSO release path and runtime endpoint readback fix are merged. The original infrastructure and authenticated 10/10 HTTP smoke evidence remains bound to source `6d53d3e`, preparation `40307895496`, and deployment `40309720304`. Before resuming operational work, confirm the current target, source, and AWS state using the [session handover](SESSION_HANDOVER.md) and [runbook](RUNBOOK.md). Full authenticated acceptance of the scoped agent, Chat, Jobs, handover, S3 tools, signals, and schedules still needs evidence for the active release.
 
 ### Historical position —25–26 October2026
 
