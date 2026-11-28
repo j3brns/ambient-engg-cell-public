@@ -142,6 +142,10 @@ jobs:
         npm test
 
         '
+    - name: Exercise the opt-in A2UI clarification fixture
+      run: |
+        (cd frontend && VITE_A2UI_PROTOTYPE=1 npm run build -- --outDir ../dist/verification/a2ui-site)
+        (cd contracts/browser && A2UI_BROWSER_CONTRACT=1 node jobs.mjs)
     - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       if: always()
       with:

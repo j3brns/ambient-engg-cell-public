@@ -48,6 +48,8 @@ The ambient-mocked job uses the same pinned Floci image and pytest contracts as 
 
 Both adapters use root uv.lock and installed non-editable application packages. Runtime verification calls make runtime-check: platform, infrastructure and agent suites run separately, coverage and JUnit are retained, and installed entrypoints are cold-imported outside checkout with SDK HTTP denied. Floci uses the same immutable image and make contract-check. Frontend jobs use root frontend, pinned native formatter/linter/build and four mocked browser scripts.
 
+The Jobs browser contract also runs against a separate opt-in A2UI build in both frontend jobs. Its screenshot is retained alongside the standard browser screenshots, while the uploaded frontend bundle remains the standard build.
+
 The image-build job uses the same agent/Dockerfile and example configuration, with no AWS invocation. GitLab requires a disposable dedicated runner with access to a Docker daemon; this is not supplied or proven by the YAML. Do not attach an untrusted job to a shared production Docker socket. No AWS identity, production credentials or deployment role is required. The CLI image has an exact version tag; its digest and target-runner support remain activation checks.
 
 GitHub selects Node22.14.0 with the pinned setup action; GitLab source verification bootstraps the official versioned archive and checks the HTTPS-served release checksum. The Node frontend image is version-tagged. Bootstrap and runner inputs are not fully hermetic. GitHub retains emulator logs/image identity; GitLab service logs depend on the installed runner. YAML parsing and local command checks are not GitLab CI Lint or target-provider execution proof.

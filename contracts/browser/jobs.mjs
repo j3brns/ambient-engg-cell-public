@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+const a2ui = process.env.A2UI_BROWSER_CONTRACT === "1";
 const server = spawn(
   process.execPath,
   [
@@ -13,6 +14,7 @@ const server = spawn(
     "127.0.0.1",
     "--port",
     "4181",
+    ...(a2ui ? ["--outDir", "../dist/verification/a2ui-site"] : []),
   ],
   {
     cwd: fileURLToPath(new URL("../../frontend", import.meta.url)),
@@ -258,68 +260,94 @@ try {
         method === "POST" && path === "/prod/jobs/job-1/execute",
     );
   const beforeDetail = executeRequests().length;
-  const a2ui = process.env.A2UI_BROWSER_CONTRACT === "1";
+  const fixture = [
+    {
+      version: "v0.9.1",
+      createSurface: {
+        surfaceId: "clarification",
+        catalogId:
+          "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
+        sendDataModel: false,
+      },
+    },
+    {
+      version: "v0.9.1",
+      updateComponents: {
+        surfaceId: "clarification",
+        components: [
+          {
+            id: "root",
+            component: "Column",
+            children: ["response", "submit"],
+          },
+          {
+            id: "response",
+            component: "TextField",
+            label: "Agent clarification",
+            variant: "longText",
+            value: { path: "/response" },
+          },
+          {
+            id: "submit",
+            component: "Button",
+            child: "caption",
+            action: {
+              event: {
+                name: "submitClarification",
+                context: { response: { path: "/response" } },
+              },
+            },
+          },
+          {
+            id: "caption",
+            component: "Text",
+            text: "Submit clarification",
+          },
+        ],
+      },
+    },
+  ];
+  const installFixture = (messages) =>
+    page.evaluate((messages) => {
+      window.ambientA2uiFixture = messages;
+    }, messages);
   if (a2ui) {
-    await page.evaluate(() => {
-      window.ambientA2uiFixture = [{ version: "v0.9.1" }];
-    });
-    await page.getByRole("button", { name: "Provide Response" }).click();
-    await dialog.getByRole("button", { name: "Send Response" }).waitFor();
-    await dialog.getByRole("button", { name: "Cancel" }).click();
-    await dialog.waitFor({ state: "hidden" });
-    await page.evaluate(() => {
-      window.ambientA2uiFixture = [
-        {
-          version: "v0.9.1",
-          createSurface: {
-            surfaceId: "clarification",
-            catalogId:
-              "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
-            sendDataModel: false,
-          },
-        },
-        {
-          version: "v0.9.1",
-          updateComponents: {
-            surfaceId: "clarification",
-            components: [
-              {
-                id: "root",
-                component: "Column",
-                children: ["response", "submit"],
-              },
-              {
-                id: "response",
-                component: "TextField",
-                label: "Agent clarification",
-                variant: "longText",
-                value: { path: "/response" },
-              },
-              {
-                id: "submit",
-                component: "Button",
-                child: "caption",
-                action: {
-                  event: {
-                    name: "submitClarification",
-                    context: { response: { path: "/response" } },
-                  },
-                },
-              },
-              {
-                id: "caption",
-                component: "Text",
-                text: "Submit clarification",
-              },
-            ],
-          },
-        },
-      ];
-    });
+    const invalidComponent = structuredClone(fixture);
+    invalidComponent[1].updateComponents.components[1].component = "Image";
+    const invalidAction = structuredClone(fixture);
+    invalidAction[1].updateComponents.components[2].action.event.name =
+      "navigate";
+    const invalidBinding = structuredClone(fixture);
+    invalidBinding[1].updateComponents.components[2].action.event.context.response.path =
+      "/other";
+    for (const invalid of [
+      fixture.slice(0, 1),
+      invalidComponent,
+      invalidAction,
+      invalidBinding,
+    ]) {
+      await installFixture(invalid);
+      await page.getByRole("button", { name: "Provide Response" }).click();
+      await dialog.getByText("Your Response", { exact: true }).waitFor();
+      await dialog
+        .getByRole("button", { name: "Send Response", exact: true })
+        .waitFor();
+      assert.equal(
+        await dialog
+          .getByRole("button", { name: "Submit clarification" })
+          .count(),
+        0,
+      );
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await dialog.waitFor({ state: "hidden" });
+      assert.equal(executeRequests().length, beforeDetail);
+    }
   }
+  await installFixture(fixture);
   await page.getByRole("button", { name: "Provide Response" }).click();
-  if (a2ui)
-    await dialog.getByText("Agent clarification", { exact: true }).waitFor();
+  await dialog
+    .getByText(a2ui ? "Agent clarification" : "Your Response", { exact: true })
+    .waitFor();
   await dialog
     .getByPlaceholder("Enter your response here...")
     .fill("Detail approval");
@@ -345,7 +373,11 @@ try {
   );
   assert.equal(executeRequests().length, beforeDetail + 1);
   checks.push("detail response submits once and reload reflects server state");
-  if (a2ui) checks.push("A2UI fixture renders and malformed input falls back");
+  checks.push(
+    a2ui
+      ? "A2UI fixture renders and incomplete, unsupported, or misbound input falls back"
+      : "standard build ignores a valid A2UI fixture",
+  );
   await page.getByRole("button", { name: "Back to Jobs" }).click();
   await page.getByText("Job Management", { exact: true }).waitFor();
   checks.push("detail navigation returns to jobs list");
