@@ -36,6 +36,7 @@ const page = await browser.newPage();
 const errors = [];
 const requests = [];
 const blocked = [];
+let detailResponded = false;
 page.on("pageerror", (e) => errors.push(e.message));
 const now = new Date().toISOString();
 const agent = {
@@ -154,9 +155,13 @@ await page.route("**/*", async (route) => {
       break;
     case "/prod/jobs/job-1/execute":
       data = { status: "completed", result: "Done", requiresAction: false };
+      detailResponded ||=
+        route.request().postDataJSON()?.humanResponse === "Detail approval";
       break;
     case "/prod/jobs/job-1":
-      data = job;
+      data = detailResponded
+        ? { ...job, status: "completed", requiresAction: false }
+        : job;
       break;
     case "/prod/signals":
       data = { signals: [signal], total: 1, page: 1, pageSize: 100 };
@@ -247,15 +252,34 @@ try {
   await page.getByRole("tab", { name: "Execution Logs" }).click();
   await page.getByText("No execution logs available yet.").waitFor();
   checks.push("detail chat history and execution logs tabs render");
+  const executeRequests = () =>
+    requests.filter(
+      ({ method, path }) =>
+        method === "POST" && path === "/prod/jobs/job-1/execute",
+    );
+  const beforeDetail = executeRequests().length;
   await page.getByRole("button", { name: "Provide Response" }).click();
   await dialog
     .getByPlaceholder("Enter your response here...")
     .fill("Detail approval");
   await dialog
     .getByRole("button", { name: "Send Response", exact: true })
-    .click();
+    .press("Enter");
   await dialog.waitFor({ state: "hidden" });
-  checks.push("detail response dialog submits");
+  assert.deepEqual(
+    executeRequests()
+      .slice(beforeDetail)
+      .map(({ body }) => JSON.parse(body)),
+    [{ humanResponse: "Detail approval" }],
+  );
+  await page.reload();
+  await page.getByText("completed", { exact: true }).first().waitFor();
+  assert.equal(
+    await page.getByRole("button", { name: "Provide Response" }).count(),
+    0,
+  );
+  assert.equal(executeRequests().length, beforeDetail + 1);
+  checks.push("detail response submits once and reload reflects server state");
   await page.getByRole("button", { name: "Back to Jobs" }).click();
   await page.getByText("Job Management", { exact: true }).waitFor();
   checks.push("detail navigation returns to jobs list");

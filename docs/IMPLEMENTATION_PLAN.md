@@ -34,7 +34,7 @@ PRs #17–21 are merged; the reviewed source is `13294734439fc819a00139eec5cbfe1
 | K01 | Hosted Kiro feasibility | [Trial defined](#k01-hosted-kiro-feasibility). Start with offline fixtures. Hosted checks require an approved Kiro entitlement and an authorised AgentCore Runtime environment. |
 | K02 / U01 | Durable engineering and Kanban | Planned after feasibility; claims, aggregate budgets, handovers, cancellation fencing and integration require implementation and tests |
 | G01 / G02 | Delivery adapters | Planned; native Git plus selected GitHub/GitLab adapter, scoped credentials and exact-revision publication contracts |
-| U02 | A2UI handover prototype | Queued; one clarification form inside existing Jobs UI, using a pinned compatible protocol/React renderer and approved catalogue. Depends on current maintenance closure and a schema/action mapping review; no frontend rewrite or live model required for mocked acceptance |
+| U02 | A2UI handover prototype | Renderer selection blocked. The trial install of React and web-core SDK 0.16.1 failed the required dependency audit because the SDK requires Zod 3 ([advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)). Use a supported renderer version that clears the gate before adding the single mocked Jobs form. The existing Jobs browser contract covers the clarification action and reload baseline. |
 | G6 / M01 | Live reproduction and corporate interaction | Outside current mocked scope; authorised environment and verified identity/network integration required |
 
 ## Required close-out sequence
