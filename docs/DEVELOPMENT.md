@@ -78,6 +78,8 @@ GitHub delivery selects the raw action-specific ARN into a step output after req
 
 Frontend security maintenance moves react-router-dom to7.18.4 (React18 retained), Vite to7.3.7 and the locked source-map-js to1.2.2. Stale router overrides are removed; the navigation hook imports its declared package. npm audit --audit-level=moderate now runs in both native frontend CI adapters, make frontend-check and sandbox preparation, so known moderate/high findings fail those gates. Registry availability remains a network prerequisite and a zero report covers known advisories, not all vulnerabilities.
 
+The frontend lock uses minimatch 11 for typescript-eslint and minimatch 3 for ESLint. The brace-expansion override applies only to minimatch 3 so minimatch 11 can use its declared 5.x dependency. After refreshing the lock, use `npm ls minimatch brace-expansion --all` to verify both dependency paths.
+
 Deployment verification now checks that injected CDK_DEPLOY_ROLE_ARN and CDK_EXECUTION_ROLE_ARN equal both stacks' sealed manifest roles, resolving the standard AWS partition token before comparison. Configure both in the deployment environment as well as the execution-role variable in destroy. No AWS policy is changed by this validation.
 
 ## Offline bootstrap and policy preparation

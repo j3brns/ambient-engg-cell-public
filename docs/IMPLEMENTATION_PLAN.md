@@ -28,6 +28,7 @@ PRs #17–21 are merged; the reviewed source is `13294734439fc819a00139eec5cbfe1
 | D01 | Graphical documentation and blueprint | Published base exists; new diagram expansion is structurally checked but changed-candidate browser review remains open |
 | A04 | Lambda knowledge curation | Draft ingestion complete in one OKF Lambda comparison page; KQ01 processed, primary-source qualifications retained, no runtime selection |
 | A03 | Graphify evaluation | Optional, queued; must demonstrate value against direct search |
+| F07 | Evaluate `tk` for repository task tracking | Queued. Identify the intended `tk` project and version, then trial it on a small set of existing work packages in a disposable checkout. Check task creation, dependencies, finding ready work, handover, and collaboration across worktrees on Linux and Windows. Compare effort and traceability with the implementation ledger and GitHub/GitLab Issues. Record an adoption decision and, if recommended, which tracker owns task state and how to export it. |
 | K01 | Hosted Kiro feasibility | Next application gate after current closure; entitlement/authentication, plan stop/continue, required tools, isolated concurrency and recovery need separate evidence |
 | K02 / U01 | Durable engineering and Kanban | Planned after feasibility; claims, aggregate budgets, handovers, cancellation fencing and integration require implementation and tests |
 | G01 / G02 | Delivery adapters | Planned; native Git plus selected GitHub/GitLab adapter, scoped credentials and exact-revision publication contracts |
