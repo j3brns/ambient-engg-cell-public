@@ -193,6 +193,8 @@ Prove on-premises GitLab routing, DNS, TLS trust and least-privilege repository 
 
 ## 10. UI and communications
 
+Versioned Jobs clarification text must encode as valid UTF-8 and fit the conversation message byte limit. The API returns HTTP 400 for invalid or oversized text before the revision claim, leaving the pending clarification available for correction.
+
 An explicit Jobs clarification can include `expectedHandoverRevision`, the `updatedAt` value of the interrupted job shown to the user. The execute endpoint requires response text and conditionally moves the exact owned, interrupted, action-required revision to busy before persisting the human turn or sending the queue message. The conditional write returns the claimed revision's session and agent identifiers for the human turn. A mismatch returns HTTP 409 and the client can refresh the job. Calls without the revision retain existing execution and job-chat semantics. This admission check covers competing submissions for the revision. An uncertain send still requires reconciliation because job admission and queue delivery are separate writes.
 
 On a clarification conflict, the Jobs list and detail dialogs retain the editable draft and disable submission for the open revision. The dialog tells the user to copy the draft before closing to review the latest job. The client refreshes the job queries without rebinding the draft. Opening a clarification explicitly starts a new draft for the revision the user chooses to review.

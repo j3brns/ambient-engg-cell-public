@@ -26,6 +26,10 @@ from aws_lambda_powertools.utilities.idempotency import (
     idempotent_function,
 )
 
+from ambient_cell.platform.conversation_limits import (
+    ConversationLimitError,
+    validate_message_content,
+)
 from ambient_cell.platform.ingress import InvalidRequestBody, decode_json_object
 from ambient_cell.platform.job_execution.clients import (
     IDEMPOTENCY_TABLE,
@@ -140,6 +144,27 @@ def _enqueue_once(
     )
 
 
+def _validate_handover_response(body: Dict[str, Any]) -> Optional[str]:
+    if "expectedHandoverRevision" not in body:
+        return None
+    revision = body.get("expectedHandoverRevision")
+    response = body.get("humanResponse")
+    if (
+        not isinstance(revision, str)
+        or not revision.strip()
+        or not isinstance(response, str)
+        or not response.strip()
+    ):
+        raise InvalidRequestBody("Handover revision and response text are required")
+    try:
+        validate_message_content(response)
+    except ConversationLimitError as exc:
+        raise InvalidRequestBody(str(exc)) from exc
+    except UnicodeEncodeError as exc:
+        raise InvalidRequestBody("Handover response must be valid UTF-8 text") from exc
+    return revision
+
+
 def handle_api_enqueue(event: Dict[str, Any]) -> Dict[str, Any]:
     """API Gateway handler: validate, persist human turn, enqueue."""
     try:
@@ -160,14 +185,7 @@ def handle_api_enqueue(event: Dict[str, Any]) -> Dict[str, Any]:
             return api_response(403, {"error": "Access denied"})
 
         human_response = body.get("humanResponse")
-        expected_revision = body.get("expectedHandoverRevision")
-        if "expectedHandoverRevision" in body and (
-            not isinstance(expected_revision, str)
-            or not expected_revision.strip()
-            or not isinstance(human_response, str)
-            or not human_response.strip()
-        ):
-            return api_response(400, {"error": "Handover revision and response text are required"})
+        expected_revision = _validate_handover_response(body)
         session_id = job.get("sessionId")
         agent_id = job.get("agentId")
 
