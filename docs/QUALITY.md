@@ -4,6 +4,8 @@
 
 ## Required checks
 
+The K01 offline failure evidence test uses synthetic Kiro V3 stdout and an observed process result. It verifies `runError`, confirmed interruption, nonzero exits even with partial output, invalid JSON Lines, and missing terminal evidence. The classifier does not infer an undocumented event type or accept a successful turn. Run `python -m unittest discover -s tests -p test_kiro_failure_evidence.py` for focused checks.
+
 | Gate | Evidence | Limit |
 | --- | --- | --- |
 | Ruff lint and format | Actual maintained Python under src, scripts, infrastructure, agent, checks, contracts and tooling tests | Semantic correctness still needs review |
