@@ -20,6 +20,7 @@ import BaseAppLayout from "../components/base-app-layout";
 import ChatPanel from "../components/chat-panel";
 import { InlineConversationHistory } from "../components/conversation-history";
 import { Job } from "../types/multi-agent";
+import { readClarificationSurface } from "./jobs-clarification-surface";
 import {
   jobStatusToChatStatus,
   jobTypeBadgeColor,
@@ -64,6 +65,9 @@ export default function JobDetail({
   | "setHumanResponse"
   | "specificTask"
 > & { specificTask: Job }) {
+  const clarification = executingTask?.requiresAction
+    ? readClarificationSurface()
+    : undefined;
   return (
     <BaseAppLayout
       content={
@@ -341,7 +345,7 @@ export default function JobDetail({
                     loading={executeTaskMutation.isPending}
                   >
                     {executingTask?.requiresAction
-                      ? "Send Response"
+                      ? (clarification?.submitLabel ?? "Send Response")
                       : "Execute Job"}
                   </Button>
                 </SpaceBetween>
@@ -374,7 +378,7 @@ export default function JobDetail({
 
               {executingTask?.requiresAction && (
                 <FormField
-                  label="Your Response"
+                  label={clarification?.fieldLabel ?? "Your Response"}
                   description="Provide the information the agent needs to continue"
                 >
                   <Textarea

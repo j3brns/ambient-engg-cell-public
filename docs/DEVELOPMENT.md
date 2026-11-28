@@ -19,6 +19,8 @@ make runtime-check
 
 Node 22.14.0 is selected in CI. From frontend, run npm ci, npm run format:check, npm run lint and npm run build. Prettier is pinned in its lock and also formats the browser contract scripts. From contracts/browser, run npm ci, npx --no-install playwright install --with-deps chromium, then npm test. Browser fixtures inject synthetic authentication/configuration and fail unexpected external requests. The metadata contract verifies the actual revision and a clean source tree after building. `make frontend-check` wires those commands; `make verify` combines the local quality/runtime/frontend gates.
 
+To try the local Jobs clarification fixture, build the frontend with `VITE_A2UI_PROTOTYPE=1` and run `node jobs.mjs` from `contracts/browser` with `A2UI_BROWSER_CONTRACT=1`. The test supplies a scripted A2UI v0.9.1 surface to the Jobs detail dialog, verifies its labels and existing clarification action, and exercises the conventional fallback with a malformed surface. This fixture-only renderer supports one catalogue shape and introduces no package dependency. Standard builds keep the fixture path disabled.
+
 ## Emulated service contracts
 
 Start the pinned Floci service using contracts/ambient/compose.yaml and a bounded DynamoDB list_tables readiness check. Install the root package with development/platform extras and run make contract-check. The test fixture restricts real SDK HTTP to loopback or the exact internal CI alias floci, while AgentCore replies are scripted. Always stop the service after testing. Tests do not prove Lambda event delivery, IAM enforcement or AWS consistency. Native Floci execution from the verified OCI image is a local alternative where Docker is absent; CI exercises the pinned image as a service.
