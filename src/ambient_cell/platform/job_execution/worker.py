@@ -15,6 +15,7 @@ the DLQ.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, List, Optional
 
 from aws_lambda_powertools import Logger
@@ -80,6 +81,23 @@ class JobWorker:
             logger.error("Job not found for queue message", extra={"jobId": job_id})
             return
 
+        admission_id = payload.get("handoverAdmissionId")
+        if (
+            isinstance(admission_id, str)
+            and re.fullmatch(r"[a-f0-9]{32}", admission_id)
+            and len(message_id) <= 128
+        ):
+            try:
+                self.effects.jobs.observe_handover(job_id, admission_id, message_id)
+            except Exception as exc:  # pylint: disable=broad-except
+                logger.warning(
+                    "Handover receipt observation failed",
+                    extra={
+                        "handoverAdmissionId": admission_id,
+                        "messageId": message_id,
+                        "error_type": type(exc).__name__,
+                    },
+                )
         human_response = payload.get("humanResponse")
         self._execute_task(job, human_response, message_id)
 
