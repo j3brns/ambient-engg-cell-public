@@ -22,6 +22,9 @@ class DynamoJobs:
     def load_agent(self, agent_id):
         return agent_table.get_item(Key={"agentId": agent_id}).get("Item")
 
+    def observe_handover(self, job_id, admission_id, message_id):
+        status.observe_handover_delivery(job_id, admission_id, message_id)
+
     def claim(self, job, message_id):
         return status.claim_execution(job, message_id)
 

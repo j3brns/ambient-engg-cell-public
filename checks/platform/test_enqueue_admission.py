@@ -70,7 +70,16 @@ def clarification_request(monkeypatch):
 def test_clarification_admission_claims_exact_revision_before_side_effects(clarification_request):
     from boto3.dynamodb.conditions import Attr
 
+    from ambient_cell.platform.job_execution.status import observe_handover_delivery
+
     api, event, effects = clarification_request
+
+    def observe_before_ack(**kwargs):
+        envelope = json.loads(kwargs["MessageBody"])
+        observe_handover_delivery("j", envelope["handoverAdmissionId"], "message-17")
+        return {"MessageId": "message-17"}
+
+    effects.sqs.send_message.side_effect = observe_before_ack
     accepted = api.handle_api_enqueue(event)
     assert accepted["statusCode"] == 202
     assert json.loads(accepted["body"])["sessionId"] == "s"
@@ -81,8 +90,9 @@ def test_clarification_admission_claims_exact_revision_before_side_effects(clari
         "table.update_item",
         "sqs.send_message",
         "table.update_item",
+        "table.update_item",
     ]
-    update, sending, acknowledged = [
+    update, sending, observed, acknowledged = [
         call.kwargs for call in effects.table.update_item.call_args_list
     ]
     assert update["Key"] == {"jobId": "j"}
@@ -97,26 +107,46 @@ def test_clarification_admission_claims_exact_revision_before_side_effects(clari
     assert update["ExpressionAttributeValues"][":busy"] == "busy"
     assert "handoverDelivery = :receipt" in update["UpdateExpression"]
     claimed = update["ExpressionAttributeValues"][":receipt"]
+    admission_id = claimed["admissionId"]
+    assert len(admission_id) == 32
+    assert json.loads(effects.sqs.send_message.call_args.kwargs["MessageBody"]) == {
+        "jobId": "j",
+        "humanResponse": "Paris",
+        "userId": "u",
+        "handoverAdmissionId": admission_id,
+    }
     assert claimed == {
         "revision": "revision",
+        "admissionId": admission_id,
         "phase": "claimed",
         "recordedAt": update["ExpressionAttributeValues"][":now"],
     }
+    assert observed["UpdateExpression"] == (
+        "SET handoverDelivery.observedMessageId = :messageId, handoverDelivery.observedAt = :now"
+    )
+    assert observed["ConditionExpression"] == (
+        Attr("handoverDelivery.admissionId").eq(admission_id)
+        & Attr("handoverDelivery.phase").is_in(["sending", "acknowledged"])
+        & Attr("handoverDelivery.observedMessageId").not_exists()
+    )
+    assert observed["ExpressionAttributeValues"][":messageId"] == "message-17"
     for receipt_update, prior_phase, phase in (
         (sending, "claimed", "sending"),
         (acknowledged, "sending", "acknowledged"),
     ):
-        assert receipt_update["UpdateExpression"] == "SET handoverDelivery = :receipt"
+        expected_update = "SET handoverDelivery.#phase = :phase, handoverDelivery.recordedAt = :now"
         assert receipt_update["ConditionExpression"] == (
             Attr("userId").eq("u")
-            & Attr("handoverDelivery.revision").eq("revision")
+            & Attr("handoverDelivery.admissionId").eq(admission_id)
             & Attr("handoverDelivery.phase").eq(prior_phase)
         )
-        receipt = receipt_update["ExpressionAttributeValues"][":receipt"].copy()
-        assert receipt.pop("recordedAt")
-        expected = {"phase": phase, "revision": "revision"}
+        receipt = receipt_update["ExpressionAttributeValues"].copy()
+        assert receipt.pop(":now")
+        expected = {":phase": phase}
         if phase == "acknowledged":
-            expected["messageId"] = "message-17"
+            expected[":messageId"] = "message-17"
+            expected_update += ", handoverDelivery.messageId = :messageId"
+        assert receipt_update["UpdateExpression"] == expected_update
         assert receipt == expected
 
     effects.table.update_item.side_effect = ConditionalConflict
@@ -152,16 +182,30 @@ def test_clarification_delivery_failure_leaves_conservative_evidence(
     assert effects.table.update_item.call_count == update_count
     assert effects.sqs.send_message.call_count == send_count
     if failure == "sqs":
-        receipt = effects.table.update_item.call_args.kwargs["ExpressionAttributeValues"][
-            ":receipt"
-        ]
-        assert receipt["phase"] == "sending"
-        assert "messageId" not in receipt
+        receipt = effects.table.update_item.call_args.kwargs["ExpressionAttributeValues"]
+        assert receipt[":phase"] == "sending"
+        assert ":messageId" not in receipt
     if failure == "ack":
         logger.warning.assert_called_once_with(
             "Handover receipt acknowledgement failed",
-            extra={"jobId": "j", "messageId": "message-17", "error_type": "ConditionalConflict"},
+            extra={
+                "jobId": "j",
+                "handoverAdmissionId": json.loads(
+                    effects.sqs.send_message.call_args.kwargs["MessageBody"]
+                )["handoverAdmissionId"],
+                "messageId": "message-17",
+                "error_type": "ConditionalConflict",
+            },
         )
+
+
+def test_worker_observation_ignores_an_obsolete_or_missing_receipt(clarification_request):
+    from ambient_cell.platform.job_execution.status import observe_handover_delivery
+
+    _, _, effects = clarification_request
+    effects.table.update_item.side_effect = ConditionalConflict
+    observe_handover_delivery("j", "a" * 32, "message-17")
+    effects.table.update_item.assert_called_once()
 
 
 @pytest.mark.parametrize(
