@@ -219,7 +219,13 @@ export default function JobDetail({
                         // the previous behaviour.
                         await apiClient.multiAgentClient.executeTask(
                           specificTask.jobId,
-                          { humanResponse: message }
+                          {
+                            humanResponse: message,
+                            expectedHandoverRevision:
+                              specificTask.status === "interrupted"
+                                ? specificTask.updatedAt
+                                : undefined,
+                          }
                         );
                         // Optimistically mark the job busy so the panel
                         // locks its composer; the polling effect above
@@ -342,6 +348,9 @@ export default function JobDetail({
                   <Button
                     variant="primary"
                     onClick={handleRunExecution}
+                    disabled={
+                      executingTask?.requiresAction && !humanResponse.trim()
+                    }
                     loading={executeTaskMutation.isPending}
                   >
                     {executingTask?.requiresAction

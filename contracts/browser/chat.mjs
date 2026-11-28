@@ -294,9 +294,29 @@ try {
   await page.getByText("Job continuation accepted", { exact: true }).waitFor();
   assert.deepEqual(
     requests.find((r) => r.path === "/prod/jobs/job-1/execute").body,
-    { humanResponse: "Approve details" },
+    { humanResponse: "Approve details", expectedHandoverRevision: now },
   );
-  checks.push("interrupted job chat sends continuation via humanResponse");
+  await page.reload();
+  const freshJobComposer = page.getByPlaceholder(/^Message /);
+  await freshJobComposer.fill("Fresh job prompt");
+  await Promise.all([
+    page.waitForResponse((response) =>
+      response.url().endsWith("/jobs/job-1/execute"),
+    ),
+    freshJobComposer.press("Enter"),
+  ]);
+  assert.deepEqual(
+    requests
+      .filter((r) => r.path === "/prod/jobs/job-1/execute")
+      .map((r) => r.body),
+    [
+      { humanResponse: "Approve details", expectedHandoverRevision: now },
+      { humanResponse: "Fresh job prompt" },
+    ],
+  );
+  checks.push(
+    "interrupted job chat sends a revision and fresh job chat omits it",
+  );
   assert.deepEqual(errors, []);
   assert.deepEqual(blocked, []);
   console.log(

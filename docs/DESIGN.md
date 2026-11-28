@@ -193,6 +193,8 @@ Prove on-premises GitLab routing, DNS, TLS trust and least-privilege repository 
 
 ## 10. UI and communications
 
+An explicit Jobs clarification can include `expectedHandoverRevision`, the `updatedAt` value of the interrupted job shown to the user. The execute endpoint requires response text and conditionally moves the exact owned, interrupted, action-required revision to busy before persisting the human turn or sending the queue message. The conditional write returns the claimed revision's session and agent identifiers for the human turn. A mismatch returns HTTP 409 and the client can refresh the job. Calls without the revision retain existing execution and job-chat semantics. This admission check covers competing submissions for the revision. An uncertain send still requires reconciliation because job admission and queue delivery are separate writes.
+
 The local A2UI clarification prototype maps one v0.9.1 surface to the existing Jobs detail controls. The accepted component graph binds one text field to `/response` and one submit action to the existing `humanResponse` request. Job selection, authentication, and submission stay application-owned. Invalid fixtures fall back to the standard clarification form. A build-time switch keeps this fixture path out of standard builds. Live agent-supplied surfaces require a separate server-side handover contract.
 
 Board columns project lifecycle states; they are not the execution lock. Cards display parent/dependency links, repository, mode, stage, pending question, evidence and MR.

@@ -211,6 +211,9 @@ export default function JobDialogs({
               <Button
                 variant="primary"
                 onClick={handleRunExecution}
+                disabled={
+                  executingTask?.requiresAction && !humanResponse.trim()
+                }
                 loading={executeTaskMutation.isPending}
               >
                 {executingTask?.requiresAction

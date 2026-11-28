@@ -4,12 +4,14 @@ import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { apiClient } from "../common/api-client/api-clients";
+import { QUERY_CONFIG } from "../common/constants";
 import {
   Job,
   ListTasksResponse,
   CreateTaskRequest,
   TaskFormData,
   Agent,
+  ExecuteTaskRequest,
 } from "../types/multi-agent";
 export function useJobs() {
   const queryClient = useQueryClient();
@@ -145,19 +147,21 @@ export function useJobs() {
     },
   });
   const executeTaskMutation = useMutation({
+    retry: (failureCount, error) =>
+      !("status" in error && error.status === 409) &&
+      failureCount < QUERY_CONFIG.RETRY.MUTATIONS,
     mutationFn: ({
       jobId,
-      humanResponse,
-    }: {
-      jobId: string;
-      humanResponse?: string;
-    }) => {
-      return apiClient.multiAgentClient.executeTask(jobId, { humanResponse });
+      ...request
+    }: ExecuteTaskRequest & { jobId: string }) => {
+      return apiClient.multiAgentClient.executeTask(jobId, request);
     },
-    onMutate: async ({ jobId }) => {
-      setShowExecuteModal(false);
-      setHumanResponse("");
-      setExecutingTask(null);
+    onMutate: async ({ jobId, expectedHandoverRevision }) => {
+      if (!expectedHandoverRevision) {
+        setShowExecuteModal(false);
+        setHumanResponse("");
+        setExecutingTask(null);
+      }
       await queryClient.cancelQueries({ queryKey: ["jobs"] });
       await queryClient.cancelQueries({ queryKey: ["all-jobs-for-counts"] });
       if (taskIdFromUrl) {
@@ -221,6 +225,11 @@ export function useJobs() {
       return { previousTasks, previousAllTasks, previousSpecificTask };
     },
     onSuccess: (_, variables) => {
+      if (variables.expectedHandoverRevision) {
+        setShowExecuteModal(false);
+        setHumanResponse("");
+        setExecutingTask(null);
+      }
       queryClient.invalidateQueries({ queryKey: ["jobs"] });
       queryClient.invalidateQueries({ queryKey: ["all-jobs-for-counts"] });
       if (taskIdFromUrl) {
@@ -258,10 +267,12 @@ export function useJobs() {
           context.previousSpecificTask
         );
       }
-      setShowExecuteModal(true);
-      setExecutingTask(
-        selectedItems.find((t) => t.jobId === variables.jobId) || null
-      );
+      if (!variables.expectedHandoverRevision) {
+        setShowExecuteModal(true);
+        setExecutingTask(
+          selectedItems.find((t) => t.jobId === variables.jobId) || null
+        );
+      }
       console.error("Job execution failed:", error);
     },
   });
@@ -326,9 +337,13 @@ export function useJobs() {
   };
   const handleRunExecution = () => {
     if (executingTask) {
+      if (executingTask.requiresAction && !humanResponse.trim()) return;
       executeTaskMutation.mutate({
         jobId: executingTask.jobId,
         humanResponse: humanResponse || undefined,
+        expectedHandoverRevision: executingTask.requiresAction
+          ? executingTask.updatedAt
+          : undefined,
       });
     }
   };

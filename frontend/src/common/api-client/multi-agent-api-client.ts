@@ -177,7 +177,10 @@ export class MultiAgentApiClient {
       `/jobs/${jobId}/execute`,
       {
         method: "POST",
-        body: { humanResponse: executionData?.humanResponse },
+        body: {
+          humanResponse: executionData?.humanResponse,
+          expectedHandoverRevision: executionData?.expectedHandoverRevision,
+        },
       },
       "execute job"
     );
