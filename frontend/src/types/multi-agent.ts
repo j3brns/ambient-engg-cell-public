@@ -109,6 +109,7 @@ export interface UpdateTaskRequest {
 
 export interface ExecuteTaskRequest {
   humanResponse?: string;
+  expectedHandoverRevision?: string;
 }
 
 // List Response Types

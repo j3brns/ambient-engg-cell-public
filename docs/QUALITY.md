@@ -6,6 +6,8 @@
 
 The K01 offline failure evidence test uses synthetic Kiro V3 stdout and an observed process result. It verifies `runError`, confirmed interruption, nonzero exits even with partial output, invalid JSON Lines, and missing terminal evidence. The classifier does not infer an undocumented event type or accept a successful turn. Run `python -m unittest discover -s tests -p test_kiro_failure_evidence.py` for focused checks.
 
+Jobs clarification admission tests cover the exact DynamoDB condition on user, interrupted status, pending action and revision. They verify that the human turn uses the identifiers returned by the atomic write even after a stale read, that a lost claim returns HTTP 409 before conversation or queue effects, and that a cached trace response can be replayed. These are offline adapter checks and do not establish live queue delivery or recovery.
+
 | Gate | Evidence | Limit |
 | --- | --- | --- |
 | Ruff lint and format | Actual maintained Python under src, scripts, infrastructure, agent, checks, contracts and tooling tests | Semantic correctness still needs review |

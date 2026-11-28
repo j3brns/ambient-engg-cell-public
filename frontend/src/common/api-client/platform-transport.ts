@@ -80,8 +80,11 @@ export const apiFetch = async <T>(
 
   if (!response.ok) {
     const errText = await response.text().catch(() => "");
-    throw new Error(
-      `Failed to ${operation} (status ${response.status})${errText ? `: ${errText}` : ""}`
+    throw Object.assign(
+      new Error(
+        `Failed to ${operation} (status ${response.status})${errText ? `: ${errText}` : ""}`
+      ),
+      { status: response.status }
     );
   }
 

@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional
 
 from aws_lambda_powertools import Logger
 from aws_lambda_powertools.metrics import Metrics, MetricUnit
+from boto3.dynamodb.conditions import Attr
 from botocore.exceptions import ClientError
 
 from ambient_cell.platform.job_execution.clients import task_table
@@ -40,6 +41,31 @@ def update_task_status(job_id: str, status: str, error_message: Optional[str] = 
             extra={"error_type": type(exc).__name__},
         )
         raise
+
+
+def claim_handover(job_id: str, user_id: str, revision: str) -> Optional[Dict[str, Any]]:
+    """Consume the exact interrupted revision before admitting a clarification."""
+    try:
+        result = task_table.update_item(
+            Key={"jobId": job_id},
+            UpdateExpression="SET #status = :busy, requiresAction = :cleared, updatedAt = :now",
+            ConditionExpression=(
+                Attr("userId").eq(user_id)
+                & Attr("status").eq("interrupted")
+                & Attr("requiresAction").eq(True)
+                & Attr("updatedAt").eq(revision)
+            ),
+            ExpressionAttributeNames={"#status": "status"},
+            ExpressionAttributeValues={
+                ":busy": "busy",
+                ":cleared": False,
+                ":now": datetime.utcnow().isoformat(),
+            },
+            ReturnValues="ALL_OLD",
+        )
+    except task_table.meta.client.exceptions.ConditionalCheckFailedException:
+        return None
+    return result["Attributes"]
 
 
 def append_execution_log(job_id: str, level: str, message: str) -> None:

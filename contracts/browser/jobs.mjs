@@ -156,6 +156,12 @@ await page.route("**/*", async (route) => {
           : { jobs: [job], total: 1, page: 1, pageSize: 100 };
       break;
     case "/prod/jobs/job-1/execute":
+      if (route.request().postDataJSON()?.humanResponse === "Stale approval") {
+        return route.fulfill({
+          status: 409,
+          json: { error: "Handover changed" },
+        });
+      }
       data = { status: "completed", result: "Done", requiresAction: false };
       detailResponded ||=
         route.request().postDataJSON()?.humanResponse === "Detail approval";
@@ -260,6 +266,28 @@ try {
         method === "POST" && path === "/prod/jobs/job-1/execute",
     );
   const beforeDetail = executeRequests().length;
+  await page.getByRole("button", { name: "Provide Response" }).click();
+  const responseInput = dialog.getByPlaceholder("Enter your response here...");
+  const defaultSubmit = dialog.getByRole("button", {
+    name: "Send Response",
+    exact: true,
+  });
+  assert.equal(await defaultSubmit.isDisabled(), true);
+  await responseInput.fill("Stale approval");
+  await defaultSubmit.click();
+  await dialog.getByText(/Execution failed: .*status 409/).waitFor();
+  assert.equal(await responseInput.inputValue(), "Stale approval");
+  assert.deepEqual(JSON.parse(executeRequests().at(-1).body), {
+    humanResponse: "Stale approval",
+    expectedHandoverRevision: now,
+  });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(executeRequests().length, beforeDetail + 1);
+  checks.push(
+    "a rejected clarification retains its draft and sends one request",
+  );
+  const beforeRetry = executeRequests().length;
   const fixture = [
     {
       version: "v0.9.1",
@@ -340,7 +368,7 @@ try {
       );
       await dialog.getByRole("button", { name: "Cancel" }).click();
       await dialog.waitFor({ state: "hidden" });
-      assert.equal(executeRequests().length, beforeDetail);
+      assert.equal(executeRequests().length, beforeRetry);
     }
   }
   await installFixture(fixture);
@@ -361,9 +389,9 @@ try {
   await dialog.waitFor({ state: "hidden" });
   assert.deepEqual(
     executeRequests()
-      .slice(beforeDetail)
+      .slice(beforeRetry)
       .map(({ body }) => JSON.parse(body)),
-    [{ humanResponse: "Detail approval" }],
+    [{ humanResponse: "Detail approval", expectedHandoverRevision: now }],
   );
   await page.reload();
   await page.getByText("completed", { exact: true }).first().waitFor();
@@ -371,7 +399,7 @@ try {
     await page.getByRole("button", { name: "Provide Response" }).count(),
     0,
   );
-  assert.equal(executeRequests().length, beforeDetail + 1);
+  assert.equal(executeRequests().length, beforeRetry + 1);
   checks.push("detail response submits once and reload reflects server state");
   checks.push(
     a2ui

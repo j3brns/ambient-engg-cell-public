@@ -35,10 +35,14 @@ from ambient_cell.platform.job_execution.clients import (
 )
 from ambient_cell.platform.job_execution.conversation_store import append_human_turn
 from ambient_cell.platform.job_execution.response import api_response
-from ambient_cell.platform.job_execution.status import update_task_status
+from ambient_cell.platform.job_execution.status import claim_handover, update_task_status
 
 logger = Logger(service="job-execution", level="INFO", child=True)
 metrics = Metrics(namespace="AmbientAgents", service="job-execution")
+
+
+class HandoverConflict(Exception):
+    """The supplied job revision no longer awaits clarification."""
 
 
 # Build the idempotency persistence layer lazily: if the idempotency
@@ -67,6 +71,8 @@ def _enqueue_once(
     session_id: Optional[str],
     agent_id: Optional[str],
     trace_id: str,
+    *,
+    expected_handover_revision: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Admit enqueue effects once per cached request key.
 
@@ -80,10 +86,18 @@ def _enqueue_once(
     """
 
     def _do_enqueue() -> Dict[str, Any]:
-        update_task_status(job_id, "busy")
+        active_session_id, active_agent_id = session_id, agent_id
+        if expected_handover_revision is None:
+            update_task_status(job_id, "busy")
+        else:
+            claimed_job = claim_handover(job_id, user_id, expected_handover_revision)
+            if claimed_job is None:
+                raise HandoverConflict
+            active_session_id = claimed_job.get("sessionId")
+            active_agent_id = claimed_job.get("agentId")
         # Persist the admitted human input before the worker consumes its message.
-        if human_response and session_id and agent_id:
-            append_human_turn(session_id, agent_id, human_response, user_id=user_id)
+        if human_response and active_session_id and active_agent_id:
+            append_human_turn(active_session_id, active_agent_id, human_response, user_id=user_id)
         message_body = json.dumps(
             {
                 "jobId": job_id,
@@ -100,7 +114,7 @@ def _enqueue_once(
             "status": "busy",
             "message": "Job execution queued",
             "jobId": job_id,
-            "sessionId": session_id,
+            "sessionId": active_session_id,
         }
 
     if _idempotency_layer is None or not trace_id:
@@ -146,12 +160,21 @@ def handle_api_enqueue(event: Dict[str, Any]) -> Dict[str, Any]:
             return api_response(403, {"error": "Access denied"})
 
         human_response = body.get("humanResponse")
+        expected_revision = body.get("expectedHandoverRevision")
+        if "expectedHandoverRevision" in body and (
+            not isinstance(expected_revision, str)
+            or not expected_revision.strip()
+            or not isinstance(human_response, str)
+            or not human_response.strip()
+        ):
+            return api_response(400, {"error": "Handover revision and response text are required"})
         session_id = job.get("sessionId")
         agent_id = job.get("agentId")
 
         if not JOB_EXECUTION_QUEUE_URL:
             logger.error("JOB_EXECUTION_QUEUE_URL not configured")
-            update_task_status(job_id, "error", "Queue not configured")
+            if expected_revision is None:
+                update_task_status(job_id, "error", "Queue not configured")
             return api_response(500, {"error": "Queue not configured"})
 
         # API Gateway sets X-Amzn-Trace-Id on every request. Retries of
@@ -161,8 +184,18 @@ def handle_api_enqueue(event: Dict[str, Any]) -> Dict[str, Any]:
         headers = event.get("headers") or {}
         trace_id = headers.get("X-Amzn-Trace-Id") or headers.get("x-amzn-trace-id") or ""
 
-        result = _enqueue_once(job_id, human_response, user_id, session_id, agent_id, trace_id)
+        result = _enqueue_once(
+            job_id,
+            human_response,
+            user_id,
+            session_id,
+            agent_id,
+            trace_id,
+            expected_handover_revision=expected_revision,
+        )
         return api_response(202, result)
+    except HandoverConflict:
+        return api_response(409, {"error": "Clarification is no longer pending"})
     except InvalidRequestBody as exc:
         return api_response(400, {"error": str(exc)})
     except Exception as exc:  # pylint: disable=broad-except
