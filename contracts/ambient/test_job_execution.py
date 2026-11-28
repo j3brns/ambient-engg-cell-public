@@ -130,6 +130,63 @@ def test_sqs_to_interruption_to_conversation_continuation(platform):
     ]
 
 
+def test_late_queue_ack_preserves_worker_observation_and_newer_receipt(platform):
+    from ambient_cell.platform.job_execution.status import (
+        claim_handover,
+        observe_handover_delivery,
+        record_handover_delivery,
+    )
+
+    p = platform
+    job = seed(p)
+    key = {"jobId": job["jobId"]}
+    revision = "first-revision"
+    first_admission = "a" * 32
+    next_admission = "b" * 32
+    p["tables"]["TASK_REGISTRY_TABLE"].put_item(
+        Item={**job, "status": "interrupted", "requiresAction": True, "updatedAt": revision}
+    )
+    assert claim_handover("job", "owner", revision, first_admission) is not None
+    record_handover_delivery("job", "owner", first_admission)
+    sent = p["sqs"].send_message(
+        QueueUrl=p["queue"],
+        MessageBody=json.dumps(
+            {"jobId": "job", "userId": "owner", "handoverAdmissionId": first_admission}
+        ),
+    )
+    (message,) = receive(p)
+    message_id = message["MessageId"]
+    assert message_id == sent["MessageId"]
+    p["replies"].append({"status": "interrupted", "question": "Which city?"})
+    assert p["worker"].handle_sqs_batch(
+        {"Records": [{"messageId": message_id, "body": message["Body"]}]}, None
+    ) == {"batchItemFailures": []}
+    observed_job = item(p, "TASK_REGISTRY_TABLE", key)
+    observed = observed_job["handoverDelivery"]
+    assert observed["phase"] == "sending"
+    assert observed["observedMessageId"] == message_id
+    assert "messageId" not in observed
+
+    record_handover_delivery("job", "owner", first_admission, message_id=message_id)
+    acknowledged_job = item(p, "TASK_REGISTRY_TABLE", key)
+    acknowledged = acknowledged_job["handoverDelivery"]
+    assert acknowledged["phase"] == "acknowledged"
+    assert acknowledged["messageId"] == acknowledged["observedMessageId"] == message_id
+    assert acknowledged["observedAt"] == observed["observedAt"]
+    assert acknowledged_job["executionOwner"] == observed_job["executionOwner"] == message_id
+    assert acknowledged_job["status"] == "interrupted"
+
+    assert claim_handover("job", "owner", acknowledged_job["updatedAt"], next_admission)
+    record_handover_delivery("job", "owner", next_admission)
+    newer = item(p, "TASK_REGISTRY_TABLE", key)["handoverDelivery"]
+    assert newer["admissionId"] == next_admission
+    observe_handover_delivery("job", first_admission, message_id)
+    with pytest.raises(ClientError) as error:
+        record_handover_delivery("job", "owner", first_admission, message_id=message_id)
+    assert error.value.response["Error"]["Code"] == "ConditionalCheckFailedException"
+    assert item(p, "TASK_REGISTRY_TABLE", key)["handoverDelivery"] == newer
+
+
 def test_partial_batch_reports_parse_and_shape_failures(platform):
     p = platform
     seed(p)
