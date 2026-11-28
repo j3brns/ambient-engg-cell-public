@@ -57,6 +57,25 @@ def test_transport_failure_is_partial_batch_failure(worker):
     w.effects.conversations.save_turn.assert_not_called()
 
 
+@pytest.mark.parametrize("admission_id", [None, "unvalidated", "a" * 32])
+def test_queue_observation_does_not_change_execution(worker, admission_id):
+    w, _ = worker
+    queued = event()
+    if admission_id is not None:
+        queued["Records"][0]["body"] = json.dumps(
+            {"jobId": "j", "handoverAdmissionId": admission_id}
+        )
+    w.effects.jobs.observe_handover.side_effect = OSError("receipt unavailable")
+
+    assert w.handle_sqs_batch(queued, None) == {"batchItemFailures": []}
+    w.effects.checkpoints.begin.assert_called_once()
+    assert w.effects.checkpoints.begin.call_args.args[0] == "m"
+    if admission_id == "a" * 32:
+        w.effects.jobs.observe_handover.assert_called_once_with("j", admission_id, "m")
+    else:
+        w.effects.jobs.observe_handover.assert_not_called()
+
+
 @pytest.mark.parametrize(
     "status,human", [("completed", False), ("interrupted", True), ("error", False)]
 )

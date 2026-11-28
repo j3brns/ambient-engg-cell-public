@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 from typing import Any, Dict, Optional
+from uuid import uuid4
 
 from aws_lambda_powertools import Logger
 from aws_lambda_powertools.metrics import Metrics, MetricUnit
@@ -73,22 +74,22 @@ _idempotency_config = IdempotencyConfig(
 
 
 def _send_job_message(
-    job_id: str, user_id: str, message_body: str, *, revision: Optional[str]
+    job_id: str, user_id: str, message_body: str, *, admission_id: Optional[str]
 ) -> None:
-    if revision is not None:
-        record_handover_delivery(job_id, user_id, revision)
+    if admission_id is not None:
+        record_handover_delivery(job_id, user_id, admission_id)
     queued = sqs_client.send_message(
         QueueUrl=JOB_EXECUTION_QUEUE_URL,
         MessageBody=message_body,
     )
-    if revision is not None:
-        correlation = {"jobId": job_id}
+    if admission_id is not None:
+        correlation = {"jobId": job_id, "handoverAdmissionId": admission_id}
         try:
             message_id = queued["MessageId"]
             if not isinstance(message_id, str) or not message_id:
                 raise ValueError("Queue response has no message identifier")
             correlation["messageId"] = message_id
-            record_handover_delivery(job_id, user_id, revision, message_id=message_id)
+            record_handover_delivery(job_id, user_id, admission_id, message_id=message_id)
         except Exception as exc:  # pylint: disable=broad-except
             # SQS already accepted the message, so preserve the 202 and its trace cache.
             logger.warning(
@@ -120,10 +121,12 @@ def _enqueue_once(
 
     def _do_enqueue() -> Dict[str, Any]:
         active_session_id, active_agent_id = session_id, agent_id
+        admission_id = None
         if expected_handover_revision is None:
             update_task_status(job_id, "busy")
         else:
-            claimed_job = claim_handover(job_id, user_id, expected_handover_revision)
+            admission_id = uuid4().hex
+            claimed_job = claim_handover(job_id, user_id, expected_handover_revision, admission_id)
             if claimed_job is None:
                 raise HandoverConflict
             active_session_id = claimed_job.get("sessionId")
@@ -131,14 +134,10 @@ def _enqueue_once(
         # Persist the admitted human input before the worker consumes its message.
         if human_response and active_session_id and active_agent_id:
             append_human_turn(active_session_id, active_agent_id, human_response, user_id=user_id)
-        message_body = json.dumps(
-            {
-                "jobId": job_id,
-                "humanResponse": human_response,
-                "userId": user_id,
-            }
-        )
-        _send_job_message(job_id, user_id, message_body, revision=expected_handover_revision)
+        envelope = {"jobId": job_id, "humanResponse": human_response, "userId": user_id}
+        if admission_id is not None:
+            envelope["handoverAdmissionId"] = admission_id
+        _send_job_message(job_id, user_id, json.dumps(envelope), admission_id=admission_id)
         metrics.add_metric(name="JobEnqueued", unit=MetricUnit.Count, value=1)
         return {
             "status": "busy",

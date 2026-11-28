@@ -43,7 +43,9 @@ def update_task_status(job_id: str, status: str, error_message: Optional[str] = 
         raise
 
 
-def claim_handover(job_id: str, user_id: str, revision: str) -> Optional[Dict[str, Any]]:
+def claim_handover(
+    job_id: str, user_id: str, revision: str, admission_id: str
+) -> Optional[Dict[str, Any]]:
     """Consume the exact interrupted revision before admitting a clarification."""
     now = datetime.utcnow().isoformat()
     try:
@@ -64,7 +66,12 @@ def claim_handover(job_id: str, user_id: str, revision: str) -> Optional[Dict[st
                 ":busy": "busy",
                 ":cleared": False,
                 ":now": now,
-                ":receipt": {"revision": revision, "phase": "claimed", "recordedAt": now},
+                ":receipt": {
+                    "revision": revision,
+                    "admissionId": admission_id,
+                    "phase": "claimed",
+                    "recordedAt": now,
+                },
             },
             ReturnValues="ALL_OLD",
         )
@@ -74,28 +81,53 @@ def claim_handover(job_id: str, user_id: str, revision: str) -> Optional[Dict[st
 
 
 def record_handover_delivery(
-    job_id: str, user_id: str, revision: str, *, message_id: Optional[str] = None
+    job_id: str, user_id: str, admission_id: str, *, message_id: Optional[str] = None
 ) -> None:
     """Advance only this admission's receipt without changing worker-owned state."""
     phase = "acknowledged" if message_id else "sending"
     previous = "sending" if message_id else "claimed"
-    receipt = {
-        "revision": revision,
-        "phase": phase,
-        "recordedAt": datetime.utcnow().isoformat(),
+    update = "SET handoverDelivery.#phase = :phase, handoverDelivery.recordedAt = :now"
+    values = {
+        ":phase": phase,
+        ":now": datetime.utcnow().isoformat(),
     }
     if message_id:
-        receipt["messageId"] = message_id
+        update += ", handoverDelivery.messageId = :messageId"
+        values[":messageId"] = message_id
     task_table.update_item(
         Key={"jobId": job_id},
-        UpdateExpression="SET handoverDelivery = :receipt",
+        UpdateExpression=update,
         ConditionExpression=(
             Attr("userId").eq(user_id)
-            & Attr("handoverDelivery.revision").eq(revision)
+            & Attr("handoverDelivery.admissionId").eq(admission_id)
             & Attr("handoverDelivery.phase").eq(previous)
         ),
-        ExpressionAttributeValues={":receipt": receipt},
+        ExpressionAttributeNames={"#phase": "phase"},
+        ExpressionAttributeValues=values,
     )
+
+
+def observe_handover_delivery(job_id: str, admission_id: str, message_id: str) -> None:
+    """Retain the first observed message for the current admission."""
+    try:
+        task_table.update_item(
+            Key={"jobId": job_id},
+            UpdateExpression=(
+                "SET handoverDelivery.observedMessageId = :messageId, "
+                "handoverDelivery.observedAt = :now"
+            ),
+            ConditionExpression=(
+                Attr("handoverDelivery.admissionId").eq(admission_id)
+                & Attr("handoverDelivery.phase").is_in(["sending", "acknowledged"])
+                & Attr("handoverDelivery.observedMessageId").not_exists()
+            ),
+            ExpressionAttributeValues={
+                ":messageId": message_id,
+                ":now": datetime.utcnow().isoformat(),
+            },
+        )
+    except task_table.meta.client.exceptions.ConditionalCheckFailedException:
+        return
 
 
 def append_execution_log(job_id: str, level: str, message: str) -> None:

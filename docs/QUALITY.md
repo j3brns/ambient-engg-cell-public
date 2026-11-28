@@ -10,7 +10,7 @@ The K01 offline failure evidence test uses synthetic Kiro V3 stdout and an obser
 
 Jobs clarification admission tests cover the exact DynamoDB condition on user, interrupted status, pending action and revision. They verify that the human turn uses the identifiers returned by the atomic write even after a stale read, that a lost claim returns HTTP 409 before conversation or queue effects, and that a cached trace response can be replayed. These are offline adapter checks and do not establish live queue delivery or recovery.
 
-Delivery fault injection covers a failed conversation append, a lost pre-send receipt acknowledgement, an uncertain SQS send, and a late acknowledgement conditional conflict. The request sends only after the pre-send receipt update returns, retains the accepted response after a successful SQS send, and limits subsequent receipt writes to the original owner, revision and phase without changing worker progress. The mocked request checks demonstrate the intended DynamoDB conditions and ordering. Live receipt reads and delivery reconciliation remain unverified.
+Delivery fault injection covers a failed conversation append, a lost pre-send receipt acknowledgement, an uncertain SQS send, and a late acknowledgement conditional conflict. The request sends only after the pre-send receipt update returns, retains the accepted response after a successful SQS send, and limits subsequent receipt writes to the original owner, admission ID and phase. Mocked checks cover worker observation before sender acknowledgement, an obsolete or missing receipt, legacy messages, and observation failure during normal execution. Live receipt reads and delivery reconciliation remain unverified.
 
 | Gate | Evidence | Limit |
 | --- | --- | --- |
