@@ -743,7 +743,7 @@
     {
       "id": "context/current",
       "path": "context/current.md",
-      "sha256": "ec3d55ee8489a7df57ef7dfef3af036a0ec254cd0d7385b864ec23c38c56ec27",
+      "sha256": "b2e685f8a40eb1006e4b43e5d9d37ed3b64dc966f9b12dbe18e639a02db47c17",
       "status": "draft",
       "title": "Current Ambient Engineering Cell working context",
       "type": "Context"
@@ -978,7 +978,7 @@
     "blueprints/aws-lambda-execution-options.md": "2dd41cbfd95766ccb58605b7bb84c1a1bb8ccaade385149bc989b3cabeb4b011",
     "concepts/curation.md": "3b4602805bd22022f15290df6ddc8498d7e6a34f9f1804ae0a18954d93b3fcd3",
     "concepts/evidence-learning.md": "4752d5b3acf84cffe6d3428fc2fdfd27b6c3abfca90cfc90265cd7f93c9d8623",
-    "context/current.md": "ec3d55ee8489a7df57ef7dfef3af036a0ec254cd0d7385b864ec23c38c56ec27",
+    "context/current.md": "b2e685f8a40eb1006e4b43e5d9d37ed3b64dc966f9b12dbe18e639a02db47c17",
     "decisions/evolution.md": "253acab30e9eee55fe1ffd90f40599d34016f9e3bcf5257001ffea02b9a57a4b",
     "index.md": "106e1ed5ba05b3f26819b309328c634b45b53f5599ee8ad6d897abb340834e55",
     "log.md": "fae9937ffb3b65f80f8f915476b7f03e377ed47f2e0d1c55eb99dcc62606b1a8",
