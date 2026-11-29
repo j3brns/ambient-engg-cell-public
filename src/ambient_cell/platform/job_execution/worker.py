@@ -168,6 +168,7 @@ class JobWorker:
                     user_id=user_id,
                     turn_id=message_id,
                     job_id=job_id,
+                    **({"admission_id": admission_id} if admission_id is not None else {}),
                 )
 
             return self._complete_result(
@@ -178,6 +179,7 @@ class JobWorker:
                 agent_status,
                 requires_human_input,
                 execution_time,
+                admission_id=admission_id,
             )
 
         except Exception as exc:  # pylint: disable=broad-except
@@ -224,9 +226,17 @@ class JobWorker:
         agent_status: str,
         requires_human_input: bool,
         execution_time: float,
+        *,
+        admission_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Publish under the current owner and return the business response."""
-        if not self.effects.jobs.publish(job_id, message_id, agent_status, result_text):
+        if not self.effects.jobs.publish(
+            job_id,
+            message_id,
+            agent_status,
+            result_text,
+            **({"admission_id": admission_id} if admission_id is not None else {}),
+        ):
             return {"status": "superseded", "sessionId": session_id}
 
         if agent_status == "error":

@@ -54,6 +54,20 @@ Allocate shared outputs such as lockfiles and the knowledge graph to one integra
 
 See [agent rules](../AGENTS.md), [quality checks](QUALITY.md) and [handover](SESSION_HANDOVER.md).
 
+## Jobs saved-result admission fences · 29 November 2026
+
+Start from merged worker fence `e473641`. The integration owner combines the isolated candidates serially and owns shared OKF output. Producer activation and AWS deployment are outside these assignments.
+
+| ID | Assignment and workspace | Acceptance |
+| --- | --- | --- |
+| HND-SAVE | Backend writer, `ambient-saved-admission` on `fix/saved-admission-writes` | Compare the current admission and bound message in the conversation transaction and final status write. Preserve unmarked behavior and same-message recovery. |
+| HND-FLOCI | Contract writer, `ambient-saved-fence-contract` on `test/saved-admission-floci` | Reproduce stale append and stale publication against the baseline. On the integrated candidate, show that the newer conversation and job survive both cases. |
+| HND-REVIEW | Independent reviewer, read-only | Check both atomic write boundaries, error handling, and the unchanged producer marker. |
+
+Receipts: HND-SAVE `3861091` passed 280 local platform tests. HND-FLOCI `9b01bc4` reproduced both defects on the baseline and passed all 25 pinned Floci contracts with the backend candidate. The emulator uses real DynamoDB and SQS requests against local Floci and scripts AgentCore. HND-REVIEW inspected `3861091` and found no blockers in either atomic write guard or the legacy path. These results do not establish live AWS acceptance.
+
+See the [implementation ledger](IMPLEMENTATION_PLAN.md) for the remaining rollout gates.
+
 ## Linux commissioning reporting · 25 October 2026
 
 Starting revision: `13294734439fc819a00139eec5cbfe10f8911721`. Root owns serial integration in `/home/julesb/ambient-engg-cell-public`, branch `review/linux-commissioning-reporting`, shared outputs and combined verification. Every writer has a separate worktree, branch and Git index. No cloud mutation, PR merge, namespace bypass or Windows portability work is authorised.

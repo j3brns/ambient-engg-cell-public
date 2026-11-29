@@ -87,7 +87,9 @@ def save(message_id: str, result: Dict[str, Any]) -> None:
     )
 
 
-def commit_conversation(message_id: str, request: Dict[str, Any], job_id: str) -> None:
+def commit_conversation(
+    message_id: str, request: Dict[str, Any], job_id: str, *, admission_id: str | None = None
+) -> None:
     """Append messages and mark recovery progress in one DynamoDB transaction.
 
     Conditional conflicts and ambiguous transaction failures propagate. A retry
@@ -117,13 +119,21 @@ def commit_conversation(message_id: str, request: Dict[str, Any], job_id: str) -
             }
         },
     ]
+    condition = "executionOwner = :owner"
+    values = {":owner": message_id}
+    if admission_id is not None:
+        condition += (
+            " AND handoverDelivery.admissionId = :admission"
+            " AND handoverDelivery.executionMessageId = :owner"
+        )
+        values[":admission"] = admission_id
     writes.append(
         {
             "ConditionCheck": {
                 "TableName": TASK_REGISTRY_TABLE,
                 "Key": encode({"jobId": job_id}),
-                "ConditionExpression": "executionOwner = :owner",
-                "ExpressionAttributeValues": encode({":owner": message_id}),
+                "ConditionExpression": condition,
+                "ExpressionAttributeValues": encode(values),
             }
         }
     )

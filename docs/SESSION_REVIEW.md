@@ -42,6 +42,12 @@ Smoke run40419573577 passed all seven executed checks but failed because three a
 | L08 | The former UBS inventory covered only six scaffold modules, so it could not support an application scan claim | config/ubs.json, QUALITY.md and inventory regressions | Applied: actual maintained roots, raw hashes and independent exhaustive critical/warning disposition; no zero-finding claim |
 | L09 | File splitting left an empty root package and historical prose still saying source was absent | ADR0015, README, DESIGN and phase R | Applied: one installed implementation, explicit used effect ports, current ownership and capability limits; original source retained in history |
 
+## Jobs clarification follow-up · 29 November 2026
+
+The worker admission check leaves a gap if a later write checks only the execution owner. Floci reproduced stale conversation append and stale result publication after a newer clarification replaced the receipt. The owning [design](DESIGN.md#10-ui-and-communications) and verification checks must cover each write at its atomic boundary. Producer activation stays gated by the [implementation ledger](IMPLEMENTATION_PLAN.md).
+
+The documentation checks run during the Jobs work did not detect an October-dated OKF handover or missing agent assignment records. Refresh [current OKF context](../knowledge/context/current.md) on scope or capability changes and keep [work packages](WORK_PACKAGES.md#jobs-saved-result-admission-fences--29-november-2026) tied to observable outcomes. The structural checks verify the graph and links. The resumption review also checks whether the dated context describes the current milestone.
+
 ## Source
 
 Adapted from OpenAI's [Iterating Development Workflows with Codex](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex), especially improvement ownership and materiality. Its example distinguishes repository rules, phase records, skills, references, validators, tests and no change. We retain this repository's filenames and authorised workflow rather than importing the example's full harness or approval process.

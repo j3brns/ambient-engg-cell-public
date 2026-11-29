@@ -224,7 +224,9 @@ def claim_execution(
         raise
 
 
-def publish_execution(job_id: str, message_id: str, status: str, text: str) -> bool:
+def publish_execution(
+    job_id: str, message_id: str, status: str, text: str, *, admission_id: Optional[str] = None
+) -> bool:
     """Atomically publish a complete result only for the current execution."""
     values = {
         ":owner": message_id,
@@ -241,11 +243,19 @@ def publish_execution(job_id: str, message_id: str, status: str, text: str) -> b
     else:
         values.pop(":text")
         expression += " REMOVE finalResult, errorMessage"
+    condition = "executionOwner = :owner"
+    if admission_id is not None:
+        values.pop(":owner")
+        condition = (
+            Attr("executionOwner").eq(message_id)
+            & Attr("handoverDelivery.admissionId").eq(admission_id)
+            & Attr("handoverDelivery.executionMessageId").eq(message_id)
+        )
     try:
         task_table.update_item(
             Key={"jobId": job_id},
             UpdateExpression=expression,
-            ConditionExpression="executionOwner = :owner",
+            ConditionExpression=condition,
             ExpressionAttributeNames={"#status": "status"},
             ExpressionAttributeValues=values,
         )

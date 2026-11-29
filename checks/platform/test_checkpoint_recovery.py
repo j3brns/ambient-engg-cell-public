@@ -97,6 +97,41 @@ def test_conversation_transaction_requires_current_job_owner(store):
     assert check["ExpressionAttributeValues"][":owner"] == {"S": "m1"}
 
 
+def test_marked_conversation_initializes_only_inside_admission_transaction(store, monkeypatch):
+    from ambient_cell.platform.job_execution import conversation_store
+
+    table = Mock()
+    table.get_item.return_value = {}
+    monkeypatch.setattr(conversation_store, "conversation_table", table)
+    conversation_store.save_conversation_turn(
+        "s",
+        "a",
+        "question",
+        "answer",
+        user_id="u",
+        turn_id="m1",
+        job_id="j",
+        admission_id="current-admission",
+    )
+    table.put_item.assert_not_called()
+    table.update_item.assert_not_called()
+    append, progress, job = store.dynamodb_transaction_client.transact_write_items.call_args.kwargs[
+        "TransactItems"
+    ]
+    assert "if_not_exists(agentId, :agent)" in append["Update"]["UpdateExpression"]
+    assert "if_not_exists(userId, :user)" in append["Update"]["UpdateExpression"]
+    assert progress["Update"]["ConditionExpression"] == "conversationSaved = :no"
+    check = job["ConditionCheck"]
+    assert check["ConditionExpression"] == (
+        "executionOwner = :owner AND handoverDelivery.admissionId = :admission"
+        " AND handoverDelivery.executionMessageId = :owner"
+    )
+    assert check["ExpressionAttributeValues"] == {
+        ":admission": {"S": "current-admission"},
+        ":owner": {"S": "m1"},
+    }
+
+
 def test_invocation_admission_conflict_requires_reconciliation(store):
     from botocore.exceptions import ClientError
 

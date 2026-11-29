@@ -17,7 +17,15 @@ class Jobs(Protocol):
     def observe_handover(self, job_id: str, admission_id: str, message_id: str) -> None: ...
     def bind_handover(self, job_id: str, admission_id: str, message_id: str) -> bool: ...
     def claim(self, job: dict, message_id: str, *, admission_id: str | None = None) -> bool: ...
-    def publish(self, job_id: str, message_id: str, status: str, text: str) -> bool: ...
+    def publish(
+        self,
+        job_id: str,
+        message_id: str,
+        status: str,
+        text: str,
+        *,
+        admission_id: str | None = None,
+    ) -> bool: ...
     def append_log(self, job_id: str, level: str, message: str) -> None: ...
 
 
@@ -33,6 +41,7 @@ class Conversations(Protocol):
         user_id: str | None,
         turn_id: str,
         job_id: str,
+        admission_id: str | None = None,
     ) -> None: ...
 
 
