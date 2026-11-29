@@ -2,6 +2,10 @@
 
 Ambient Engineering Cell is a team workspace built on the AWS ambient-agent baseline. It retains agent registration, signals, scheduled and queued jobs, conversations and human handovers. The engineering extension is designed to turn authorised work into reviewable changes using Kiro on AgentCore.
 
+![Signals and people submit work to a shared workspace. A queue and worker route it to a registered agent, and people can respond at a handover.](../docs/img/ambient-overview.svg)
+
+[Editable Draw.io overview](../docs/img/ambient-overview.drawio) ? [Detailed job architecture](../docs/DESIGN.md)
+
 ## What exists today
 
 The maintained baseline has installed Python application boundaries, a frontend, infrastructure and deployment assets, and mocked or locally emulated verification. Local checks and CI do not establish a deployed AWS service.

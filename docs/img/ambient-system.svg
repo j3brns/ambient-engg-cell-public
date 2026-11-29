@@ -1,0 +1,98 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 777" role="img" aria-labelledby="title description">
+  <title id="title">A Jobs request and clarification</title>
+  <desc id="description">An authenticated Jobs request crosses the API ownership boundary and passes through SQS to the Jobs worker and AgentCore Runtime. The worker checkpoints the result and updates the conversation and Jobs records in DynamoDB. The UI shows an interrupted prompt. A response uses the exact pending job revision, repeats the admission and queue path, and stops before SQS if conversation storage is full.</desc>
+  <defs>
+    <marker id="current" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#0f766e" />
+    </marker>
+    <marker id="state" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1340" height="777" fill="#f8fafc" stroke="none" rx="0" />
+  <text x="41" y="47" fill="#172b4d" font-family="Arial, sans-serif" font-size="32" font-weight="700">A Jobs request and clarification</text>
+  <text x="42" y="74" fill="#64748b" font-family="Arial, sans-serif" font-size="16" font-weight="400">Maintained Jobs path from an authenticated request to a queued turn and back to a human decision.</text>
+  <rect x="34" y="105" width="222" height="499" fill="#ecfeff" stroke="#a5dadb" rx="13" />
+  <rect x="270" y="105" width="1036" height="292" fill="#ffffff" stroke="#cbd5e1" rx="13" />
+  <rect x="270" y="413" width="1036" height="191" fill="#ffffff" stroke="#cbd5e1" rx="13" />
+  <text x="52" y="137" fill="#0f766e" font-family="Arial, sans-serif" font-size="18" font-weight="700">Client boundary</text>
+  <text x="289" y="137" fill="#0f766e" font-family="Arial, sans-serif" font-size="18" font-weight="700">Application and runtime</text>
+  <text x="1102" y="444" fill="#0f766e" font-family="Arial, sans-serif" font-size="18" font-weight="700">DynamoDB state</text>
+  <text x="52" y="161" fill="#64748b" font-family="Arial, sans-serif" font-size="13" font-weight="400">Cognito-authenticated user</text>
+  <text x="289" y="161" fill="#64748b" font-family="Arial, sans-serif" font-size="13" font-weight="400">Jobs API authorizes ownership. Worker owns the queued turn.</text>
+  <polyline points="1015,150 1015,367" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 5" />
+  <text x="1032" y="161" fill="#64748b" font-family="Arial, sans-serif" font-size="13" font-weight="400">Runtime invocation IAM role</text>
+  <rect x="51" y="190" width="187" height="110" fill="#ffffff" stroke="#cbd5e1" rx="9" />
+  <rect x="52" y="200" width="4" height="90" fill="#0f766e" stroke="none" rx="0" />
+  <text x="66" y="214" fill="#172b4d" font-family="Arial, sans-serif" font-size="17" font-weight="700">Jobs UI</text>
+  <text x="66" y="237" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Run a job</text>
+  <text x="66" y="256" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Submit a response</text>
+  <rect x="289" y="190" width="205" height="110" fill="#ffffff" stroke="#cbd5e1" rx="9" />
+  <rect x="290" y="200" width="4" height="90" fill="#0f766e" stroke="none" rx="0" />
+  <text x="304" y="214" fill="#172b4d" font-family="Arial, sans-serif" font-size="17" font-weight="700">Jobs API</text>
+  <text x="304" y="237" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Check job owner</text>
+  <text x="304" y="256" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Claim the exact revision</text>
+  <text x="304" y="275" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Persist the human turn</text>
+  <rect x="548" y="190" width="161" height="110" fill="#ffffff" stroke="#cbd5e1" rx="9" />
+  <rect x="549" y="200" width="4" height="90" fill="#0f766e" stroke="none" rx="0" />
+  <text x="563" y="214" fill="#172b4d" font-family="Arial, sans-serif" font-size="17" font-weight="700">SQS</text>
+  <text x="563" y="237" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Buffer the work</text>
+  <text x="563" y="256" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Accept a message</text>
+  <text x="563" y="275" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Deliver at least once</text>
+  <rect x="758" y="190" width="215" height="110" fill="#ffffff" stroke="#cbd5e1" rx="9" />
+  <rect x="759" y="200" width="4" height="90" fill="#0f766e" stroke="none" rx="0" />
+  <text x="773" y="214" fill="#172b4d" font-family="Arial, sans-serif" font-size="17" font-weight="700">Jobs worker</text>
+  <text x="773" y="237" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Claim by queue message</text>
+  <text x="773" y="256" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Invoke the registered route</text>
+  <text x="773" y="275" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Save result and progress</text>
+  <rect x="1045" y="190" width="240" height="110" fill="#ffffff" stroke="#cbd5e1" rx="9" />
+  <rect x="1046" y="200" width="4" height="90" fill="#0f766e" stroke="none" rx="0" />
+  <text x="1060" y="214" fill="#172b4d" font-family="Arial, sans-serif" font-size="17" font-weight="700">AgentCore Runtime</text>
+  <text x="1060" y="237" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Run the registered agent</text>
+  <text x="1060" y="256" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Return result or question</text>
+  <rect x="51" y="459" width="187" height="119" fill="#ffffff" stroke="#cbd5e1" rx="9" />
+  <rect x="52" y="469" width="4" height="99" fill="#0f766e" stroke="none" rx="0" />
+  <text x="66" y="483" fill="#172b4d" font-family="Arial, sans-serif" font-size="17" font-weight="700">Human response</text>
+  <text x="66" y="506" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Read pending question</text>
+  <text x="66" y="525" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Review the conversation</text>
+  <text x="66" y="544" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Respond in Jobs UI</text>
+  <rect x="289" y="459" width="205" height="119" fill="#ffffff" stroke="#cbd5e1" rx="9" />
+  <rect x="290" y="469" width="4" height="99" fill="#0f766e" stroke="none" rx="0" />
+  <text x="304" y="483" fill="#172b4d" font-family="Arial, sans-serif" font-size="17" font-weight="700">Jobs record</text>
+  <text x="304" y="506" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Owner, status and revision</text>
+  <text x="304" y="525" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Pending question</text>
+  <text x="304" y="544" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Handover delivery receipt</text>
+  <rect x="573" y="459" width="207" height="119" fill="#ffffff" stroke="#cbd5e1" rx="9" />
+  <rect x="574" y="469" width="4" height="99" fill="#0f766e" stroke="none" rx="0" />
+  <text x="588" y="483" fill="#172b4d" font-family="Arial, sans-serif" font-size="17" font-weight="700">Conversation record</text>
+  <text x="588" y="506" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Bounded message history</text>
+  <text x="588" y="525" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Keyed by session ID</text>
+  <text x="588" y="544" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Human and agent turns</text>
+  <rect x="853" y="459" width="225" height="119" fill="#ffffff" stroke="#cbd5e1" rx="9" />
+  <rect x="854" y="469" width="4" height="99" fill="#0f766e" stroke="none" rx="0" />
+  <text x="868" y="483" fill="#172b4d" font-family="Arial, sans-serif" font-size="17" font-weight="700">Execution checkpoint</text>
+  <text x="868" y="506" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Saved result and progress</text>
+  <text x="868" y="525" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Keyed by SQS message ID</text>
+  <text x="868" y="544" fill="#172b4d" font-family="Arial, sans-serif" font-size="14" font-weight="400">Stored in idempotency table</text>
+  <polyline points="238,236 289,236" fill="none" stroke="#0f766e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#current)" />
+  <polyline points="494,236 548,236" fill="none" stroke="#0f766e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#current)" />
+  <polyline points="709,236 758,236" fill="none" stroke="#0f766e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#current)" />
+  <polyline points="973,224 1045,224" fill="none" stroke="#0f766e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#current)" />
+  <polyline points="1045,260 973,260" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#state)" />
+  <polyline points="354,300 354,459" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#state)" />
+  <polyline points="472,300 472,333 629,333 629,459" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#state)" />
+  <polyline points="786,300 786,375 636,375" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+  <polyline points="622,375 461,375 461,459" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#state)" />
+  <polyline points="832,300 832,404 740,404 740,459" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#state)" />
+  <polyline points="929,300 929,459" fill="none" stroke="#64748b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#state)" />
+  <polyline points="289,516 238,516" fill="none" stroke="#0f766e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#current)" />
+  <polyline points="139,459 139,300" fill="none" stroke="#0f766e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#current)" />
+  <text x="151" y="393" fill="#0f766e" font-family="Arial, sans-serif" font-size="13" font-weight="700">Respond</text>
+  <rect x="34" y="620" width="1272" height="49" fill="#fff7ed" stroke="#fed7aa" rx="8" />
+  <text x="52" y="650" fill="#b45309" font-family="Arial, sans-serif" font-size="16" font-weight="700">Full conversation: the API stops before SQS, preserves the claimed receipt, and asks the user to export and start a new session.</text>
+  <rect x="34" y="682" width="1272" height="70" fill="#f1f5f9" stroke="#cbd5e1" rx="8" stroke-dasharray="6 5" />
+  <text x="52" y="710" fill="#172b4d" font-family="Arial, sans-serif" font-size="15" font-weight="400">Mocked verification: browser fixtures and Floci exercise this flow. Hosted acceptance is separate.</text>
+  <text x="52" y="733" fill="#64748b" font-family="Arial, sans-serif" font-size="15" font-weight="400">Inactive or planned: the producer omits the worker fence marker. Step Functions and hosted Kiro remain target paths.</text>
+  <text x="509" y="322" fill="#0f766e" font-family="Arial, sans-serif" font-size="13" font-weight="700">API returns HTTP 202 after enqueue</text>
+</svg>

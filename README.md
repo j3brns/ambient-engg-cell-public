@@ -8,6 +8,14 @@ A team workspace based on the AWS ambient application: signals create durable jo
 
 **Current status: deployed sandbox infrastructure; agent-feature activation under review.** Authenticated read-only smoke passed on the deployed rehearsal. Agent execution remains disabled pending the reviewed operational release. The reviewed release workflow uses local SSO and bounded action roles; the [runbook](docs/RUNBOOK.md#repository-managed-operational-features) owns prepare, plan, apply and verify steps for both CI providers. The [implementation ledger](docs/IMPLEMENTATION_PLAN.md) distinguishes deployed evidence, source checks and outstanding acceptance. Kanban and Kiro integrations remain planned.
 
+## How Ambient work flows
+
+![S3 uploads and schedules feed policy-controlled jobs. Registered agents run bounded work, then people can answer questions or review results. Teams can start with a local workflow and give a durable implementation its own owner and support.](docs/img/ambient-overview.svg)
+
+[Editable Draw.io overview](docs/img/ambient-overview.drawio) · [Technical design](docs/DESIGN.md)
+
+The shared AWS foundation provides signals, jobs, the agent registry and human handovers. Teams can use it to try a local helper or lightweight automation in their own repository or workspace. A workflow that becomes a recurring dependency or needs ongoing support warrants a team-owned implementation with an explicit maintainer and release process. That implementation can stay in a separate repository or service while reusing the shared foundation.
+
 ## What can I do today?
 
 - **Explore the design:** read the [brief](docs/BRIEF.md), [technical specification](docs/DESIGN.md) or [interactive RC3.1a blueprint](docs/ambient-engineering-blueprint-rc-3-1a.html). Download the HTML and open it locally to use its interactive views.

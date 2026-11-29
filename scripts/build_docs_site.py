@@ -25,7 +25,7 @@ PAGES = (
     "docs/WORK_PACKAGES.md",
     "docs/ambient-engineering-blueprint-rc-3-1a.html",
 )
-LINK = re.compile(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)([^)]*)\)")
+LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)([^)]*)\)")
 
 
 def publication_files() -> dict[Path, Path]:
@@ -33,7 +33,7 @@ def publication_files() -> dict[Path, Path]:
     files = {ROOT / name: Path(name) for name in PAGES}
     for folder in ("docs/adr", "docs/img", "knowledge"):
         for source in (ROOT / folder).rglob("*"):
-            if source.is_file() and source.suffix in {".md", ".svg"}:
+            if source.is_file() and source.suffix in {".md", ".svg", ".drawio"}:
                 if source.name == "log.md" or "context" in source.parts:
                     continue
                 files[source] = source.relative_to(ROOT)
