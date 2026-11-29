@@ -25,8 +25,11 @@ class DynamoJobs:
     def observe_handover(self, job_id, admission_id, message_id):
         status.observe_handover_delivery(job_id, admission_id, message_id)
 
-    def claim(self, job, message_id):
-        return status.claim_execution(job, message_id)
+    def bind_handover(self, job_id, admission_id, message_id):
+        return status.bind_handover_execution(job_id, admission_id, message_id)
+
+    def claim(self, job, message_id, *, admission_id=None):
+        return status.claim_execution(job, message_id, admission_id=admission_id)
 
     def publish(self, job_id, message_id, state, text):
         return status.publish_execution(job_id, message_id, state, text)

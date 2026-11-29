@@ -4,6 +4,8 @@
 
 ## Required checks
 
+Worker admission fence tests cover two physical SQS IDs for one admission, same-ID checkpoint recovery, absent and obsolete receipts, invalid explicit fence versions, and a receipt replacement between binding and owner claim. They also cover concurrent same-ID completion after a checkpoint miss so a stale delivery cannot overwrite a known outcome. The producer continues to omit the fence marker.
+
 Clarification admission tests exercise multibyte text at the conversation limit, one byte over it, and an unpaired surrogate. Rejected requests leave the revision unclaimed and perform no conversation append or queue send.
 
 The K01 offline failure evidence test uses synthetic Kiro V3 stdout and an observed process result. It verifies `runError`, confirmed interruption, nonzero exits even with partial output, invalid JSON Lines, and missing terminal evidence. The classifier does not infer an undocumented event type or accept a successful turn. Run `python -m unittest discover -s tests -p test_kiro_failure_evidence.py` for focused checks.

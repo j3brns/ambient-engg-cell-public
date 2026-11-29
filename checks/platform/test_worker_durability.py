@@ -20,20 +20,47 @@ def worker():
     )
     from ambient_cell.platform.job_execution.worker import JobWorker
 
-    job = {"jobId": "j", "agentId": "a", "sessionId": "s", "prompt": "hello"}
+    job = {
+        "jobId": "j",
+        "agentId": "a",
+        "sessionId": "s",
+        "prompt": "hello",
+        "status": "busy",
+        "updatedAt": "initial",
+    }
     checkpoints = {}
     jobs = Mock(spec=Jobs)
     jobs.load.side_effect = lambda key: copy.deepcopy(job)
     jobs.load_agent.return_value = {"agentArn": "arn"}
     jobs.publish.return_value = True
 
-    def claim(snapshot, message_id):
+    def claim(snapshot, message_id, *, admission_id=None):
         if snapshot.get("executionOwner") != job.get("executionOwner"):
+            return False
+        receipt = job.get("handoverDelivery", {})
+        if admission_id is not None and (
+            receipt.get("admissionId") != admission_id
+            or receipt.get("executionMessageId") != message_id
+            or job["status"] != "busy"
+            or snapshot["updatedAt"] != job["updatedAt"]
+        ):
             return False
         job["executionOwner"] = message_id
         return True
 
     jobs.claim.side_effect = claim
+
+    def bind(job_id, admission_id, message_id):
+        receipt = job.get("handoverDelivery", {})
+        if (
+            receipt.get("admissionId") != admission_id
+            or receipt.get("executionMessageId", message_id) != message_id
+        ):
+            return False
+        receipt["executionMessageId"] = message_id
+        return True
+
+    jobs.bind_handover.side_effect = bind
     saved = Mock(spec=Checkpoints)
     saved.load.side_effect = lambda key: copy.deepcopy(checkpoints.get(key))
     saved.save.side_effect = lambda key, value: checkpoints.update({key: copy.deepcopy(value)})
@@ -68,12 +95,105 @@ def test_queue_observation_does_not_change_execution(worker, admission_id):
     w.effects.jobs.observe_handover.side_effect = OSError("receipt unavailable")
 
     assert w.handle_sqs_batch(queued, None) == {"batchItemFailures": []}
+    w.effects.jobs.bind_handover.assert_not_called()
     w.effects.checkpoints.begin.assert_called_once()
     assert w.effects.checkpoints.begin.call_args.args[0] == "m"
     if admission_id == "a" * 32:
         w.effects.jobs.observe_handover.assert_called_once_with("j", admission_id, "m")
     else:
         w.effects.jobs.observe_handover.assert_not_called()
+
+
+ADMISSION_ID = "a" * 32
+
+
+def fenced_event(message_id="m", version=1):
+    body = {"jobId": "j", "handoverAdmissionId": ADMISSION_ID, "handoverFenceVersion": version}
+    return {"Records": [{"messageId": message_id, "body": json.dumps(body)}]}
+
+
+def test_fenced_worker_executes_one_physical_message_and_recovers_same_id(worker):
+    w, job = worker
+    job["handoverDelivery"] = {"admissionId": ADMISSION_ID}
+    w.effects.conversations.save_turn.side_effect = [OSError("database"), None]
+
+    assert w.handle_sqs_batch(fenced_event(), None)["batchItemFailures"]
+    assert w.handle_sqs_batch(fenced_event("duplicate"), None) == {"batchItemFailures": []}
+    assert w.handle_sqs_batch(fenced_event(), None) == {"batchItemFailures": []}
+    w.effects.runtime.invoke.assert_called_once()
+    w.effects.jobs.claim.assert_called_once()
+    assert w.effects.jobs.claim.call_args.kwargs == {"admission_id": ADMISSION_ID}
+    assert w.effects.conversations.save_turn.call_args.kwargs["turn_id"] == "m"
+
+
+@pytest.mark.parametrize("receipt", [{}, {"admissionId": "b" * 32}])
+def test_fenced_worker_skips_missing_or_obsolete_admission(worker, receipt):
+    w, job = worker
+    job["handoverDelivery"] = receipt
+    assert w.handle_sqs_batch(fenced_event(), None) == {"batchItemFailures": []}
+    w.effects.checkpoints.load.assert_not_called()
+    w.effects.runtime.invoke.assert_not_called()
+
+
+def test_replaced_admission_fails_claim_before_invocation_marker(worker):
+    w, job = worker
+    job["handoverDelivery"] = {"admissionId": ADMISSION_ID}
+    bind = w.effects.jobs.bind_handover.side_effect
+
+    def bind_then_replace(*args):
+        bound = bind(*args)
+        job["handoverDelivery"] = {"admissionId": "b" * 32}
+        return bound
+
+    w.effects.jobs.bind_handover.side_effect = bind_then_replace
+    assert w.handle_sqs_batch(fenced_event(), None)["batchItemFailures"]
+    assert w.handle_sqs_batch(fenced_event(), None) == {"batchItemFailures": []}
+    w.effects.checkpoints.begin.assert_not_called()
+    w.effects.runtime.invoke.assert_not_called()
+
+
+def test_same_id_completion_after_checkpoint_miss_cannot_regress_status(worker):
+    w, job = worker
+    job["handoverDelivery"] = {"admissionId": ADMISSION_ID, "executionMessageId": "m"}
+    job["executionOwner"] = "m"
+
+    def finish_after_load(_message_id):
+        job.update(status="completed", updatedAt="later")
+        return None
+
+    w.effects.checkpoints.load.side_effect = finish_after_load
+    assert w.handle_sqs_batch(fenced_event(), None)["batchItemFailures"]
+    assert job["status"] == "completed"
+    w.effects.checkpoints.begin.assert_not_called()
+    w.effects.jobs.publish.assert_not_called()
+    w.effects.runtime.invoke.assert_not_called()
+
+
+def test_same_id_lost_invocation_marker_race_does_not_publish_error(worker):
+    w, job = worker
+    job["handoverDelivery"] = {"admissionId": ADMISSION_ID}
+    w.effects.checkpoints.begin.return_value = False
+    assert w.handle_sqs_batch(fenced_event(), None)["batchItemFailures"]
+    w.effects.jobs.publish.assert_not_called()
+    w.effects.runtime.invoke.assert_not_called()
+
+
+@pytest.mark.parametrize("version", [None, True, 2, "1"])
+def test_explicit_invalid_fence_never_falls_back(worker, version):
+    w, _ = worker
+    assert w.handle_sqs_batch(fenced_event(version=version), None)["batchItemFailures"]
+    w.effects.jobs.load.assert_not_called()
+    w.effects.runtime.invoke.assert_not_called()
+
+
+@pytest.mark.parametrize("effect", ["bind_handover", "claim"])
+def test_fenced_worker_retries_storage_failure_before_invocation(worker, effect):
+    w, job = worker
+    job["handoverDelivery"] = {"admissionId": ADMISSION_ID}
+    getattr(w.effects.jobs, effect).side_effect = OSError("database")
+    assert w.handle_sqs_batch(fenced_event(), None)["batchItemFailures"]
+    w.effects.checkpoints.begin.assert_not_called()
+    w.effects.runtime.invoke.assert_not_called()
 
 
 @pytest.mark.parametrize(

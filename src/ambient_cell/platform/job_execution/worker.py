@@ -76,17 +76,29 @@ class JobWorker:
             logger.error("SQS message missing jobId", extra={"messageId": message_id})
             return
 
+        admission_id = payload.get("handoverAdmissionId")
+        valid_admission = (
+            isinstance(admission_id, str)
+            and re.fullmatch(r"[a-f0-9]{32}", admission_id) is not None
+            and len(message_id) <= 128
+        )
+        fenced_admission_id = None
+        if "handoverFenceVersion" in payload:
+            version = payload["handoverFenceVersion"]
+            if type(version) is not int or version != 1 or not valid_admission:
+                raise ValueError("Invalid handover fence envelope")
+            fenced_admission_id = admission_id
+
+        if fenced_admission_id is not None and not self.effects.jobs.bind_handover(
+            job_id, fenced_admission_id, message_id
+        ):
+            return
         job = self.effects.jobs.load(job_id)
         if job is None:
             logger.error("Job not found for queue message", extra={"jobId": job_id})
             return
 
-        admission_id = payload.get("handoverAdmissionId")
-        if (
-            isinstance(admission_id, str)
-            and re.fullmatch(r"[a-f0-9]{32}", admission_id)
-            and len(message_id) <= 128
-        ):
+        if valid_admission:
             try:
                 self.effects.jobs.observe_handover(job_id, admission_id, message_id)
             except Exception as exc:  # pylint: disable=broad-except
@@ -99,13 +111,15 @@ class JobWorker:
                     },
                 )
         human_response = payload.get("humanResponse")
-        self._execute_task(job, human_response, message_id)
+        self._execute_task(job, human_response, message_id, admission_id=fenced_admission_id)
 
     def _execute_task(
         self,
         job: Dict[str, Any],
         human_response: Optional[str],
         message_id: str,
+        *,
+        admission_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Execute a queue-owned turn with durable known-result recovery."""
         if not isinstance(message_id, str) or not message_id:
@@ -125,21 +139,11 @@ class JobWorker:
                 )
                 response_known = True
                 if job.get("executionOwner") != message_id:
-                    return {"status": "superseded", "sessionId": session_id}
+                    latest = self.effects.jobs.load(job_id) if admission_id is not None else None
+                    if latest is None or latest.get("executionOwner") != message_id:
+                        return {"status": "superseded", "sessionId": session_id}
             else:
-                if not self.effects.checkpoints.begin(message_id, identity):
-                    metrics.add_metric(
-                        name="ReconciliationRequired", unit=MetricUnit.Count, value=1
-                    )
-                    self.effects.jobs.publish(
-                        job_id,
-                        message_id,
-                        "error",
-                        "Execution outcome unknown; operator reconciliation required",
-                    )
-                    raise RuntimeError("Invocation already admitted; reconciliation required")
-                if not self.effects.jobs.claim(job, message_id):
-                    raise RuntimeError("Execution ownership changed; reconciliation required")
+                self._claim_invocation(job, message_id, identity, admission_id)
                 result_text, agent_status, requires_human_input, execution_time = self._invoke_task(
                     job, human_response
                 )
@@ -188,6 +192,28 @@ class JobWorker:
             )
             metrics.add_metric(name="JobError", unit=MetricUnit.Count, value=1)
             raise
+
+    def _claim_invocation(
+        self, job: Dict[str, Any], message_id: str, identity: str, admission_id: Optional[str]
+    ) -> None:
+        # A replaced receipt must fail before creating an invocation marker.
+        if admission_id is not None and not self.effects.jobs.claim(
+            job, message_id, admission_id=admission_id
+        ):
+            raise RuntimeError("Handover admission or execution ownership changed")
+        if not self.effects.checkpoints.begin(message_id, identity):
+            metrics.add_metric(name="ReconciliationRequired", unit=MetricUnit.Count, value=1)
+            # Another delivery may have saved a result since the marked checkpoint read.
+            if admission_id is None:
+                self.effects.jobs.publish(
+                    job["jobId"],
+                    message_id,
+                    "error",
+                    "Execution outcome unknown; operator reconciliation required",
+                )
+            raise RuntimeError("Invocation already admitted; reconciliation required")
+        if admission_id is None and not self.effects.jobs.claim(job, message_id):
+            raise RuntimeError("Execution ownership changed; reconciliation required")
 
     def _complete_result(
         self,
