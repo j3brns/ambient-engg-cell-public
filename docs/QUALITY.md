@@ -1,7 +1,5 @@
 # Quality verification
 
-The offline plan-decision contracts use the real boto3 DynamoDB adapter against pinned Floci. They cover both outcomes, fresh-session receipt readback, rejection of unknown plans, stale revision or digest, an ineligible reviewer, invalid decision input, and one winner under concurrent writes. The seeded eligible reviewer stands in for an authenticated caller. These checks provide no production identity or dispatch evidence.
-
 The offline plan-review browser contract checks both decisions, stale revision rejection with draft retention, denied reviewer, and conventional fallback. The simulated endpoint exercises the UI contract. A production endpoint still needs authenticated authorization, durable conditional persistence and dispatch acceptance.
 
 The A2UI producer contract scripts an interrupted runtime reply, checks persisted surface and stale revision rejection, and verifies cleanup after continuation. The opt-in browser contract renders the same fixture through the Jobs detail response, reloads it and verifies invalid payload fallback.
@@ -44,6 +42,8 @@ Pre-commit runs the staged documentation and OKF guards, unit tests, module size
 UBS now recursively scans src, scripts, infrastructure and Python agent deployment tooling, rather than the former six-file scaffold scope. It excludes tests, the TypeScript frontend and optional analyzers explicitly. ESLint owns native frontend lint. Source inventory hashes, raw scanner JSON/logs and finding dispositions are retained; accepted execution with reported findings must never be described as a clean scan. Review every critical finding and material warning; do not suppress findings to obtain green output.
 
 ## Acceptance and evidence
+
+The offline plan-decision contracts use the real boto3 DynamoDB adapter against pinned Floci. They cover both outcomes, fresh-session receipt readback, rejection of unknown plans, stale revision or digest, an ineligible reviewer, invalid decision input, and one winner under concurrent writes. The seeded eligible reviewer stands in for an authenticated caller. These checks provide no production identity or dispatch evidence.
 
 Pre-commit docs/knowledge checks inspect the index; unstaged prose cannot satisfy a staged source change. CI checks project first-parent commits against their first parents, including merges, without imposing this project's rules on inherited upstream history. Real Git regressions cover these cases. Regenerate the knowledge graph after curated edits and verify both working and staged versions.
 
