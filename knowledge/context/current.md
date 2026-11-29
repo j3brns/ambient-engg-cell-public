@@ -36,6 +36,8 @@ The product is the baseline ambient application plus Kiro engineering. Preserve 
 
 ## Active milestone
 
+The task provenance pilot uses coordinator-assigned `tk` tickets for task history and evidence. The [contributor workflow](https://github.com/j3brns/ambient-engg-cell-public/blob/main/CONTRIBUTING.md#task-provenance-pilot) explains the assignment, review and closure steps. The ledger still owns milestones and release gates.[^ledger]
+
 Jobs clarification work now covers revision checks, draft recovery, and separate sender and worker delivery evidence. The local A2UI fixture exercises one scripted surface against mocked APIs. The latest worker fence on GitHub `main` is dormant because the producer emits no marker. Follow the [implementation ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for candidate checks, rollout gates and the remaining Kiro evidence. These changes have no current live AWS or hosted Kiro acceptance.[^ledger]
 
 ## Historical foundation context — 25 October 2026
