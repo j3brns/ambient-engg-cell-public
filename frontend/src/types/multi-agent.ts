@@ -39,6 +39,7 @@ export interface Job {
   schedule?: TaskSchedule;
   nextRun?: string;
   finalResult?: string;
+  clarificationSurface?: string;
   errorMessage?: string;
   executionLogs?: TaskExecutionLog[];
   handoverDelivery?: HandoverDelivery;

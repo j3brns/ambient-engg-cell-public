@@ -97,6 +97,8 @@ Replacement evidence supersedes the earlier calculator counts:68 tooling,194 pla
 
 ## Queued A2UI prototype
 
+The A2UI producer spike carries a bounded optional surface through the worker checkpoint and interrupted Job record. Floci exercises the scripted runtime, and Chromium consumes the same fixture through the mocked Jobs response. Live acceptance remains open.
+
 An offline admission regression covers invalid Unicode and the existing message byte limit for versioned clarifications. Input rejected at this boundary leaves the handover available for a corrected submission.
 
 The local fixture trial uses a build-time opt-in and renders one scripted v0.9.1 clarification surface with the existing Jobs controls. A local adapter validates the fixed component graph and the text-only action binding. The standard React SDK remains blocked by its dependency audit. The fixture leaves server contracts unchanged. See the [local test procedure](DEVELOPMENT.md#locked-setup).

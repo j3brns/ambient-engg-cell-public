@@ -48,8 +48,18 @@ def invoke_agent(
     )
 
 
-def read_agent_response(response: Dict[str, Any]) -> Tuple[str, str, bool]:
+def read_agent_response(
+    response: Dict[str, Any], *, include_surface: bool = False
+) -> Tuple[str, str, bool] | Tuple[str, str, bool, str]:
     """Consume the transport stream and decode its business response."""
     if "response" not in response:
         return "", "error", False
-    return decode_agent_response(response["response"].read())
+    raw = response["response"].read()
+    result = decode_agent_response(raw)
+    if include_surface and result[2]:
+        surface = json.loads(raw).get("clarificationSurface")
+        if isinstance(surface, list) and len(surface) == 2:
+            encoded = json.dumps(surface, separators=(",", ":"))
+            if len(encoded) <= 4096:
+                return (*result, encoded)
+    return result

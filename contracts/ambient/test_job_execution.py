@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from botocore.exceptions import ClientError
@@ -95,17 +96,31 @@ def test_conditional_create_preserves_existing_and_atomic_append(platform):
     assert s.load_conversation_context("s", "other") == ""
 
 
-def test_sqs_to_interruption_to_conversation_continuation(platform):
+def test_sqs_to_interruption_to_conversation_continuation(platform, monkeypatch):
     p = platform
     job = seed(p)
+    surface = json.loads(
+        (Path(__file__).parents[1] / "fixtures/jobs-clarification.json").read_text()
+    )
     p["replies"].extend(
         [
-            {"status": "interrupted", "question": "Which city?"},
+            {"status": "interrupted", "question": "Which city?", "clarificationSurface": surface},
             {"status": "completed", "result": {"text": "Paris trip"}},
         ]
     )
+    revision = None
     for human in [None, "Paris"]:
-        assert p["api"].handle_api_enqueue(event(human, str(human)))["statusCode"] == 202
+        request = event(human, str(human))
+        if human:
+            request["body"] = json.dumps(
+                {"humanResponse": human, "expectedHandoverRevision": revision}
+            )
+            stale = {
+                **request,
+                "body": json.dumps({"humanResponse": human, "expectedHandoverRevision": "stale"}),
+            }
+            assert p["api"].handle_api_enqueue(stale)["statusCode"] == 409
+        assert p["api"].handle_api_enqueue(request)["statusCode"] == 202
         messages = receive(p)
         assert len(messages) == 1
         result = p["worker"].handle_sqs_batch(
@@ -117,6 +132,29 @@ def test_sqs_to_interruption_to_conversation_continuation(platform):
         stored = item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"})
         assert stored["status"] == ("interrupted" if human is None else "completed")
         assert stored["requiresAction"] == (human is None)
+        if human is None:
+            revision = stored["updatedAt"]
+            assert json.loads(stored["clarificationSurface"]) == surface
+            monkeypatch.setenv("REGION", "us-east-1")
+            from ambient_cell.platform import job_management
+
+            monkeypatch.setattr(job_management, "task_table", p["tables"]["TASK_REGISTRY_TABLE"])
+            assert job_management.get_task("other", "job")["statusCode"] == 403
+            detail = job_management.get_task("owner", "job")
+            assert detail["statusCode"] == 200
+            response = json.loads(detail["body"])
+            assert json.loads(response["clarificationSurface"]) == surface
+            output = Path("dist/verification/a2ui-job-capture.json")
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_text(
+                json.dumps(
+                    {
+                        "updatedAt": response["updatedAt"],
+                        "clarificationSurface": response["clarificationSurface"],
+                    }
+                )
+            )
+    assert "clarificationSurface" not in stored
     assert stored["finalResult"] == "Paris trip"
     prompt = json.loads(p["calls"][1]["payload"])["prompt"]
     assert "Human: Plan a trip" in prompt and "Assistant: Which city?" in prompt

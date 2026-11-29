@@ -1,5 +1,7 @@
 # Development
 
+The Jobs A2UI browser contract reads the surface from the mocked Jobs detail response. Its shared fixture also drives the Floci producer contract. To replay the actual producer output, run the browser contract with `A2UI_JOB_CAPTURE` set to the absolute path of `dist/verification/a2ui-job-capture.json` from `make contract-check` or the CI artifact.
+
 The maintained Ambient application is an installed Python package, with root frontend and infrastructure delivery surfaces. [UPSTREAM.md](../UPSTREAM.md) records original source provenance; [the ledger](IMPLEMENTATION_PLAN.md) records acceptance. Kiro and live AWS reproduction remain separate work.
 
 ## Locked setup

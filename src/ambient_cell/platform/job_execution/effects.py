@@ -25,6 +25,7 @@ class Jobs(Protocol):
         text: str,
         *,
         admission_id: str | None = None,
+        clarification_surface: str | None = None,
     ) -> bool: ...
     def append_log(self, job_id: str, level: str, message: str) -> None: ...
 
@@ -54,7 +55,7 @@ class Checkpoints(Protocol):
 class Runtime(Protocol):
     def invoke(
         self, *, agent_arn: str, session_id: str, prompt: str, job_id: str
-    ) -> tuple[str, str, bool]: ...
+    ) -> tuple[str, str, bool] | tuple[str, str, bool, str]: ...
 
 
 @dataclass(frozen=True)

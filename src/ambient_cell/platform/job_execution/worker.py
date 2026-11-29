@@ -132,20 +132,22 @@ class JobWorker:
         checkpoint = self.effects.checkpoints.load(message_id)
         identity = request_identity(job, human_response)
         response_known = False
+        surface = None
         try:
             if checkpoint is not None:
                 result_text, agent_status, requires_human_input, execution_time = (
                     read_checkpoint_result(checkpoint, identity)
                 )
                 response_known = True
+                surface = checkpoint.get("clarificationSurface")
                 if job.get("executionOwner") != message_id:
                     latest = self.effects.jobs.load(job_id) if admission_id is not None else None
                     if latest is None or latest.get("executionOwner") != message_id:
                         return {"status": "superseded", "sessionId": session_id}
             else:
                 self._claim_invocation(job, message_id, identity, admission_id)
-                result_text, agent_status, requires_human_input, execution_time = self._invoke_task(
-                    job, human_response
+                result_text, agent_status, requires_human_input, execution_time, surface = (
+                    self._invoke_task(job, human_response)
                 )
                 response_known = True
                 checkpoint = {
@@ -156,6 +158,8 @@ class JobWorker:
                     "executionTime": str(execution_time),
                     "conversationSaved": False,
                 }
+                if surface is not None:
+                    checkpoint["clarificationSurface"] = surface
                 self.effects.checkpoints.save(message_id, checkpoint)
 
             save_source = human_response if human_response else job["prompt"]
@@ -180,6 +184,7 @@ class JobWorker:
                 requires_human_input,
                 execution_time,
                 admission_id=admission_id,
+                clarification_surface=surface,
             )
 
         except Exception as exc:  # pylint: disable=broad-except
@@ -228,6 +233,7 @@ class JobWorker:
         execution_time: float,
         *,
         admission_id: Optional[str] = None,
+        clarification_surface: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Publish under the current owner and return the business response."""
         if not self.effects.jobs.publish(
@@ -236,6 +242,7 @@ class JobWorker:
             agent_status,
             result_text,
             **({"admission_id": admission_id} if admission_id is not None else {}),
+            **({"clarification_surface": clarification_surface} if clarification_surface else {}),
         ):
             return {"status": "superseded", "sessionId": session_id}
 
@@ -271,7 +278,7 @@ class JobWorker:
 
         agent = self.effects.jobs.load_agent(agent_id)
         if agent is None:
-            return "Agent not found", "error", False, 0.0
+            return "Agent not found", "error", False, 0.0, None
 
         agent_arn = agent["agentArn"]
         self.effects.jobs.append_log(
@@ -285,7 +292,7 @@ class JobWorker:
         start_time = self.effects.now()
         self.effects.jobs.append_log(job_id, "info", "Sending request to agent")
 
-        result_text, agent_status, requires_human_input = self.effects.runtime.invoke(
+        result_text, agent_status, requires_human_input, *surface = self.effects.runtime.invoke(
             agent_arn=agent_arn,
             session_id=session_id,
             prompt=prompt,
@@ -293,7 +300,13 @@ class JobWorker:
         )
 
         execution_time = (self.effects.now() - start_time).total_seconds()
-        return result_text, agent_status, requires_human_input, execution_time
+        return (
+            result_text,
+            agent_status,
+            requires_human_input,
+            execution_time,
+            next(iter(surface), None),
+        )
 
     def _build_prompt(
         self,
