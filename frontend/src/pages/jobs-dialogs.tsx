@@ -18,7 +18,7 @@ import { JobsState } from "./use-jobs";
 export default function JobDialogs({
   createTaskMutation,
   executeTaskMutation,
-  clarificationConflict,
+  clarificationBlocked,
   executionError,
   handleCreateTask,
   handleRunExecution,
@@ -37,7 +37,7 @@ export default function JobDialogs({
   JobsState,
   | "createTaskMutation"
   | "executeTaskMutation"
-  | "clarificationConflict"
+  | "clarificationBlocked"
   | "executionError"
   | "handleCreateTask"
   | "handleRunExecution"
@@ -210,13 +210,13 @@ export default function JobDialogs({
           <Box float="right">
             <SpaceBetween direction="horizontal" size="xs">
               <Button variant="link" onClick={() => setShowExecuteModal(false)}>
-                {clarificationConflict ? "Close" : "Cancel"}
+                {clarificationBlocked ? "Close" : "Cancel"}
               </Button>
               <Button
                 variant="primary"
                 onClick={handleRunExecution}
                 disabled={
-                  clarificationConflict ||
+                  clarificationBlocked ||
                   (executingTask?.requiresAction && !humanResponse.trim())
                 }
                 loading={executeTaskMutation.isPending}

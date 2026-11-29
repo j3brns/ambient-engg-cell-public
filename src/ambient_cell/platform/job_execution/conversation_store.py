@@ -85,6 +85,7 @@ def _append_messages_atomic(
     job_id: Optional[str] = None,
     *,
     admission_id: Optional[str] = None,
+    reserve: int = 0,
 ) -> None:
     """Atomically append one or more messages to the session's log."""
     if not new_messages:
@@ -123,7 +124,7 @@ def _append_messages_atomic(
             turn_id, bounded_append(request), job_id=job_id, admission_id=admission_id
         )
     else:
-        append_messages(conversation_table, request)
+        append_messages(conversation_table, request, reserve=reserve)
 
 
 def _last_human_message_content(session_id: str) -> Optional[str]:
@@ -149,14 +150,16 @@ def append_human_turn(
     agent_id: str,
     human_input: str,
     user_id: Optional[str] = None,
+    *,
+    reserve_reply: bool = False,
 ) -> None:
-    """Persist the human side of a turn.
+    """Persist the human turn, preserving reply capacity for a claimed clarification.
 
-    Skips the write if the last human message already matches the input
-    (the typical retry / re-invocation path during a job continuation).
+    The revision claim already deduplicates a clarification. Equal text in
+    an earlier turn is still a separate response on the new revision.
     """
     try:
-        if _last_human_message_content(session_id) == human_input:
+        if not reserve_reply and _last_human_message_content(session_id) == human_input:
             return
         now = datetime.utcnow().isoformat()
         _append_messages_atomic(
@@ -164,6 +167,7 @@ def append_human_turn(
             agent_id,
             [{"type": "human", "content": human_input, "timestamp": now}],
             user_id=user_id,
+            reserve=int(reserve_reply),
         )
     except Exception as exc:  # pylint: disable=broad-except
         logger.error(
