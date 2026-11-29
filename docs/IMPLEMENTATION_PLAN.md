@@ -27,7 +27,7 @@ PRs #17–21 are merged; the reviewed source is `13294734439fc819a00139eec5cbfe1
 | R01 | Maintained application architecture | Merged in PR #6; one installed src/ambient_cell implementation with root deployment, infrastructure and frontend owners |
 | R02 | Audit and concrete defect remediation | Owner-selected text-inspection example replaces calculator/dependency; import receipt validation retained. Fresh replacement tests/scan and exact-head CI govern acceptance |
 | R03 | Repository/documentation consolidation | Directory inventory completed; one duplicate logo removed with staging repaired; one maintained operations runbook, no duplicate current runtime |
-| D01 | Graphical documentation and blueprint | Published base exists; new diagram expansion is structurally checked but changed-candidate browser review remains open |
+| D01 | Graphical documentation and blueprint | Published RC3.1a verified for desktop and compact diagram expansion, keyboard restoration, and print layout rules. See [browser evidence](reviews/maintained-refactor.md#published-blueprint-browser-check). |
 | A04 | Lambda knowledge curation | Draft ingestion complete in one OKF Lambda comparison page; KQ01 processed, primary-source qualifications retained, no runtime selection |
 | A03 | Graphify evaluation | Optional, queued; must demonstrate value against direct search |
 | F07 | Pilot `tk` for task provenance | Pilot accepted in [PR #56](https://github.com/j3brns/ambient-engg-cell-public/pull/56). Tickets own task history and evidence. This ledger owns milestones and release gates. See [F07 trial and pilot](#f07-task-tracking-trial). |
@@ -41,14 +41,13 @@ PRs #17–21 are merged; the reviewed source is `13294734439fc819a00139eec5cbfe1
 
 1. Verify the combined candidate with common quality, installed runtime and documentation-site checks; compare scan inputs/findings rather than totals alone.
 2. Independent reviewer checks the fixed source, regression evidence, reduced file duplication and factual boundaries. Publish one reviewed candidate to the existing pull request and inspect its exact-head CI.
-3. Inspect the changed blueprint through a regular HTTP preview/deployment. The current browser cannot reach the local preview and rejects data-document previews; do not claim that this check passed.
-4. Close only the evidenced gates. Keep live AWS/Kiro/GitLab, protection enforcement and general security certification separate. Continue K01 preparation without claiming that mocked execution proves hosted feasibility.
+3. Inspect changed blueprint artifacts through a regular HTTP preview or deployment. Bind browser evidence to the tested artifact.
+4. Close only the evidenced gates. Keep live AWS/Kiro/GitLab, required human-review enforcement and general security certification separate. Continue K01 preparation without claiming that mocked execution proves hosted feasibility.
 
 ## Required escalations
 
-- Protection settings and target GitLab membership/runner/registry mappings remain unverified.
+- Required human-review enforcement and target GitLab membership, runner and registry mappings remain open.
 - Original project-code licensing and private vulnerability-reporting arrangements remain owner decisions; imported MIT-0 notice stays retained.
-- A regular HTTP route is needed for the changed blueprint's final browser acceptance. No browser restriction is bypassed.
 
 ## Active execution
 
@@ -78,7 +77,7 @@ Personal AWS commissioning: the owner reports sandbox access, us-east-1, a $25 m
 
 PR #8 is merged as f6674d8. Its final head efb00f2 passed Quality40162647929, mocked reproduction40162647907 and Documentation40162647917. [The existing maintained review](reviews/maintained-refactor.md#consolidated-audit-and-deployment-checks) links the evidence and limits. Current replacement counts are68 tooling,194 platform,13 infrastructure,46 agent and14 Floci tests;71 scanned files retain11 critical-labelled comparisons,16 reviewed warnings and277 informational findings. The agent image actually builds and responds on /ping with networking disabled. This is not live AWS provisioning.
 
-The published blueprint’s desktop expansion and keyboard restoration were observed at1363px after merge. Compact/print checks remain open. Historical calculator/refactor counts stay in dated source-specific reviews rather than being repeated as current progress.
+The published blueprint’s desktop expansion and keyboard restoration were observed at1363px after merge. Compact expansion and print rules were later verified on the matching published RC3.1a artifact. Historical calculator/refactor counts stay in dated source-specific reviews rather than being repeated as current progress.
 
 ## Ambient ingestion execution
 
