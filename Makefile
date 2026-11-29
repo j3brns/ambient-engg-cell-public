@@ -5,10 +5,13 @@ RUNTIME_ENV ?= .venv-runtime
 RUNTIME_PYTHON = $(RUNTIME_ENV)/bin/python
 MOCK_ENV = env AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1 AWS_EC2_METADATA_DISABLED=true AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_ENDPOINT_URL=http://127.0.0.1:9 OTEL_SDK_DISABLED=true
 
-.PHONY: sync check verify runtime-check frontend-check contract-check lint format format-check test docs-check knowledge-check size-check architecture-check package ubs-check
+.PHONY: sync setup check verify runtime-check frontend-check contract-check lint format format-check test docs-check knowledge-check size-check architecture-check package ubs-check
 
 sync:
 	$(UV) sync --locked --extra dev
+
+setup: sync
+	$(UV) run --locked --extra dev pre-commit install --install-hooks
 
 check: lint format-check size-check architecture-check test docs-check knowledge-check package ubs-check
 

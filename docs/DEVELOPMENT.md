@@ -4,16 +4,16 @@ The maintained Ambient application is an installed Python package, with root fro
 
 ## Locked setup
 
-Use Linux or WSL, Python 3.11.14, uv 0.11.33, Git, Bash, GNU Make, jq and ripgrep. The root pyproject.toml and uv.lock are the single Python dependency authorities. Extras select platform, agent, infrastructure and development dependencies. Bootstrap downloads and runner packages are not fully hermetic.
+Use Linux or a clone on the WSL Linux filesystem. Have uv 0.11.33, Git, Bash, GNU Make, jq and ripgrep on PATH. The root pyproject.toml and uv.lock are the single Python dependency authorities. The repository pins Python 3.11.14. Extras select platform, agent, infrastructure and development dependencies. Bootstrap downloads and runner packages are not fully hermetic.
 
 ```bash
-python -m pip install 'uv==0.11.33'
-uv sync --locked --extra dev
-uv run --locked --extra dev pre-commit install
+make setup
 # Stage source, owning docs and regenerated knowledge together.
 make check
 make runtime-check
 ```
+
+Run `make setup` once per fresh clone to sync the locked development environment, install the pre-commit hook, and prepare its hook environments. It is safe to rerun. Linked worktrees share the installed Git hook with their clone.
 
 `make check` runs Ruff, formatting, module size, dependency boundaries, tooling tests, staged docs/knowledge, wheel/sdist installation proof and pinned UBS. `make runtime-check` uses a separate .venv-runtime environment and installs the package without editable paths, runs platform, CDK and agent checks in separate processes, records branch coverage, and cold-imports deployed entrypoints outside the checkout with SDK HTTP denied. Separate processes keep fixture-level SDK doubles from leaking across suites. The separate runtime environment prevents development-tool sync commands from replacing the installed candidate during verification. Tests use dummy credentials, disabled metadata, null AWS config files and a closed loopback endpoint. No live guardrail test or AWS deployment runs.
 

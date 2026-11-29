@@ -60,9 +60,7 @@ The locked development/CI baseline is Python 3.11.14 and uv 0.11.33. Use Linux o
 ```bash
 git clone https://github.com/j3brns/ambient-engg-cell-public.git
 cd ambient-engg-cell-public
-python -m pip install 'uv==0.11.33'
-uv sync --locked --extra dev
-uv run --locked --extra dev pre-commit install
+make setup
 # Stage the complete change, then:
 make check
 ```
