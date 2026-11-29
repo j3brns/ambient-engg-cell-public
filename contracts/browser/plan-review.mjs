@@ -40,6 +40,23 @@ try {
     headless: true,
   });
   const page = await browser.newPage();
+  const pageErrors = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  const reviewUrl = "http://127.0.0.1:4183/prototypes/plan-review.html";
+  for (const response of [
+    { status: 503 },
+    { status: 200, contentType: "text/html", body: "<p>Not the plan</p>" },
+    { json: { summary: "Plan without a revision" } },
+  ]) {
+    await page.route("**/prototype/plan", (route) => route.fulfill(response));
+    await page.goto(reviewUrl);
+    await page.getByText("Could not load the plan review").waitFor();
+    assert.equal(
+      await page.getByRole("button", { name: "Approve" }).count(),
+      0,
+    );
+    await page.unrouteAll();
+  }
   for (const scenario of [
     { decision: "approve", name: "Approve", outcome: "Plan approved." },
     {
@@ -63,18 +80,33 @@ try {
       decision: "request_changes",
       name: "Request changes",
       outcome: "Changes requested.",
+      agentFields: true,
+    },
+    {
+      decision: "request_changes",
+      name: "Request changes",
+      outcome: "Changes requested.",
       invalid: true,
     },
   ]) {
     let recorded;
     let attempts = 0;
+    const suppliedSurface = structuredClone(surface);
+    if (scenario.agentFields) {
+      Object.assign(suppliedSurface[1].updateComponents.components[0], {
+        action: {
+          event: { name: "approve", context: { revision: "agent-revision" } },
+        },
+        revision: "agent-revision",
+      });
+    }
     await page.route("**/prototype/plan", (route) =>
       route.fulfill({
         json: {
           revision: "review-17",
           summary: "Verify the recovery procedure.",
           surface: JSON.stringify(
-            scenario.invalid ? surface.slice(0, 1) : surface,
+            scenario.invalid ? suppliedSurface.slice(0, 1) : suppliedSurface,
           ),
         },
       }),
@@ -96,7 +128,7 @@ try {
       recorded = submitted.decision;
       return route.fulfill({ status: 204 });
     });
-    await page.goto("http://127.0.0.1:4183/prototypes/plan-review.html");
+    await page.goto(reviewUrl);
     await page.getByText("Verify the recovery procedure.").waitFor();
     const draft = page.getByRole("textbox", {
       name: scenario.invalid ? "Review notes" : "Notes for the agent",
@@ -119,8 +151,9 @@ try {
     );
     await page.unrouteAll();
   }
+  assert.deepEqual(pageErrors, []);
   console.log(
-    "Passed plan review: approve, changes requested, stale draft, denied reviewer and conventional fallback.",
+    "Passed plan review: load errors, approve, changes requested, stale draft, denied reviewer, agent authority boundary and conventional fallback.",
   );
 } finally {
   await browser?.close();
