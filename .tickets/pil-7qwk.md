@@ -1,7 +1,7 @@
 ---
 id: pil-7qwk
 status: open
-deps: []
+deps: [pil-qoua]
 links: []
 created: 2026-11-29T01:36:05Z
 type: task

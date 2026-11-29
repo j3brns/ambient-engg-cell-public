@@ -24,6 +24,10 @@
     {
       "id": "ledger",
       "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md"
+    },
+    {
+      "id": "tk-pilot",
+      "resource": "https://github.com/j3brns/ambient-engg-cell-public/pull/56"
     }
   ],
   "context_as_of": "2026-11-29T00:44:47+00:00"
@@ -36,7 +40,7 @@ The product is the baseline ambient application plus Kiro engineering. Preserve 
 
 ## Active milestone
 
-The task provenance pilot uses coordinator-assigned `tk` tickets for task history and evidence. The [contributor workflow](https://github.com/j3brns/ambient-engg-cell-public/blob/main/CONTRIBUTING.md#task-provenance-pilot) explains the assignment, review and closure steps. The ledger still owns milestones and release gates.[^ledger]
+The task provenance pilot uses coordinator-assigned `tk` tickets for task history and evidence. The [contributor workflow](https://github.com/j3brns/ambient-engg-cell-public/blob/main/CONTRIBUTING.md#task-provenance-pilot) explains the assignment, review and closure steps. The ledger still owns milestones and release gates.[^ledger] The pilot work item and its evidence are linked from the pilot PR.[^tk-pilot]
 
 Jobs clarification work now covers revision checks, draft recovery, and separate sender and worker delivery evidence. The local A2UI fixture exercises one scripted surface against mocked APIs. The latest worker fence on GitHub `main` is dormant because the producer emits no marker. Follow the [implementation ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for candidate checks, rollout gates and the remaining Kiro evidence. These changes have no current live AWS or hosted Kiro acceptance.[^ledger]
 
@@ -104,3 +108,5 @@ Preparation findings are being remediated in maintained frontend/CDK owners. Kno
 AWS sample-ambient-agent main was rechecked at the existing import pin; no new source ingestion is needed. Offline bootstrap review preparation now uses pinned CDK output and official AWS handler schemas. IAM execution policy and application boundary remain unapproved; see docs/IMPLEMENTATION_PLAN.md.
 
 B01 implements scoped bootstrap execution policies and immutable application boundaries with role namespace isolation and shared review artifacts. A generated operator-run read-only validator is the next AWS gate; no bootstrap, IAM mutation or deployment is performed. See docs/IMPLEMENTATION_PLAN.md for current evidence.
+
+[^tk-pilot]: Task provenance pilot and review evidence.
