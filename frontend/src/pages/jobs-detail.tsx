@@ -283,6 +283,7 @@ export default function JobDetail({
                         });
                       }}
                       title="Chat"
+                      allowHistoryDownload
                       subtitle={`Job: ${specificTask.jobName}`}
                       maxHeight="600px"
                     />

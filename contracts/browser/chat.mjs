@@ -1,5 +1,6 @@
 import { capture } from "./artifacts.mjs";
 import { chromium } from "playwright";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
 import assert from "node:assert/strict";
@@ -356,7 +357,14 @@ try {
     "interrupted job chat sends a revision and fresh job chat omits it",
   );
   jobStatus = "interrupted";
+  conversationMessages = Array.from({ length: 16 }, (_, index) => ({
+    type: index % 2 === 0 ? "human" : "ai",
+    content:
+      index === 0 ? "Earlier **Markdown** — 保留" : `Stored turn ${index + 1}`,
+    timestamp: now,
+  }));
   await page.reload();
+  await page.getByText("Stored turn 16", { exact: true }).waitFor();
   await jobComposer.fill("Full clarification");
   await jobComposer.press("Enter");
   await page
@@ -377,8 +385,21 @@ try {
       .length,
     1,
   );
+  const beforeDownload = requests.length;
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download history" }).click(),
+  ]);
+  assert.equal(download.suggestedFilename(), "job-conversation.json");
+  assert.deepEqual(
+    JSON.parse(await readFile(await download.path(), "utf8")),
+    conversationMessages,
+  );
+  assert.equal(await jobComposer.inputValue(), "Full clarification");
+  assert.equal(requests.length, beforeDownload);
   checks.push(
     "full inline clarification keeps its editable draft and blocks resending",
+    "Jobs downloads all stored turns and omits the draft using the loaded history",
   );
   assert.deepEqual(errors, []);
   assert.deepEqual(blocked, []);
