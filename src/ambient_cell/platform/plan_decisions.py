@@ -26,6 +26,21 @@ def record_plan_decision(
     if decision not in ("approve", "request_changes"):
         raise ValueError("Unsupported plan decision")
 
+    recorded_at = datetime.now(UTC).isoformat()
+    identity = {"planId": plan_id, "revision": revision, "digest": digest}
+    values = {
+        ":receipt": {
+            **identity,
+            "reviewerId": reviewer_id,
+            "decision": decision,
+            "recordedAt": recorded_at,
+        },
+    }
+    update = "SET decisionReceipt = :receipt"
+    if decision == "approve":
+        update += ", dispatchIntent = :intent"
+        values[":intent"] = {**identity, "recordedAt": recorded_at}
+
     try:
         table.update_item(
             Key={"planId": plan_id},
@@ -34,18 +49,10 @@ def record_plan_decision(
                 & Attr("digest").eq(digest)
                 & Attr("reviewerId").eq(reviewer_id)
                 & Attr("decisionReceipt").not_exists()
+                & Attr("dispatchIntent").not_exists()
             ),
-            UpdateExpression="SET decisionReceipt = :receipt",
-            ExpressionAttributeValues={
-                ":receipt": {
-                    "planId": plan_id,
-                    "revision": revision,
-                    "digest": digest,
-                    "reviewerId": reviewer_id,
-                    "decision": decision,
-                    "recordedAt": datetime.now(UTC).isoformat(),
-                }
-            },
+            UpdateExpression=update,
+            ExpressionAttributeValues=values,
         )
     except table.meta.client.exceptions.ConditionalCheckFailedException:
         # A denied reviewer learns nothing about the current revision or receipt.
