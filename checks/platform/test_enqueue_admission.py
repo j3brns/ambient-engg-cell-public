@@ -157,6 +157,52 @@ def test_clarification_admission_claims_exact_revision_before_side_effects(clari
     effects.sqs.send_message.assert_called_once()
 
 
+def test_full_clarification_conversation_records_recovery_without_sending(
+    clarification_request, monkeypatch
+):
+    from boto3.dynamodb.conditions import Attr
+    from botocore.exceptions import ClientError
+
+    from ambient_cell.platform.conversation_limits import MAX_MESSAGES
+    from ambient_cell.platform.job_execution import conversation_store
+
+    api, event, effects = clarification_request
+    monkeypatch.setattr(api, "append_human_turn", conversation_store.append_human_turn)
+    conversation = Mock()
+    conversation.get_item.return_value = {
+        "Item": {"messages": [{"type": "human", "content": "Earlier"}] * MAX_MESSAGES}
+    }
+    conversation.update_item.side_effect = ClientError(
+        {"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem"
+    )
+    monkeypatch.setattr(conversation_store, "conversation_table", conversation)
+
+    response = api.handle_api_enqueue(event)
+
+    assert response["statusCode"] == 422
+    message = json.loads(response["body"])["error"]
+    assert "start a new session" in message
+    effects.sqs.send_message.assert_not_called()
+    conversation.update_item.assert_called_once()
+    assert (
+        conversation.update_item.call_args.kwargs["ExpressionAttributeValues"][
+            ":remaining_messages"
+        ]
+        == MAX_MESSAGES - 1
+    )
+    claim, failure = [call.kwargs for call in effects.table.update_item.call_args_list]
+    receipt = claim["ExpressionAttributeValues"][":receipt"]
+    assert receipt["phase"] == "claimed"
+    assert failure["ConditionExpression"] == (
+        Attr("userId").eq("u")
+        & Attr("status").eq("busy")
+        & Attr("handoverDelivery.admissionId").eq(receipt["admissionId"])
+        & Attr("handoverDelivery.phase").eq("claimed")
+    )
+    assert failure["ExpressionAttributeValues"][":error"] == "error"
+    assert failure["ExpressionAttributeValues"][":message"] == message
+
+
 @pytest.mark.parametrize(
     "failure,expected_status,update_count,send_count",
     [("human", 500, 1, 0), ("sending", 500, 2, 0), ("sqs", 500, 2, 1), ("ack", 202, 3, 1)],

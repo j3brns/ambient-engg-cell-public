@@ -130,6 +130,37 @@ def test_sqs_to_interruption_to_conversation_continuation(platform):
     ]
 
 
+def test_full_conversation_stops_clarification_before_queue_send(platform):
+    from ambient_cell.platform.conversation_limits import MAX_MESSAGES
+
+    p = platform
+    job = seed(p)
+    p["tables"]["TASK_REGISTRY_TABLE"].put_item(
+        Item={**job, "status": "interrupted", "requiresAction": True, "updatedAt": "revision"}
+    )
+    messages = [{"type": "human", "content": "Earlier"}] * MAX_MESSAGES
+    p["tables"]["CONVERSATION_STORE_TABLE"].put_item(
+        Item={"sessionId": job["sessionId"], "messages": messages}
+    )
+    request = event("Paris")
+    request["body"] = json.dumps({"humanResponse": "Paris", "expectedHandoverRevision": "revision"})
+
+    failure = p["api"].handle_api_enqueue(request)
+
+    assert failure["statusCode"] == 422
+    stored = item(p, "TASK_REGISTRY_TABLE", {"jobId": "job"})
+    assert stored["status"] == "error"
+    assert stored["errorMessage"] == json.loads(failure["body"])["error"]
+    assert stored["requiresAction"] is False
+    assert set(stored["handoverDelivery"]) == {"revision", "admissionId", "phase", "recordedAt"}
+    assert stored["handoverDelivery"]["phase"] == "claimed"
+    assert p["api"].handle_api_enqueue(request)["statusCode"] == 409
+    assert (
+        item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]})["messages"] == messages
+    )
+    assert receive(p) == []
+
+
 def test_late_queue_ack_preserves_worker_observation_and_newer_receipt(platform):
     from ambient_cell.platform.job_execution.status import (
         claim_handover,

@@ -16,7 +16,7 @@ from typing import Any, Dict, List, Optional
 from aws_lambda_powertools import Logger
 from botocore.exceptions import ClientError
 
-from ambient_cell.platform.conversation_limits import bounded_append
+from ambient_cell.platform.conversation_limits import append_messages, bounded_append
 from ambient_cell.platform.job_execution.checkpoint_store import commit_conversation
 from ambient_cell.platform.job_execution.clients import conversation_table
 
@@ -118,11 +118,12 @@ def _append_messages_atomic(
         if user_id:
             request["UpdateExpression"] += ", userId = if_not_exists(userId, :user)"
             request["ExpressionAttributeValues"][":user"] = user_id
-    request = bounded_append(request)
     if turn_id:
-        commit_conversation(turn_id, request, job_id=job_id, admission_id=admission_id)
+        commit_conversation(
+            turn_id, bounded_append(request), job_id=job_id, admission_id=admission_id
+        )
     else:
-        conversation_table.update_item(**request)
+        append_messages(conversation_table, request)
 
 
 def _last_human_message_content(session_id: str) -> Optional[str]:
