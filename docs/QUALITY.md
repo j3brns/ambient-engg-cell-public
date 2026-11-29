@@ -4,7 +4,7 @@
 
 ## Required checks
 
-Worker admission fence tests cover two physical SQS IDs for one admission, same-ID checkpoint recovery, absent and obsolete receipts, invalid explicit fence versions, and a receipt replacement between binding and owner claim. They also cover concurrent same-ID completion after a checkpoint miss so a stale delivery cannot overwrite a known outcome. The producer continues to omit the fence marker.
+Worker admission fence tests cover two physical SQS IDs for one admission, same-ID checkpoint recovery, absent and obsolete receipts, invalid explicit fence versions, and a receipt replacement between binding and owner claim. They also cover concurrent same-ID completion after a checkpoint miss so a stale delivery cannot overwrite a known outcome. A transaction request test checks that marked conversation initialization, append and checkpoint progress share the current admission and message binding guard. The producer continues to omit the fence marker.
 
 Clarification admission tests exercise multibyte text at the conversation limit, one byte over it, and an unpaired surrogate. Rejected requests leave the revision unclaimed and perform no conversation append or queue send.
 

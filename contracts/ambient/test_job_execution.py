@@ -235,6 +235,86 @@ def test_marked_admission_executes_only_one_physical_queue_message(platform):
     assert completed["handoverDelivery"]["executionMessageId"] == records[0]["messageId"]
 
 
+@pytest.mark.parametrize("conversation_saved", [False, True], ids=["append", "publish"])
+def test_stale_marked_result_cannot_write_over_newer_admission(
+    platform, monkeypatch, conversation_saved
+):
+    from ambient_cell.platform.job_execution.status import claim_handover, record_handover_delivery
+
+    p = platform
+    job = seed(p)
+    key = {"jobId": job["jobId"]}
+    task_table = p["tables"]["TASK_REGISTRY_TABLE"]
+    admission = "a" * 32
+    task_table.put_item(
+        Item={**job, "status": "interrupted", "requiresAction": True, "updatedAt": "pending"}
+    )
+    assert claim_handover("job", "owner", "pending", admission) is not None
+    record_handover_delivery("job", "owner", admission)
+    p["store"].append_human_turn(job["sessionId"], "agent", "Paris", "owner")
+    p["sqs"].send_message(
+        QueueUrl=p["queue"],
+        MessageBody=json.dumps(
+            {
+                "jobId": "job",
+                "userId": "owner",
+                "humanResponse": "Paris",
+                "handoverAdmissionId": admission,
+                "handoverFenceVersion": 1,
+            }
+        ),
+    )
+    (message,) = receive(p)
+    message_id = message["MessageId"]
+    batch = {"Records": [{"messageId": message_id, "body": message["Body"]}]}
+    worker = p["worker"]
+    p["replies"].append({"status": "interrupted", "question": "Which dates?"})
+    if conversation_saved:
+        assert worker.handle_sqs_batch(batch, None) == {"batchItemFailures": []}
+        effects, operation = worker.effects.jobs, "publish"
+    else:
+        effects, operation = worker.effects.conversations, "save_turn"
+        with monkeypatch.context() as patch:
+
+            def fail_save(*args, **kwargs):
+                raise RuntimeError("scripted outage after checkpoint save")
+
+            patch.setattr(effects, operation, fail_save)
+            assert worker.handle_sqs_batch(batch, None)["batchItemFailures"]
+        # Model an interruption opened independently while the saved turn awaits persistence.
+        task_table.update_item(
+            Key=key,
+            UpdateExpression="SET #status = :interrupted, requiresAction = :yes",
+            ExpressionAttributeNames={"#status": "status"},
+            ExpressionAttributeValues={":interrupted": "interrupted", ":yes": True},
+        )
+
+    checkpoint = worker.effects.checkpoints.load(message_id)
+    assert checkpoint["conversationSaved"] is conversation_saved
+    revision = item(p, "TASK_REGISTRY_TABLE", key)["updatedAt"]
+    original = getattr(effects, operation)
+    newer = {}
+    conversation_key = {"sessionId": job["sessionId"]}
+
+    def replace_admission_before_old_write(*args, **kwargs):
+        assert claim_handover("job", "owner", revision, "b" * 32) is not None
+        p["store"].append_human_turn(job["sessionId"], "agent", "Next dates", "owner")
+        newer["job"] = item(p, "TASK_REGISTRY_TABLE", key)
+        newer["conversation"] = item(p, "CONVERSATION_STORE_TABLE", conversation_key)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(effects, operation, replace_admission_before_old_write)
+    result = worker.handle_sqs_batch(batch, None)
+    assert newer["job"]["status"] == "busy"
+    assert item(p, "CONVERSATION_STORE_TABLE", conversation_key) == newer["conversation"]
+    assert item(p, "TASK_REGISTRY_TABLE", key) == newer["job"]
+    assert worker.effects.checkpoints.load(message_id) == checkpoint
+    retry = [{"itemIdentifier": message_id}] if not conversation_saved else []
+    assert result == {"batchItemFailures": retry}
+    assert worker.handle_sqs_batch(batch, None) == {"batchItemFailures": []}
+    assert len(p["calls"]) == 1
+
+
 def test_partial_batch_reports_parse_and_shape_failures(platform):
     p = platform
     seed(p)

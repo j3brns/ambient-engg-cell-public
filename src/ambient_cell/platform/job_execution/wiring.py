@@ -31,8 +31,8 @@ class DynamoJobs:
     def claim(self, job, message_id, *, admission_id=None):
         return status.claim_execution(job, message_id, admission_id=admission_id)
 
-    def publish(self, job_id, message_id, state, text):
-        return status.publish_execution(job_id, message_id, state, text)
+    def publish(self, job_id, message_id, state, text, *, admission_id=None):
+        return status.publish_execution(job_id, message_id, state, text, admission_id=admission_id)
 
     def append_log(self, job_id, level, message):
         status.append_execution_log(job_id, level, message)
@@ -42,7 +42,9 @@ class DynamoConversations:
     def context(self, session_id, agent_id):
         return conversation_store.load_conversation_context(session_id, agent_id)
 
-    def save_turn(self, session_id, agent_id, human, text, *, user_id, turn_id, job_id):
+    def save_turn(
+        self, session_id, agent_id, human, text, *, user_id, turn_id, job_id, admission_id=None
+    ):
         conversation_store.save_conversation_turn(
             session_id,
             agent_id,
@@ -51,6 +53,7 @@ class DynamoConversations:
             user_id=user_id,
             turn_id=turn_id,
             job_id=job_id,
+            admission_id=admission_id,
         )
 
 

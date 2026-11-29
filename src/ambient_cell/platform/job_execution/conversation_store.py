@@ -83,11 +83,14 @@ def _append_messages_atomic(
     user_id: Optional[str] = None,
     turn_id: Optional[str] = None,
     job_id: Optional[str] = None,
+    *,
+    admission_id: Optional[str] = None,
 ) -> None:
     """Atomically append one or more messages to the session's log."""
     if not new_messages:
         return
-    _ensure_conversation_exists(session_id, agent_id, user_id)
+    if admission_id is None:
+        _ensure_conversation_exists(session_id, agent_id, user_id)
     now = datetime.utcnow().isoformat()
     ttl = int((datetime.utcnow() + timedelta(days=30)).timestamp())
     request = dict(
@@ -105,9 +108,19 @@ def _append_messages_atomic(
             ":ttl": ttl,
         },
     )
+    if admission_id is not None:
+        if not turn_id:
+            raise ValueError("Admission-fenced conversation append requires a queue turn ID")
+        request["UpdateExpression"] += (
+            ", agentId = if_not_exists(agentId, :agent), createdAt = if_not_exists(createdAt, :now)"
+        )
+        request["ExpressionAttributeValues"][":agent"] = agent_id
+        if user_id:
+            request["UpdateExpression"] += ", userId = if_not_exists(userId, :user)"
+            request["ExpressionAttributeValues"][":user"] = user_id
     request = bounded_append(request)
     if turn_id:
-        commit_conversation(turn_id, request, job_id=job_id)
+        commit_conversation(turn_id, request, job_id=job_id, admission_id=admission_id)
     else:
         conversation_table.update_item(**request)
 
@@ -167,6 +180,8 @@ def save_conversation_turn(
     user_id: Optional[str] = None,
     turn_id: Optional[str] = None,
     job_id: Optional[str] = None,
+    *,
+    admission_id: Optional[str] = None,
 ) -> None:
     """Persist a full human + AI turn.
 
@@ -180,7 +195,13 @@ def save_conversation_turn(
             new_messages.append({"type": "human", "content": human_input, "timestamp": now})
         new_messages.append({"type": "ai", "content": agent_response, "timestamp": now})
         _append_messages_atomic(
-            session_id, agent_id, new_messages, user_id=user_id, turn_id=turn_id, job_id=job_id
+            session_id,
+            agent_id,
+            new_messages,
+            user_id=user_id,
+            turn_id=turn_id,
+            job_id=job_id,
+            admission_id=admission_id,
         )
     except Exception as exc:  # pylint: disable=broad-except
         logger.error(

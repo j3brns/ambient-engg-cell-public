@@ -1,12 +1,12 @@
 ---
 {
   "type": "Context",
-  "title": "Working context after maintained architecture merge",
-  "description": "A dated handover for audit remediation, distinct from runtime or deployment acceptance.",
+  "title": "Current Ambient Engineering Cell working context",
+  "description": "Dated working context for Jobs clarification safety and Kiro feasibility.",
   "status": "draft",
   "generated": {
     "by": "codex/curator",
-    "at": "2026-10-25T00:00:00+00:00"
+    "at": "2026-11-29T00:44:47+00:00"
   },
   "sources": [
     {
@@ -20,9 +20,13 @@
     {
       "id": "calculator-policy",
       "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/adr/0015-maintained-application.md"
+    },
+    {
+      "id": "ledger",
+      "resource": "https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md"
     }
   ],
-  "context_as_of": "2026-10-25T00:00:00+00:00"
+  "context_as_of": "2026-11-29T00:44:47+00:00"
 }
 ---
 
@@ -32,11 +36,15 @@ The product is the baseline ambient application plus Kiro engineering. Preserve 
 
 ## Active milestone
 
-Foundation PRs #1 and #3 are merged. PR #5 merged the complete pinned ambient source and accepted local ingestion baseline. PR #6 merged the maintained package refactor at `6428483b759ee1e9b3cd0e5134bc0e6d7e30f6ea`; PR #7 merged the opening-diagram wrap at `70a21a19e7cb65624b776743aa9e5981bfe019d0`. The agreed source/package refactor is merged; current maintenance addresses targeted runtime defects, logging and storage policies. Refactor acceptance is distinct from production readiness. See the authoritative [implementation ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for results and blockers; this page is a handover, not a second task list. No AWS deployment is claimed, and merge status alone does not establish acceptance.
+Jobs clarification work now covers revision checks, draft recovery, and separate sender and worker delivery evidence. The local A2UI fixture exercises one scripted surface against mocked APIs. The latest worker fence on GitHub `main` is dormant because the producer emits no marker. Follow the [implementation ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for candidate checks, rollout gates and the remaining Kiro evidence. These changes have no current live AWS or hosted Kiro acceptance.[^ledger]
+
+## Historical foundation context — 25 October 2026
+
+Foundation PRs #1 and #3 are merged. PR #5 merged the complete pinned ambient source and accepted local ingestion baseline. PR #6 merged the maintained package refactor at `6428483b759ee1e9b3cd0e5134bc0e6d7e30f6ea`, and PR #7 merged the opening-diagram wrap at `70a21a19e7cb65624b776743aa9e5981bfe019d0`. Those checks apply to their recorded candidates.
 
 PoC access: AWS profile/helper then MVP corporate IdP. Notifications: SES then Teams. Repository operations use native Git; gh bootstraps pre-PoC GitHub delivery and glab serves the GitLab PoC behind explicit adapters. Both application adapters remain planned.[^provider]
 
-## Evidence and open gates
+## Historical evidence and open gates — 25 October 2026
 
 Structural knowledge checks establish schema, links and graph freshness, not truth or human approval. Pages remain draft. Code navigation uses direct search initially; Graphify and UBS have distinct purposes (navigation versus heuristic scanning).
 
@@ -46,6 +54,7 @@ See [overview](../project/overview.md), [requirements](../project/requirements.m
 
 [^session]: Project session summary; explicit decisions distinguished from recommendations.
 [^provider]: Delivery adapter decision.
+[^ledger]: The implementation ledger owns current progress, candidate evidence and outstanding activation gates.
 
 ## Development delegation
 
@@ -78,7 +87,7 @@ The owner retired the calculator and its evaluation dependency. The maintained e
 [^calculator-policy]: Maintained application ownership and explicit example-tool replacement.
 
 
-## Runtime safety maintenance
+## Historical runtime safety maintenance
 
 The owner requested remediation after targeted review reproduced coerced automatic-execution flags, partial notification provisioning and hidden storage failures. The maintained design/runbook now specify strict signal input, inactive pending provisioning, a per-message pre-invocation marker, bounded conversations/log previews and explicit retention/deletion/monitoring configuration. Follow the [ledger](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/IMPLEMENTATION_PLAN.md) for candidate evidence. No live application deployment or production sign-off is implied; standalone-chat fencing, paginated storage and live recovery remain separate gaps.[^session]
 
