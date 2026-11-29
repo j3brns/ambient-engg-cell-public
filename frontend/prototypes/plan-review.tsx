@@ -10,10 +10,13 @@ import {
   Textarea,
 } from "@cloudscape-design/components";
 import "@cloudscape-design/global-styles/index.css";
-import { readSurfaceComponents } from "../src/pages/jobs-clarification-surface";
+import {
+  readSurfaceComponents,
+  record,
+} from "../src/pages/jobs-clarification-surface";
 
 type Decision = "approve" | "request_changes";
-type Plan = { revision: string; summary: string; surface?: string };
+type Plan = { revision: string; summary: string; surface?: unknown };
 
 function reviewPrompt(payload: unknown) {
   const components = readSurfaceComponents(payload, "plan-review", 1);
@@ -107,6 +110,24 @@ export function PlanReview({ plan }: { plan: Plan }) {
 
 const root = createRoot(document.getElementById("root")!);
 if (import.meta.env.VITE_A2UI_PROTOTYPE === "1") {
-  const response = await fetch("/prototype/plan");
-  if (response.ok) root.render(<PlanReview plan={await response.json()} />);
+  root.render(<p role="status">Loading plan review…</p>);
+  try {
+    const response = await fetch("/prototype/plan");
+    if (!response.ok) throw new Error("Plan request failed");
+    const { revision, summary, surface } = record(await response.json());
+    if (
+      typeof revision !== "string" ||
+      !revision ||
+      typeof summary !== "string"
+    ) {
+      throw new Error("Plan response is missing the revision or summary");
+    }
+    root.render(<PlanReview plan={{ revision, summary, surface }} />);
+  } catch {
+    root.render(
+      <Alert type="error" header="Could not load the plan review">
+        Reopen the offline harness to load the plan.
+      </Alert>
+    );
+  }
 }
