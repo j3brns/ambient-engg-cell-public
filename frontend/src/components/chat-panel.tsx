@@ -13,15 +13,11 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Box,
-  Header,
-  Spinner,
-  StatusIndicator,
-} from "@cloudscape-design/components";
+import { Box, Spinner, StatusIndicator } from "@cloudscape-design/components";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import TextareaAutosize from "react-textarea-autosize";
 import { apiClient } from "../common/api-client/api-clients";
+import ChatPanelHeader from "./chat/panel-header";
 
 import {
   ConversationMessage,
@@ -51,6 +47,8 @@ export interface ChatPanelProps {
   disabledReason?: string;
   /** Disable sending while keeping the draft available for review or copying. */
   sendBlockedReason?: string;
+  /** Allow the user to download their complete loaded conversation. */
+  allowHistoryDownload?: boolean;
 }
 
 /** Poll every 3s while the agent is still working. */
@@ -66,6 +64,7 @@ export default function ChatPanel({
   disabled = false,
   disabledReason,
   sendBlockedReason,
+  allowHistoryDownload = false,
 }: ChatPanelProps) {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -239,6 +238,13 @@ export default function ChatPanel({
 
   const messages: ConversationMessage[] = conversation?.messages ?? [];
   const agentLabel = conversation?.agentName?.trim() || "Agent";
+  const canDownloadHistory =
+    !error &&
+    !sending &&
+    status !== "busy" &&
+    messages.length > 0 &&
+    messages.length === conversation?.totalMessages &&
+    !conversation.hasMore;
 
   const canSend =
     !disabled &&
@@ -271,17 +277,13 @@ export default function ChatPanel({
         overflow: "hidden",
       }}
     >
-      <div
-        style={{
-          padding: "12px 16px",
-          borderBottom: "1px solid #e9ebed",
-          backgroundColor: "#fafbfc",
-        }}
-      >
-        <Header variant="h3" description={subtitle} actions={statusIndicator}>
-          {title}
-        </Header>
-      </div>
+      <ChatPanelHeader
+        title={title}
+        subtitle={subtitle}
+        statusIndicator={statusIndicator}
+        allowHistoryDownload={allowHistoryDownload}
+        downloadableHistory={canDownloadHistory ? messages : undefined}
+      />
 
       <div ref={scrollRef} style={scrollStyle}>
         {/*
