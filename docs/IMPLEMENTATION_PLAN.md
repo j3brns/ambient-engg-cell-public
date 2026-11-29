@@ -21,7 +21,7 @@ PRs #17–21 are merged; the reviewed source is `13294734439fc819a00139eec5cbfe1
 | ID | Work | Current state / next gate |
 | --- | --- | --- |
 | F01–F04 | Engineering rules, locked build and knowledge validation | Implemented; fresh common quality gate required for each candidate |
-| F05 | Reviewer/protection configuration | Files exist; required-review/check enforcement and target GitLab mappings unverified |
+| F05 | Reviewer/protection configuration | GitHub main requires five CI checks, including for admins. [A failing probe](https://github.com/j3brns/ambient-engg-cell-public/pull/58) was blocked. Required human review and target GitLab mappings remain open. |
 | F06 | UBS | Scanner findings retained; source-specific dispositions in reviews/ubs-maintained.md, no clean-security claim |
 | A01–A02 | Source ingestion and mocked reproduction | G5 accepted and merged in PR #5; original 134-file provenance remains verifiable |
 | R01 | Maintained application architecture | Merged in PR #6; one installed src/ambient_cell implementation with root deployment, infrastructure and frontend owners |
