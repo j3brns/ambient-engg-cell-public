@@ -34,7 +34,11 @@ const surface = [
 ];
 let browser;
 try {
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
+    args: JSON.parse(process.env.CHROMIUM_ARGS_JSON || "[]"),
+    headless: true,
+  });
   const page = await browser.newPage();
   for (const scenario of [
     { decision: "approve", name: "Approve", outcome: "Plan approved." },
