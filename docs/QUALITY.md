@@ -1,5 +1,7 @@
 # Quality verification
 
+The offline plan-review browser contract checks both decisions, stale revision rejection with draft retention, denied reviewer, and conventional fallback. The simulated endpoint exercises the UI contract. A production endpoint still needs authenticated authorization, durable conditional persistence and dispatch acceptance.
+
 The A2UI producer contract scripts an interrupted runtime reply, checks persisted surface and stale revision rejection, and verifies cleanup after continuation. The opt-in browser contract renders the same fixture through the Jobs detail response, reloads it and verifies invalid payload fallback.
 
 [AGENTS.md](../AGENTS.md) owns agent policy; this file owns verification. [DEVELOPMENT.md](DEVELOPMENT.md) owns setup and commands; [CODING_STANDARDS.md](CODING_STANDARDS.md) owns code expectations.

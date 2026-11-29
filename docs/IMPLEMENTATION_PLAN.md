@@ -97,6 +97,8 @@ Replacement evidence supersedes the earlier calculator counts:68 tooling,194 pla
 
 ## Queued A2UI prototype
 
+The offline plan-review harness evaluates a second surface using the same bounded envelope reader and existing form controls. The browser exercises application-owned actions against simulated approval authority. A persistent authenticated plan-decision path remains a separate design and delivery gate.
+
 The A2UI producer spike carries a bounded optional surface through the worker checkpoint and interrupted Job record. Floci exercises the scripted runtime, and Chromium consumes the same fixture through the mocked Jobs response. Live acceptance remains open.
 
 An offline admission regression covers invalid Unicode and the existing message byte limit for versioned clarifications. Input rejected at this boundary leaves the handover available for a corrected submission.

@@ -1,7 +1,7 @@
 const basicCatalog =
   "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json";
 
-function record(value: unknown): Record<string, unknown> {
+export function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
@@ -14,7 +14,11 @@ function label(value: unknown): value is string {
 }
 
 // shortcut: this fixture renderer supports one clarification surface. Expand the catalogue only after the handover contract is approved.
-export function readClarificationSurface(payload: unknown) {
+export function readSurfaceComponents(
+  payload: unknown,
+  surfaceId: string,
+  count: number
+) {
   if (import.meta.env.VITE_A2UI_PROTOTYPE !== "1") return;
 
   if (typeof payload !== "string" || payload.length > 4096) return;
@@ -33,14 +37,20 @@ export function readClarificationSurface(payload: unknown) {
     record(messages[1]).version !== "v0.9.1" ||
     create.catalogId !== basicCatalog ||
     create.sendDataModel !== false ||
-    create.surfaceId !== "clarification" ||
+    create.surfaceId !== surfaceId ||
     update.surfaceId !== create.surfaceId ||
     !Array.isArray(update.components) ||
-    update.components.length !== 4
+    update.components.length !== count
   )
     return;
 
-  const [root, field, button, caption] = update.components.map(record);
+  return update.components.map(record);
+}
+
+export function readClarificationSurface(payload: unknown) {
+  const components = readSurfaceComponents(payload, "clarification", 4);
+  if (!components) return;
+  const [root, field, button, caption] = components;
   const event = record(record(button.action).event);
   if (
     root.id !== "root" ||
