@@ -187,6 +187,54 @@ def test_late_queue_ack_preserves_worker_observation_and_newer_receipt(platform)
     assert item(p, "TASK_REGISTRY_TABLE", key)["handoverDelivery"] == newer
 
 
+def test_marked_admission_executes_only_one_physical_queue_message(platform):
+    from ambient_cell.platform.job_execution.status import claim_handover, record_handover_delivery
+
+    p = platform
+    job = seed(p)
+    key = {"jobId": job["jobId"]}
+    admission = "a" * 32
+    revision = "pending-revision"
+    p["tables"]["TASK_REGISTRY_TABLE"].put_item(
+        Item={**job, "status": "interrupted", "requiresAction": True, "updatedAt": revision}
+    )
+    assert claim_handover("job", "owner", revision, admission) is not None
+    record_handover_delivery("job", "owner", admission)
+    body = json.dumps(
+        {
+            "jobId": "job",
+            "userId": "owner",
+            "humanResponse": "Paris",
+            "handoverAdmissionId": admission,
+            "handoverFenceVersion": 1,
+        }
+    )
+    records = []
+    for _ in range(2):
+        sent = p["sqs"].send_message(QueueUrl=p["queue"], MessageBody=body)
+        (message,) = receive(p)
+        assert message["MessageId"] == sent["MessageId"]
+        records.append({"messageId": message["MessageId"], "body": message["Body"]})
+    assert records[0]["messageId"] != records[1]["messageId"]
+
+    p["replies"].extend(
+        [
+            {"status": "completed", "result": "Paris trip"},
+            {"status": "completed", "result": "Duplicate trip"},
+        ]
+    )
+    for record in [records[0], records[1], records[0]]:
+        assert p["worker"].handle_sqs_batch({"Records": [record]}, None) == {
+            "batchItemFailures": []
+        }
+
+    assert len(p["calls"]) == 1
+    completed = item(p, "TASK_REGISTRY_TABLE", key)
+    assert completed["status"] == "completed"
+    assert completed["executionOwner"] == records[0]["messageId"]
+    assert completed["handoverDelivery"]["executionMessageId"] == records[0]["messageId"]
+
+
 def test_partial_batch_reports_parse_and_shape_failures(platform):
     p = platform
     seed(p)

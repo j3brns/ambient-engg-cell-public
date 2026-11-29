@@ -170,12 +170,43 @@ def append_execution_log(job_id: str, level: str, message: str) -> None:
             raise
 
 
-def claim_execution(job: Dict[str, Any], message_id: str) -> bool:
+def bind_handover_execution(job_id: str, admission_id: str, message_id: str) -> bool:
+    """Bind the current admission to one physical message, including redelivery."""
+    binding = Attr("handoverDelivery.executionMessageId")
+    try:
+        task_table.update_item(
+            Key={"jobId": job_id},
+            UpdateExpression="SET handoverDelivery.executionMessageId = :message",
+            ConditionExpression=(
+                Attr("handoverDelivery.admissionId").eq(admission_id)
+                & Attr("handoverDelivery.phase").is_in(["sending", "acknowledged"])
+                & (binding.not_exists() | binding.eq(message_id))
+            ),
+            ExpressionAttributeValues={":message": message_id},
+        )
+    except task_table.meta.client.exceptions.ConditionalCheckFailedException:
+        return False
+    return True
+
+
+def claim_execution(
+    job: Dict[str, Any], message_id: str, *, admission_id: Optional[str] = None
+) -> bool:
     """Compare-and-set ownership; a stale reader cannot displace a newer turn."""
     previous = job.get("executionOwner")
     values = {":owner": message_id, ":busy": "busy", ":now": datetime.utcnow().isoformat()}
     condition = "attribute_not_exists(executionOwner)"
-    if previous is not None:
+    if admission_id is not None:
+        owner = Attr("executionOwner")
+        owner_matches = owner.not_exists() if previous is None else owner.eq(previous)
+        condition = (
+            owner_matches
+            & Attr("handoverDelivery.admissionId").eq(admission_id)
+            & Attr("handoverDelivery.executionMessageId").eq(message_id)
+            & Attr("status").eq("busy")
+            & Attr("updatedAt").eq(job["updatedAt"])
+        )
+    elif previous is not None:
         condition = "executionOwner = :previous"
         values[":previous"] = previous
     try:
