@@ -1,6 +1,8 @@
 # Ambient Engineering Cell: technical design
 
-Version 0.1 · 24 October 2026 · Proposed implementation; not deployed
+Version 0.1 · Initial design 24 October 2026
+
+This document covers the maintained application and the proposed engineering extension. An earlier sandbox deployment passed authenticated read-only smoke checks. See the [implementation ledger](IMPLEMENTATION_PLAN.md#current-position) for evidence and current acceptance gates.
 
 ## 1. Architecture decision: derive, do not rebuild from zero
 
@@ -42,6 +44,8 @@ These are static findings, not reproduced production incidents. Source comments 
 
 ## 3. Components and ownership
 
+The [maintained baseline and Jobs diagram](#maintained-jobs-request-and-clarification) describe the current application. The table below describes the proposed engineering architecture, including the baseline services it extends.
+
 | Component | Responsibility |
 | --- | --- |
 | Workspace UI | Retained agents, signals, schedules, jobs and chat; engineering Kanban, plans, evidence and approvals |
@@ -67,7 +71,7 @@ RC3.1a selects Step Functions Standard for durable progression. DynamoDB owns ve
 
 ### Maintained baseline boundaries — phase R
 
-The following layout is the selected refactor target, not evidence that its acceptance checks have passed:
+The maintained application uses the following layout. The implementation ledger records candidate-specific verification.
 
 | Location | Ownership and dependency direction |
 | --- | --- |
