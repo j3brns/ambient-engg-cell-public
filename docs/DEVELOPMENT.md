@@ -354,3 +354,5 @@ remain in memory, are never exported, and are discarded when the CLI finishes.
 SDK clients and credential-provider clients ignore configured endpoint overrides.
 The 3600-second action session is never renewed automatically during a release;
 unknown outcomes retain the existing reconciliation requirements.
+
+[Deliberately broken check probe](missing-branch-protection-fixture.md)
