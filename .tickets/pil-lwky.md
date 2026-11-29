@@ -22,3 +22,7 @@ Verified source tag, fresh-clone ticket discovery, independent ticket edits, dup
 **2026-11-29T01:36:05Z**
 
 Assignment: Codex owns this pilot. Base: e790364bb893890cae631d5c7252aea1016c11fe, tagged baseline/pre-tk-2026-11-29. Decision: the pinned upstream format and one coordinator preserve task provenance with one owner per ticket.
+
+**2026-11-29T01:37:41Z**
+
+Verification: candidate 7446efcbc9a0873c351f348856fa614a7a0f5e2d passed the installed pre-commit checks on WSL Linux. A fresh clone installed the checksum-pinned tk, resolved the base SHA, and found ready and blocked work. Distinct tickets merged cleanly; both clones could start the same ticket and their notes conflicted. Reverting the pilot on a disposable branch preserved an unrelated commit. PR, remote CI and maintainer acceptance are pending.
