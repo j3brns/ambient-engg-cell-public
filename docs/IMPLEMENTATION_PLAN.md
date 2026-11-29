@@ -6,6 +6,8 @@ This is the current progress ledger. [The ingestion plan](AMBIENT_INGESTION_PLAN
 
 ## Current position
 
+The latest offline milestone is merged as `af9bfcc`. [PR #80](https://github.com/j3brns/ambient-engg-cell-public/pull/80) completes the bounded plan schema check before work materialization. The [first release candidate plan](#first-release-candidate-plan) records the proposed scope and promotion gates.
+
 The pre-pilot baseline `e790364` passed [Quality](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/46209722716), [Ambient mocked reproduction](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/46209722803) and [Documentation](https://github.com/j3brns/ambient-engg-cell-public/actions/runs/46209722745). It includes the opt-in mocked A2UI fixture and dormant worker support for marked deliveries, including saved-result fencing. The producer emits no fence marker. [F07](#f07-task-tracking-trial) records the task provenance pilot.
 
 The local SSO release path and runtime endpoint readback fix are merged. The original infrastructure and authenticated 10/10 HTTP smoke evidence remains bound to source `6d53d3e`, preparation `40307895496`, and deployment `40309720304`. Before resuming operational work, confirm the current target, source, and AWS state using the [session handover](SESSION_HANDOVER.md) and [runbook](RUNBOOK.md). Full authenticated acceptance of the scoped agent, Chat, Jobs, handover, S3 tools, signals, and schedules still needs evidence for the active release.
@@ -34,8 +36,26 @@ PRs #17–21 are merged; the reviewed source is `13294734439fc819a00139eec5cbfe1
 | K01 | Hosted Kiro feasibility | [Trial defined](#k01-hosted-kiro-feasibility). Start with offline fixtures. Hosted checks require an approved Kiro entitlement and an authorised AgentCore Runtime environment. |
 | K02 / U01 | Durable engineering and Kanban | Planned after feasibility; claims, aggregate budgets, handovers, cancellation fencing and integration require implementation and tests |
 | G01 / G02 | Delivery adapters | Planned; native Git plus selected GitHub/GitLab adapter, scoped credentials and exact-revision publication contracts |
-| U02 | A2UI handover prototype | Scripted Jobs form and versioned clarification admission are merged and covered by mocked browser and platform checks. General renderer selection remains blocked by the SDK's Zod dependency ([advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)). Live agent input and rollout acceptance remain open. |
+| U02 | Agent-mediated surfaces | The bounded Jobs clarification and offline plan-review form are merged. The offline approval and work-materialization contracts verify exact identity, artifact bytes and the bounded plan schema. Production identity, artifact retrieval, execution routing and recovery remain open. General renderer selection remains blocked by the SDK's Zod dependency ([advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)). Live agent input and rollout acceptance remain open. |
 | G6 / M01 | Live reproduction and corporate interaction | Outside current mocked scope; authorised environment and verified identity/network integration required |
+
+## First release candidate plan
+
+**Proposed scope:** a source preview of the maintained application, published documentation and offline agent-mediated workflow evidence. Use `af9bfcc` as the initial functional baseline. Select the final merged revision after this plan and any release fixes land. A candidate tag such as `v0.1.0-rc.1` identifies a reviewed source snapshot. The Python package version remains `0.1.0` until the maintainer approves package publication and its versioning.
+
+| Gate | Acceptance |
+| --- | --- |
+| Scope and distribution | Maintainer approves preview scope and resolves original-code licensing before distributing package or image artifacts. Preserve upstream MIT-0 notices. List the offline and opt-in features in release notes. |
+| Exact revision | Fresh Linux clone of the proposed tag target. Run `make check`, `make runtime-check`, `make frontend-check`, `make contract-check` against the pinned Floci and `make docs-site`. Retain exact-source GitHub checks and reviewer disposition. Record target GitLab verification separately if attempted. |
+| Artifact and browser evidence | Record wheel, source archive and image digests for any retained release artifacts. Verify normal frontend packaging, opt-in Chromium scenarios and rendered Pages links on the exact candidate. Keep the release asset and scan receipts tied to the same source revision. |
+| Rollback rehearsal | Retain the existing `baseline/pre-tk-2026-11-29` reference for pre-pilot comparison. Rehearse checkout and local verification of the selected last-known-good revision in a disposable clone. A source rollback does not change AWS state. |
+| Promotion | After approval, create an annotated immutable candidate tag, verify the remote peeled commit and prepare prerelease notes with evidence and exclusions. If a gate fails, fix it on a branch and use a new candidate revision and tag. |
+
+### Operational release track
+
+Start with the [local SSO runbook](RUNBOOK.md#repository-managed-operational-features) and a fresh read-only inventory of the current account, region, stack and runtime. Compare the active source and artifact digests. Review a source-bound deployment packet, concrete change set, rollback target and cost/authority limits before requesting approval. After an authorized apply, verify authenticated Chat, Jobs and clarification, then explicitly commissioned tools, signals and schedules. Historical smoke results remain historical.
+
+Live A2UI requires a real producer and the deployed browser and Jobs API in the same sandbox flow. Hosted Kiro needs a confirmed entitlement, pinned build and authorized environment. Production plan approval needs authenticated reviewer binding and an endpoint. Dispatch still needs immutable artifact retrieval, an authorized execution route and recovery evidence. General renderer adoption, target GitLab integration and corporate tenancy have independent gates.
 
 ## Required close-out sequence
 

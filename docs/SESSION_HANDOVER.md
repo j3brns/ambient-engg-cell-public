@@ -2,6 +2,8 @@
 
 Use [AGENTS.md](../AGENTS.md) and the [implementation ledger](IMPLEMENTATION_PLAN.md#current-position). Start public repository work from GitHub `main`.
 
+Release preparation starts with the [first release candidate plan](IMPLEMENTATION_PLAN.md#first-release-candidate-plan). `af9bfcc` is the initial functional baseline for the source preview. The candidate tag follows exact-revision verification and maintainer approval. Operational release uses the separate local SSO path below.
+
 The bounded local SSO release path is merged. Its [commissioning record](https://github.com/j3brns/ambient-engg-cell-public/pull/31) reports that the approved 11-resource administrator stack reached `CREATE_COMPLETE`. The [recovery record](https://github.com/j3brns/ambient-engg-cell-public/pull/32) documents removal of a failed runtime stack. The [endpoint verification fix](https://github.com/j3brns/ambient-engg-cell-public/pull/33) records a later deployed response whose READY default endpoint omitted `targetVersion`. These are historical observations tied to their reviewed revisions. Current AWS state and full authenticated operational acceptance still need fresh evidence.
 
 For operational resumption, establish current state with the maintained read-only procedure in the [runbook](RUNBOOK.md). Confirm the target and active source before preparing a fresh packet. Local release commands use the bounded action roles through local SSO. Change-set creation, application-boundary changes, deployment, and paid runtime acceptance each follow their documented approval gates. Use the earlier packets and CI results as historical evidence.
