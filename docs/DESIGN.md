@@ -108,7 +108,7 @@ The intended operating model keeps runtime, admission and evidence services shar
 
 ## 4. Records and invariants
 
-Offline plan work materialization verifies SHA-256 over the exact artifact bytes against the approved digest before creating work. The executable route must verify the bytes again at handoff and validate its plan schema.
+Offline plan work materialization verifies SHA-256 over the exact artifact bytes against the approved digest before creating work. The offline schema is a single UTF-8 JSON object with one `steps` field, 1–16 nonblank text steps, 512 UTF-8 bytes per step and a 12 KiB artifact cap. Duplicate and unknown fields are rejected. The execution route must verify the bytes it uses and apply route-specific policy.
 
 Use stable IDs and conditional version updates. Large content is stored by reference and digest.
 

@@ -43,7 +43,7 @@ UBS now recursively scans src, scripts, infrastructure and Python agent deployme
 
 ## Acceptance and evidence
 
-Floci verifies that missing, changed and differently serialized artifact bytes leave the approval intent unconsumed. The exact approved bytes can still materialize one pending record afterwards.
+Floci verifies that missing, changed and differently serialized artifact bytes leave the approval intent unconsumed. The exact approved bytes can still materialize one pending record afterwards. Matching digests with malformed or out-of-policy structured plans leave the intent unconsumed and create no work.
 
 Pinned Floci verifies that approval records one exact-revision dispatch intent alongside the decision. Request changes, stale requests and replays cannot create or replace it. Concurrent decisions leave an intent only when approval wins.
 

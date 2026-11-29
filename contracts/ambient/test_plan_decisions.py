@@ -161,6 +161,38 @@ def test_unapproved_artifact_bytes_leave_the_intent_unconsumed(plan_work, artifa
     assert consume(client, plan, work, intent) is not None
 
 
+@pytest.mark.parametrize(
+    "artifact",
+    [
+        b"{}",
+        b'{"steps":["review"],"reviewerId":"injected"}',
+        b'{"steps":["review"],"steps":["duplicate"]}',
+        b'{"steps":["   "]}',
+        b'{"steps":[{"command":"unexpected"}]}',
+        b'{"steps":["' + b"x" * 513 + b'"]}',
+        b'{"steps":[' + b",".join([b'"review"'] * 17) + b"]}",
+        b'{"steps":["\xff"]}',
+        rb'{"steps":["\ud800"]}',
+    ],
+)
+def test_matching_digest_with_invalid_schema_is_never_materialized(plan_work, artifact):
+    plan, work, request, intent = plan_work
+    digest = sha256(artifact).hexdigest()
+    intent = {**intent, "digest": digest}
+    approval = {**read_plan(plan, request)["decisionReceipt"], "digest": digest}
+    plan.update_item(
+        Key={"planId": request["plan_id"]},
+        UpdateExpression="SET #digest = :digest, dispatchIntent = :intent, decisionReceipt = :approval",
+        ExpressionAttributeNames={"#digest": "digest"},
+        ExpressionAttributeValues={":digest": digest, ":intent": intent, ":approval": approval},
+    )
+    with pytest.raises(ValueError, match="invalid schema"):
+        consume(boto3.Session().client("dynamodb"), plan, work, intent, artifact=artifact)
+    assert read_plan(plan, request)["dispatchIntent"] == intent
+    assert "dispatchReceipt" not in read_plan(plan, request)
+    assert work.scan(ConsistentRead=True)["Count"] == 0
+
+
 def test_materialization_records_one_pending_work_item_and_receipt(local_only, plan_work):
     plan, work, request, intent = plan_work
     initial = read_plan(plan, request)
