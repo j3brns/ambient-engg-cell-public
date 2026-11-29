@@ -30,7 +30,7 @@ PRs #17–21 are merged; the reviewed source is `13294734439fc819a00139eec5cbfe1
 | D01 | Graphical documentation and blueprint | Published base exists; new diagram expansion is structurally checked but changed-candidate browser review remains open |
 | A04 | Lambda knowledge curation | Draft ingestion complete in one OKF Lambda comparison page; KQ01 processed, primary-source qualifications retained, no runtime selection |
 | A03 | Graphify evaluation | Optional, queued; must demonstrate value against direct search |
-| F07 | Pilot `tk` for task provenance | Coordinator-assigned pilot. Tickets own task history and evidence. This ledger owns milestones and release gates. See [F07 trial and pilot](#f07-task-tracking-trial). |
+| F07 | Pilot `tk` for task provenance | Pilot accepted in [PR #56](https://github.com/j3brns/ambient-engg-cell-public/pull/56). Tickets own task history and evidence. This ledger owns milestones and release gates. See [F07 trial and pilot](#f07-task-tracking-trial). |
 | K01 | Hosted Kiro feasibility | [Trial defined](#k01-hosted-kiro-feasibility). Start with offline fixtures. Hosted checks require an approved Kiro entitlement and an authorised AgentCore Runtime environment. |
 | K02 / U01 | Durable engineering and Kanban | Planned after feasibility; claims, aggregate budgets, handovers, cancellation fencing and integration require implementation and tests |
 | G01 / G02 | Delivery adapters | Planned; native Git plus selected GitHub/GitLab adapter, scoped credentials and exact-revision publication contracts |
@@ -58,7 +58,7 @@ The earlier audit/remediation candidate was based on merged main70a21a1. SR01 re
 
 ### F07 task tracking trial
 
-The maintainer selected a coordinator-assigned pilot after the trial. Start from [the verified pre-pilot source tag](https://github.com/j3brns/ambient-engg-cell-public/tree/baseline/pre-tk-2026-11-29). Follow the [task provenance workflow](../CONTRIBUTING.md#task-provenance-pilot) for assignment, PR evidence and closure. Shared claims and automatic status transitions remain outside the pilot.
+The coordinator-assigned pilot merged as `fe745ff` in [PR #56](https://github.com/j3brns/ambient-engg-cell-public/pull/56). Ticket `pil-lwky` records verification and acceptance. Start from [the verified pre-pilot source tag](https://github.com/j3brns/ambient-engg-cell-public/tree/baseline/pre-tk-2026-11-29). Follow the [task provenance workflow](../CONTRIBUTING.md#task-provenance-pilot) for assignment, PR evidence and closure. Shared claims and automatic status transitions remain outside the pilot.
 
 The trial used [wedow/ticket v0.3.2](https://github.com/wedow/ticket/releases/tag/v0.3.2) at `266b9d38d5090f1af4e5184afd21b183b3bbe878` as the candidate `tk` implementation. Three synthetic commissioning tasks ran in disposable Git repositories under Windows Git Bash and Ubuntu WSL. Both runs verified creation, blocked and ready work, handover notes, and dependency activation after closure. In both runs, a second worktree still saw the old status, could start the same task, and produced a Git conflict when both writers edited its ticket.
 
