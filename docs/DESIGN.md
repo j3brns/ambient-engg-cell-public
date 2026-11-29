@@ -1,5 +1,7 @@
 # Ambient Engineering Cell: technical design
 
+An interrupted runtime reply may supply two clarification messages within a 4096-character ASCII JSON encoding. The worker checkpoints the optional surface and publishes it with the interrupted job under the execution owner condition. A versioned claim consumes it. The opt-in detail form reads the surface only on the interrupted revision and validates the fixed component graph and action binding and uses the existing revision-bound submission API.
+
 Version 0.1 · Initial design 24 October 2026
 
 This document covers the maintained application and the proposed engineering extension. An earlier sandbox deployment passed authenticated read-only smoke checks. See the [implementation ledger](IMPLEMENTATION_PLAN.md#current-position) for evidence and current acceptance gates.

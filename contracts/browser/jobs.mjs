@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { capture } from "./artifacts.mjs";
 import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
@@ -42,7 +43,11 @@ let detailResponded = false;
 let queueAcknowledged = false;
 let malformedReceipt = false;
 page.on("pageerror", (e) => errors.push(e.message));
-const now = new Date().toISOString();
+const capturePath = a2ui && process.env.A2UI_JOB_CAPTURE;
+const producerCapture = capturePath
+  ? JSON.parse(readFileSync(capturePath, "utf8"))
+  : undefined;
+const now = producerCapture?.updatedAt ?? new Date().toISOString();
 const agent = {
   agentId: "agent-1",
   userId: "test",
@@ -122,6 +127,7 @@ await page.addInitScript(() => {
     "0",
   );
 });
+let clarificationSurface;
 await page.route("**/*", async (route) => {
   const u = new URL(route.request().url());
   if (u.hostname !== "127.0.0.1") {
@@ -182,6 +188,7 @@ await page.route("**/*", async (route) => {
         route.request().postDataJSON()?.humanResponse === "Detail approval";
       break;
     case "/prod/jobs/job-1":
+      job.clarificationSurface = clarificationSurface;
       data = detailResponded
         ? {
             ...job,
@@ -386,57 +393,17 @@ try {
     "a rejected clarification retains its draft and sends one request",
   );
   const beforeRetry = executeRequests().length;
-  const fixture = [
-    {
-      version: "v0.9.1",
-      createSurface: {
-        surfaceId: "clarification",
-        catalogId:
-          "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
-        sendDataModel: false,
-      },
-    },
-    {
-      version: "v0.9.1",
-      updateComponents: {
-        surfaceId: "clarification",
-        components: [
-          {
-            id: "root",
-            component: "Column",
-            children: ["response", "submit"],
-          },
-          {
-            id: "response",
-            component: "TextField",
-            label: "Agent clarification",
-            variant: "longText",
-            value: { path: "/response" },
-          },
-          {
-            id: "submit",
-            component: "Button",
-            child: "caption",
-            action: {
-              event: {
-                name: "submitClarification",
-                context: { response: { path: "/response" } },
-              },
-            },
-          },
-          {
-            id: "caption",
-            component: "Text",
-            text: "Submit clarification",
-          },
-        ],
-      },
-    },
-  ];
-  const installFixture = (messages) =>
-    page.evaluate((messages) => {
-      window.ambientA2uiFixture = messages;
-    }, messages);
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL("../fixtures/jobs-clarification.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  const installFixture = async (messages) => {
+    clarificationSurface = JSON.stringify(messages);
+    await page.reload();
+    await page.getByRole("button", { name: "Provide Response" }).waitFor();
+  };
   if (a2ui) {
     const invalidComponent = structuredClone(fixture);
     invalidComponent[1].updateComponents.components[1].component = "Image";
@@ -469,7 +436,28 @@ try {
       assert.equal(executeRequests().length, beforeRetry);
     }
   }
-  await installFixture(fixture);
+  await installFixture(
+    producerCapture
+      ? JSON.parse(producerCapture.clarificationSurface)
+      : fixture,
+  );
+  if (a2ui) {
+    await page.getByRole("button", { name: "Provide Response" }).click();
+    const input = dialog.getByPlaceholder("Enter your response here...");
+    const submit = dialog.getByRole("button", { name: "Submit clarification" });
+    await input.fill("Stale approval");
+    await submit.click();
+    await dialog
+      .getByText("This clarification is no longer pending.", { exact: false })
+      .waitFor();
+    assert.equal(await input.inputValue(), "Stale approval");
+    assert.equal(await submit.isDisabled(), true);
+    assert.equal(executeRequests().length, beforeRetry + 1);
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await dialog.waitFor({ state: "hidden" });
+    await page.reload();
+  }
+  const beforeAccepted = executeRequests().length;
   await page.getByRole("button", { name: "Provide Response" }).click();
   await dialog
     .getByText(a2ui ? "Agent clarification" : "Your Response", { exact: true })
@@ -487,7 +475,7 @@ try {
   await dialog.waitFor({ state: "hidden" });
   assert.deepEqual(
     executeRequests()
-      .slice(beforeRetry)
+      .slice(beforeAccepted)
       .map(({ body }) => JSON.parse(body)),
     [{ humanResponse: "Detail approval", expectedHandoverRevision: now }],
   );
@@ -524,7 +512,7 @@ try {
     await page.getByRole("button", { name: "Provide Response" }).count(),
     0,
   );
-  assert.equal(executeRequests().length, beforeRetry + 1);
+  assert.equal(executeRequests().length, beforeAccepted + 1);
   checks.push("detail response submits once and reload reflects server state");
   checks.push(
     a2ui

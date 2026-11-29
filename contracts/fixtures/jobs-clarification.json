@@ -1,0 +1,55 @@
+[
+  {
+    "version": "v0.9.1",
+    "createSurface": {
+      "surfaceId": "clarification",
+      "catalogId": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json",
+      "sendDataModel": false
+    }
+  },
+  {
+    "version": "v0.9.1",
+    "updateComponents": {
+      "surfaceId": "clarification",
+      "components": [
+        {
+          "id": "root",
+          "component": "Column",
+          "children": [
+            "response",
+            "submit"
+          ]
+        },
+        {
+          "id": "response",
+          "component": "TextField",
+          "label": "Agent clarification",
+          "variant": "longText",
+          "value": {
+            "path": "/response"
+          }
+        },
+        {
+          "id": "submit",
+          "component": "Button",
+          "child": "caption",
+          "action": {
+            "event": {
+              "name": "submitClarification",
+              "context": {
+                "response": {
+                  "path": "/response"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "caption",
+          "component": "Text",
+          "text": "Submit clarification"
+        }
+      ]
+    }
+  }
+]

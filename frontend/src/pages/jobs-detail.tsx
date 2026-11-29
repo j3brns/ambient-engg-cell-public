@@ -76,9 +76,10 @@ export default function JobDetail({
     jobId: string;
     reason: string;
   }>();
-  const clarification = executingTask?.requiresAction
-    ? readClarificationSurface()
-    : undefined;
+  const clarification =
+    executingTask?.status === "interrupted" && executingTask.requiresAction
+      ? readClarificationSurface(executingTask.clarificationSurface)
+      : undefined;
   return (
     <BaseAppLayout
       content={

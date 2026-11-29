@@ -53,7 +53,7 @@ def claim_handover(
             Key={"jobId": job_id},
             UpdateExpression=(
                 "SET #status = :busy, requiresAction = :cleared, updatedAt = :now, "
-                "handoverDelivery = :receipt"
+                "handoverDelivery = :receipt REMOVE clarificationSurface"
             ),
             ConditionExpression=(
                 Attr("userId").eq(user_id)
@@ -245,7 +245,13 @@ def claim_execution(
 
 
 def publish_execution(
-    job_id: str, message_id: str, status: str, text: str, *, admission_id: Optional[str] = None
+    job_id: str,
+    message_id: str,
+    status: str,
+    text: str,
+    *,
+    admission_id: Optional[str] = None,
+    clarification_surface: Optional[str] = None,
 ) -> bool:
     """Atomically publish a complete result only for the current execution."""
     values = {
@@ -263,6 +269,11 @@ def publish_execution(
     else:
         values.pop(":text")
         expression += " REMOVE finalResult, errorMessage"
+    if status == "interrupted" and clarification_surface is not None:
+        expression = expression.replace(" REMOVE", ", clarificationSurface = :surface REMOVE")
+        values[":surface"] = clarification_surface
+    else:
+        expression += ", clarificationSurface"
     condition = "executionOwner = :owner"
     if admission_id is not None:
         values.pop(":owner")

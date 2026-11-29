@@ -22,6 +22,7 @@ a silent behavioural regression.
 
 from __future__ import annotations
 
+import io
 import json
 from typing import Any, Dict
 
@@ -174,3 +175,29 @@ def test_interrupted_falls_back_to_human_input_question_key():
     assert status == "interrupted"
     assert requires_human is True
     assert text == "Approve or reject?"
+
+
+def test_optional_clarification_payload_is_bounded():
+    from ambient_cell.platform.job_execution.agent_client import read_agent_response
+
+    def reply(surface):
+        return {
+            "response": io.BytesIO(
+                json.dumps(
+                    {
+                        "status": "interrupted",
+                        "question": "Which city?",
+                        "clarificationSurface": surface,
+                    }
+                ).encode()
+            )
+        }
+
+    surface = [{"createSurface": {}}, {"updateComponents": {}}]
+    assert json.loads(read_agent_response(reply(surface), include_surface=True)[3]) == surface
+    for invalid in [None, [], [{"text": "X" * 4096}, {}]]:
+        assert read_agent_response(reply(invalid), include_surface=True) == (
+            "Which city?",
+            "interrupted",
+            True,
+        )

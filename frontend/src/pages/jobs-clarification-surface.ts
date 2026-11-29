@@ -14,11 +14,16 @@ function label(value: unknown): value is string {
 }
 
 // shortcut: this fixture renderer supports one clarification surface. Expand the catalogue only after the handover contract is approved.
-export function readClarificationSurface() {
+export function readClarificationSurface(payload: unknown) {
   if (import.meta.env.VITE_A2UI_PROTOTYPE !== "1") return;
 
-  const messages = (window as Window & { ambientA2uiFixture?: unknown })
-    .ambientA2uiFixture;
+  if (typeof payload !== "string" || payload.length > 4096) return;
+  let messages: unknown;
+  try {
+    messages = JSON.parse(payload);
+  } catch {
+    return;
+  }
   if (!Array.isArray(messages) || messages.length !== 2) return;
 
   const create = record(record(messages[0]).createSurface);

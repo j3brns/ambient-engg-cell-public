@@ -1,5 +1,7 @@
 # Quality verification
 
+The A2UI producer contract scripts an interrupted runtime reply, checks persisted surface and stale revision rejection, and verifies cleanup after continuation. The opt-in browser contract renders the same fixture through the Jobs detail response, reloads it and verifies invalid payload fallback.
+
 [AGENTS.md](../AGENTS.md) owns agent policy; this file owns verification. [DEVELOPMENT.md](DEVELOPMENT.md) owns setup and commands; [CODING_STANDARDS.md](CODING_STANDARDS.md) owns code expectations.
 
 ## Required checks

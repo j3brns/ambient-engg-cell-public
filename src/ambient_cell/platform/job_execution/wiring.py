@@ -31,8 +31,17 @@ class DynamoJobs:
     def claim(self, job, message_id, *, admission_id=None):
         return status.claim_execution(job, message_id, admission_id=admission_id)
 
-    def publish(self, job_id, message_id, state, text, *, admission_id=None):
-        return status.publish_execution(job_id, message_id, state, text, admission_id=admission_id)
+    def publish(
+        self, job_id, message_id, state, text, *, admission_id=None, clarification_surface=None
+    ):
+        return status.publish_execution(
+            job_id,
+            message_id,
+            state,
+            text,
+            admission_id=admission_id,
+            clarification_surface=clarification_surface,
+        )
 
     def append_log(self, job_id, level, message):
         status.append_execution_log(job_id, level, message)
@@ -80,7 +89,7 @@ class AgentCoreRuntime:
             job_id,
             client_factory=self.client_factory,
         )
-        return agent_client.read_agent_response(response)
+        return agent_client.read_agent_response(response, include_surface=True)
 
 
 def build_worker(*, runtime=None) -> JobWorker:
