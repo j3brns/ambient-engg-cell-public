@@ -1,5 +1,7 @@
 # Quality verification
 
+The offline plan-decision contracts use the real boto3 DynamoDB adapter against pinned Floci. They cover both outcomes, fresh-session receipt readback, rejection of unknown plans, stale revision or digest, an ineligible reviewer, invalid decision input, and one winner under concurrent writes. The seeded eligible reviewer stands in for an authenticated caller. These checks provide no production identity or dispatch evidence.
+
 The offline plan-review browser contract checks both decisions, stale revision rejection with draft retention, denied reviewer, and conventional fallback. The simulated endpoint exercises the UI contract. A production endpoint still needs authenticated authorization, durable conditional persistence and dispatch acceptance.
 
 The A2UI producer contract scripts an interrupted runtime reply, checks persisted surface and stale revision rejection, and verifies cleanup after continuation. The opt-in browser contract renders the same fixture through the Jobs detail response, reloads it and verifies invalid payload fallback.
