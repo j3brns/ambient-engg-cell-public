@@ -4,11 +4,13 @@ Ambient Engineering Cell is a team workspace built on the AWS ambient-agent base
 
 ![Signals and people submit work to a shared workspace. A queue and worker route it to a registered agent, and people can respond at a handover.](../docs/img/ambient-overview.svg)
 
-[Editable Draw.io overview](../docs/img/ambient-overview.drawio) ? [Detailed job architecture](../docs/DESIGN.md)
+[Editable Draw.io overview](../docs/img/ambient-overview.drawio) · [Detailed job architecture](../docs/DESIGN.md)
+
+Teams can build early local workflows quickly using shared intake, job execution and human handover. Recurring demand, ongoing support or compliance obligations can justify a dedicated product owner and release process.
 
 ## What exists today
 
-The maintained baseline has installed Python application boundaries, a frontend, infrastructure and deployment assets, and mocked or locally emulated verification. Local checks and CI do not establish a deployed AWS service.
+The maintained baseline has installed Python application boundaries, a frontend, infrastructure and deployment assets, and mocked or locally emulated verification. An earlier AWS sandbox deployment passed authenticated read-only smoke checks. Current AWS state and full operational acceptance need fresh evidence.
 
 The hosted Kiro route, durable engineering progression, target GitLab delivery and team Kanban extension are subsequent milestones. The [implementation ledger](../docs/IMPLEMENTATION_PLAN.md) records current evidence and blockers in the repository.
 
