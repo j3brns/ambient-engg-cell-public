@@ -1,0 +1,287 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram id="ambient-job" name="Jobs clarification">
+    <mxGraphModel grid="1" gridSize="10" guides="1" page="1" pageScale="1" pageWidth="1340" pageHeight="777" background="#f8fafc" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="main-title" value="A Jobs request and clarification" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=32;fontColor=#172b4d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="41" y="15" width="1100" height="37" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Maintained Jobs path from an authenticated request to a queued turn and back to a human decision." style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#64748b;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="42" y="58" width="1240" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="client-lane" value="" style="rounded=1;arcSize=12;fillColor=#ecfeff;strokeColor=#a5dadb;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="34" y="105" width="222" height="499" as="geometry" />
+        </mxCell>
+        <mxCell id="service-lane" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="105" width="1036" height="292" as="geometry" />
+        </mxCell>
+        <mxCell id="storage-lane" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="413" width="1036" height="191" as="geometry" />
+        </mxCell>
+        <mxCell id="client-lane-label" value="Client boundary" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=18;fontColor=#0f766e;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="52" y="119" width="194" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="service-lane-label" value="Application and runtime" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=18;fontColor=#0f766e;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="289" y="119" width="480" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="storage-lane-label" value="DynamoDB state" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=18;fontColor=#0f766e;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1102" y="426" width="190" height="23" as="geometry" />
+        </mxCell>
+        <mxCell id="client-boundary-name" value="Cognito-authenticated user" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=13;fontColor=#64748b;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="52" y="148" width="195" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="service-boundary-name" value="Jobs API authorizes ownership. Worker owns the queued turn." style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=13;fontColor=#64748b;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="289" y="148" width="480" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="iam-boundary" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=1.6;strokeColor=#64748b;endArrow=none;endFill=1;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1015" y="150" as="sourcePoint" />
+            <mxPoint x="1015" y="367" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="runtime-boundary-name" value="Runtime invocation IAM role" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=13;fontColor=#64748b;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1032" y="148" width="250" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="ui" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="51" y="190" width="187" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ui-stripe" value="" style="rounded=0;arcSize=12;fillColor=#0f766e;strokeColor=none;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="52" y="200" width="4" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="ui-title" value="Jobs UI" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#172b4d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="66" y="197" width="164" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="ui-line-0" value="Run a job" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="66" y="223" width="164" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="ui-line-1" value="Submit a response" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="66" y="242" width="164" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="289" y="190" width="205" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="api-stripe" value="" style="rounded=0;arcSize=12;fillColor=#0f766e;strokeColor=none;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="290" y="200" width="4" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="api-title" value="Jobs API" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#172b4d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="304" y="197" width="182" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="api-line-0" value="Check job owner" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="304" y="223" width="182" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="api-line-1" value="Claim the exact revision" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="304" y="242" width="182" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="api-line-2" value="Persist the human turn" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="304" y="261" width="182" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="queue" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="548" y="190" width="161" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="queue-stripe" value="" style="rounded=0;arcSize=12;fillColor=#0f766e;strokeColor=none;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="549" y="200" width="4" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="queue-title" value="SQS" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#172b4d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="563" y="197" width="138" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="queue-line-0" value="Buffer the work" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="563" y="223" width="138" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="queue-line-1" value="Accept a message" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="563" y="242" width="138" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="queue-line-2" value="Deliver at least once" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="563" y="261" width="138" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="worker" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="758" y="190" width="215" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-stripe" value="" style="rounded=0;arcSize=12;fillColor=#0f766e;strokeColor=none;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="759" y="200" width="4" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-title" value="Jobs worker" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#172b4d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="773" y="197" width="192" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-line-0" value="Claim by queue message" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="773" y="223" width="192" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-line-1" value="Invoke the registered route" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="773" y="242" width="192" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="worker-line-2" value="Save result and progress" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="773" y="261" width="192" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1045" y="190" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime-stripe" value="" style="rounded=0;arcSize=12;fillColor=#0f766e;strokeColor=none;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1046" y="200" width="4" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime-title" value="AgentCore Runtime" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#172b4d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="197" width="217" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime-line-0" value="Run the registered agent" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="223" width="217" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime-line-1" value="Return result or question" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="242" width="217" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="human" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="51" y="459" width="187" height="119" as="geometry" />
+        </mxCell>
+        <mxCell id="human-stripe" value="" style="rounded=0;arcSize=12;fillColor=#0f766e;strokeColor=none;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="52" y="469" width="4" height="99" as="geometry" />
+        </mxCell>
+        <mxCell id="human-title" value="Human response" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#172b4d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="66" y="466" width="164" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="human-line-0" value="Read pending question" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="66" y="492" width="164" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="human-line-1" value="Review the conversation" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="66" y="511" width="164" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="human-line-2" value="Respond in Jobs UI" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="66" y="530" width="164" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="job" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="289" y="459" width="205" height="119" as="geometry" />
+        </mxCell>
+        <mxCell id="job-stripe" value="" style="rounded=0;arcSize=12;fillColor=#0f766e;strokeColor=none;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="290" y="469" width="4" height="99" as="geometry" />
+        </mxCell>
+        <mxCell id="job-title" value="Jobs record" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#172b4d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="304" y="466" width="182" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="job-line-0" value="Owner, status and revision" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="304" y="492" width="182" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="job-line-1" value="Pending question" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="304" y="511" width="182" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="job-line-2" value="Handover delivery receipt" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="304" y="530" width="182" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="conversation" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="573" y="459" width="207" height="119" as="geometry" />
+        </mxCell>
+        <mxCell id="conversation-stripe" value="" style="rounded=0;arcSize=12;fillColor=#0f766e;strokeColor=none;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="574" y="469" width="4" height="99" as="geometry" />
+        </mxCell>
+        <mxCell id="conversation-title" value="Conversation record" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#172b4d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="588" y="466" width="184" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="conversation-line-0" value="Bounded message history" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="588" y="492" width="184" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="conversation-line-1" value="Keyed by session ID" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="588" y="511" width="184" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="conversation-line-2" value="Human and agent turns" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="588" y="530" width="184" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="checkpoint" value="" style="rounded=1;arcSize=12;fillColor=#ffffff;strokeColor=#cbd5e1;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="853" y="459" width="225" height="119" as="geometry" />
+        </mxCell>
+        <mxCell id="checkpoint-stripe" value="" style="rounded=0;arcSize=12;fillColor=#0f766e;strokeColor=none;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="854" y="469" width="4" height="99" as="geometry" />
+        </mxCell>
+        <mxCell id="checkpoint-title" value="Execution checkpoint" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#172b4d;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="868" y="466" width="202" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="checkpoint-line-0" value="Saved result and progress" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="868" y="492" width="202" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="checkpoint-line-1" value="Keyed by SQS message ID" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="868" y="511" width="202" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="checkpoint-line-2" value="Stored in idempotency table" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="868" y="530" width="202" height="19" as="geometry" />
+        </mxCell>
+        <mxCell id="ui-api" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#0f766e;endArrow=block;endFill=1;dashed=0;exitX=1.0000;exitY=0.4182;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.4182;entryDx=0;entryDy=0;" edge="1" parent="1" source="ui" target="api">
+          <mxGeometry relative="1" as="geometry">
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="api-queue" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#0f766e;endArrow=block;endFill=1;dashed=0;exitX=1.0000;exitY=0.4182;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.4182;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="queue">
+          <mxGeometry relative="1" as="geometry">
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="queue-worker" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#0f766e;endArrow=block;endFill=1;dashed=0;exitX=1.0000;exitY=0.4182;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.4182;entryDx=0;entryDy=0;" edge="1" parent="1" source="queue" target="worker">
+          <mxGeometry relative="1" as="geometry">
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="worker-runtime" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#0f766e;endArrow=block;endFill=1;dashed=0;exitX=1.0000;exitY=0.3091;exitDx=0;exitDy=0;entryX=0.0000;entryY=0.3091;entryDx=0;entryDy=0;" edge="1" parent="1" source="worker" target="runtime">
+          <mxGeometry relative="1" as="geometry">
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="runtime-worker" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=1.6;strokeColor=#64748b;endArrow=block;endFill=1;dashed=0;exitX=0.0000;exitY=0.6364;exitDx=0;exitDy=0;entryX=1.0000;entryY=0.6364;entryDx=0;entryDy=0;" edge="1" parent="1" source="runtime" target="worker">
+          <mxGeometry relative="1" as="geometry">
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="api-record" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=1.6;strokeColor=#64748b;endArrow=block;endFill=1;dashed=0;exitX=0.3171;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.3171;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="job">
+          <mxGeometry relative="1" as="geometry">
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="api-conversation" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=1.6;strokeColor=#64748b;endArrow=block;endFill=1;dashed=0;exitX=0.8927;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.2705;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="conversation">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="472" y="333" />
+              <mxPoint x="629" y="333" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="worker-record" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=1.6;strokeColor=#64748b;endArrow=block;endFill=1;dashed=0;exitX=0.1302;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.8390;entryY=0.0000;entryDx=0;entryDy=0;jumpStyle=gap;jumpSize=7;" edge="1" parent="1" source="worker" target="job">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="786" y="375" />
+              <mxPoint x="461" y="375" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="worker-conversation" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=1.6;strokeColor=#64748b;endArrow=block;endFill=1;dashed=0;exitX=0.3442;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.8068;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="worker" target="conversation">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="832" y="404" />
+              <mxPoint x="740" y="404" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="worker-checkpoint" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=1.6;strokeColor=#64748b;endArrow=block;endFill=1;dashed=0;exitX=0.7953;exitY=1.0000;exitDx=0;exitDy=0;entryX=0.3378;entryY=0.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="worker" target="checkpoint">
+          <mxGeometry relative="1" as="geometry">
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="job-human" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#0f766e;endArrow=block;endFill=1;dashed=0;exitX=0.0000;exitY=0.4790;exitDx=0;exitDy=0;entryX=1.0000;entryY=0.4790;entryDx=0;entryDy=0;" edge="1" parent="1" source="job" target="human">
+          <mxGeometry relative="1" as="geometry">
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="response-reenters-ui" style="edgeStyle=segmentEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#0f766e;endArrow=block;endFill=1;dashed=0;exitX=0.4706;exitY=0.0000;exitDx=0;exitDy=0;entryX=0.4706;entryY=1.0000;entryDx=0;entryDy=0;" edge="1" parent="1" source="human" target="ui">
+          <mxGeometry relative="1" as="geometry">
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="repeat-route" value="Respond" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=13;fontColor=#0f766e;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="151" y="380" width="100" height="18" as="geometry" />
+        </mxCell>
+        <mxCell id="full-box" value="" style="rounded=1;arcSize=12;fillColor=#fff7ed;strokeColor=#fed7aa;dashed=0;html=1;" vertex="1" parent="1">
+          <mxGeometry x="34" y="620" width="1272" height="49" as="geometry" />
+        </mxCell>
+        <mxCell id="full-note" value="Full conversation: the API stops before SQS, preserves the claimed receipt, and asks the user to export and start a new session." style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#b45309;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="52" y="634" width="1230" height="21" as="geometry" />
+        </mxCell>
+        <mxCell id="scope-box" value="" style="rounded=1;arcSize=12;fillColor=#f1f5f9;strokeColor=#cbd5e1;dashed=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="34" y="682" width="1272" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="scope-mock" value="Mocked verification: browser fixtures and Floci exercise this flow. Hosted acceptance is separate." style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#172b4d;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="52" y="695" width="1220" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="scope-planned" value="Inactive or planned: the producer omits the worker fence marker. Step Functions and hosted Kiro remain target paths." style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#64748b;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="52" y="718" width="1220" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="api-accepted" value="API returns HTTP 202 after enqueue" style="text;html=1;align=left;verticalAlign=middle;spacing=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=13;fontColor=#0f766e;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="509" y="309" width="228" height="16" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

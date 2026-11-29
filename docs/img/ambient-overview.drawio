@@ -1,0 +1,46 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="ambient-overview" name="Ambient overview">
+    <mxGraphModel dx="1000" dy="338" page="1" pageWidth="1000" pageHeight="338" grid="1" gridSize="10" background="#f8fafc">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="shared" value="Shared ambient infrastructure" parent="1" vertex="1" style="text;html=1;align=left;verticalAlign=middle;fontColor=#172b4d;fontSize=20;fontStyle=1;">
+          <mxGeometry as="geometry" x="32" y="22" width="936" height="25" />
+        </mxCell>
+        <mxCell id="ownership" value="How teams take work forward" parent="1" vertex="1" style="text;html=1;align=left;verticalAlign=middle;fontColor=#172b4d;fontSize=20;fontStyle=1;">
+          <mxGeometry as="geometry" x="32" y="173" width="936" height="25" />
+        </mxCell>
+        <mxCell id="signals" value="&lt;b style=&quot;font-size:16px;color:#172b4d&quot;&gt;Signals&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;color:#475569&quot;&gt;S3 uploads and schedules&lt;/span&gt;" parent="1" vertex="1" style="rounded=1;arcSize=14;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;fillColor=#ecfdf5;strokeColor=#0f766e;fontSize=13;">
+          <mxGeometry as="geometry" x="32" y="60" width="206" height="82" />
+        </mxCell>
+        <mxCell id="jobs" value="&lt;b style=&quot;font-size:16px;color:#172b4d&quot;&gt;Jobs&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;color:#475569&quot;&gt;Policy admits work&lt;br&gt;and queues execution&lt;/span&gt;" parent="1" vertex="1" style="rounded=1;arcSize=14;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;fillColor=#ecfdf5;strokeColor=#0f766e;fontSize=13;">
+          <mxGeometry as="geometry" x="274" y="60" width="206" height="82" />
+        </mxCell>
+        <mxCell id="agent" value="&lt;b style=&quot;font-size:16px;color:#172b4d&quot;&gt;Registered agents&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;color:#475569&quot;&gt;Run bounded work&lt;br&gt;and record results&lt;/span&gt;" parent="1" vertex="1" style="rounded=1;arcSize=14;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;fillColor=#ecfdf5;strokeColor=#0f766e;fontSize=13;">
+          <mxGeometry as="geometry" x="516" y="60" width="206" height="82" />
+        </mxCell>
+        <mxCell id="human" value="&lt;b style=&quot;font-size:16px;color:#172b4d&quot;&gt;Human input or review&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;color:#475569&quot;&gt;Answer questions or&lt;br&gt;review the result&lt;/span&gt;" parent="1" vertex="1" style="rounded=1;arcSize=14;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;fillColor=#ecfdf5;strokeColor=#0f766e;fontSize=13;">
+          <mxGeometry as="geometry" x="758" y="60" width="210" height="82" />
+        </mxCell>
+        <mxCell id="local" value="&lt;b style=&quot;font-size:16px;color:#172b4d&quot;&gt;Early local workflow&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;color:#475569&quot;&gt;Team tries a helper or small automation&lt;br&gt;in its own repository or workspace&lt;/span&gt;" parent="1" vertex="1" style="rounded=1;arcSize=14;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;fillColor=#fff7ed;strokeColor=#b45309;fontSize=13;">
+          <mxGeometry as="geometry" x="32" y="214" width="370" height="92" />
+        </mxCell>
+        <mxCell id="owned" value="&lt;b style=&quot;font-size:16px;color:#172b4d&quot;&gt;Team-owned implementation&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;color:#475569&quot;&gt;Dedicated repository or service&lt;br&gt;with a named owner and support&lt;/span&gt;" parent="1" vertex="1" style="rounded=1;arcSize=14;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;fillColor=#fff7ed;strokeColor=#b45309;fontSize=13;">
+          <mxGeometry as="geometry" x="598" y="214" width="370" height="92" />
+        </mxCell>
+        <mxCell id="signals-jobs" value="" parent="1" edge="1" source="signals" target="jobs" style="endArrow=open;endFill=0;html=1;strokeColor=#475569;fontColor=#475569;fontSize=11;labelBackgroundColor=#f8fafc;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="jobs-agent" value="" parent="1" edge="1" source="jobs" target="agent" style="endArrow=open;endFill=0;html=1;strokeColor=#475569;fontColor=#475569;fontSize=11;labelBackgroundColor=#f8fafc;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="agent-human" value="" parent="1" edge="1" source="agent" target="human" style="endArrow=open;endFill=0;html=1;strokeColor=#475569;fontColor=#475569;fontSize=11;labelBackgroundColor=#f8fafc;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="local-owned" value="When ongoing support is needed" parent="1" edge="1" source="local" target="owned" style="endArrow=open;endFill=0;html=1;strokeColor=#475569;fontColor=#475569;fontSize=11;labelBackgroundColor=#f8fafc;exitX=1;exitY=0.5;entryX=0;entryY=0.5;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

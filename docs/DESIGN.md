@@ -84,6 +84,16 @@ Composition roots create real AWS clients and inject service dependencies. Tests
 
 This is a structural baseline change. Step Functions, Kiro supervision, team approvals and engineering delivery below remain proposed target contracts. Phase R does not implement a new orchestration engine or adopt Symphonic's runtime.
 
+### Maintained Jobs request and clarification
+
+![An authenticated Jobs request crosses the API ownership check, enters SQS, and runs in an AgentCore Runtime. DynamoDB stores job status, conversation history and execution checkpoints. An interrupted job returns a question to its owner and re-enters the queue path after a versioned response.](img/ambient-system.svg)
+
+[Open the full-size diagram](img/ambient-system.svg) or [edit the Draw.io source](img/ambient-system.drawio).
+
+The API verifies the Cognito caller owns the job. The worker uses its IAM role to invoke the registered AgentCore Runtime and stores results against the queue message identity. When the runtime asks a question, the worker saves the conversation turn and publishes the interrupted job. The owner's response must claim the exact pending job revision before it can append the human turn and enqueue a continuation. If the conversation is full, the request stops before sending. The [uncertain delivery procedure](RUNBOOK.md#jobs-clarification-with-uncertain-queue-delivery) owns recovery.
+
+The intended operating model keeps runtime, admission and evidence services shared while early workflow solutions are owned by the teams closest to the problem. Repeated demand and sustained support, compliance or lifecycle obligations can justify giving a capability its own product owner. These are design boundaries for ownership. Cross-team tenancy has yet to be validated.
+
 ## 4. Records and invariants
 
 Use stable IDs and conditional version updates. Large content is stored by reference and digest.

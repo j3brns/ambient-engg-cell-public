@@ -355,3 +355,5 @@ The policy remains both the identity grant and permissions boundary, so an
 unrelated identity policy cannot add an IAM create action outside that ceiling.
 Pinned canonical hashes prove Prepare, Plan and Verify remain byte-for-byte at
 their previously reviewed documents; this repair changes only Apply authorization.
+
+The Pages build publishes canonical Draw.io sources alongside the exported architecture SVGs. The generated-site link check verifies the diagrams and source downloads referenced by the start and design pages.
