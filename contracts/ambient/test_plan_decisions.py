@@ -69,9 +69,15 @@ def test_persists_one_exact_plan_decision_with_server_time(local_only, pending_p
     } == {key: value for key, value in receipt.items() if key != "recordedAt"}
     assert started <= datetime.fromisoformat(receipt["recordedAt"]) <= after_write
     assert final["summary"] == "Verify the sandbox report"
+    if decision == "approve":
+        assert final["dispatchIntent"] == {
+            key: receipt[key] for key in ("planId", "revision", "digest", "recordedAt")
+        }
+    else:
+        assert "dispatchIntent" not in final
 
     assert not record_plan_decision(fresh, **request, decision=decision)
-    assert read_plan(fresh, request)["decisionReceipt"] == receipt
+    assert read_plan(fresh, request) == final
 
 
 def test_denies_ineligible_and_stale_requests_before_recording(pending_plan):
@@ -89,6 +95,7 @@ def test_denies_ineligible_and_stale_requests_before_recording(pending_plan):
     with pytest.raises(ValueError, match="Plan digest"):
         record_plan_decision(table, **{**request, "digest": ""}, decision="approve")
     assert "decisionReceipt" not in read_plan(table, request)
+    assert "dispatchIntent" not in read_plan(table, request)
     assert read_plan(table, {**request, "plan_id": "missing-plan"}) is None
 
 
@@ -105,4 +112,6 @@ def test_concurrent_decisions_have_one_winner(local_only, pending_plan):
         outcomes = list(pool.map(submit, ["approve", "request_changes"]))
     winners = [decision for decision, accepted in outcomes if accepted]
     assert len(winners) == 1
-    assert read_plan(table, request)["decisionReceipt"]["decision"] == winners[0]
+    final = read_plan(table, request)
+    assert final["decisionReceipt"]["decision"] == winners[0]
+    assert ("dispatchIntent" in final) == (winners[0] == "approve")

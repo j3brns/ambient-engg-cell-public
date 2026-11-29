@@ -64,6 +64,8 @@ The offline plan-decision spike proves exact-revision persistence and leaves pro
 
 [^ledger]: The implementation ledger owns current progress, candidate evidence and outstanding activation gates.
 
+The offline plan decision stores an exact-revision dispatch intent with approval. The implementation ledger tracks consumer and live acceptance gates.[^ledger]
+
 ## Development delegation
 
 Contributor work uses a lightweight assignment contract and completion receipt with candidate-specific evidence; see [the convention](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/WORK_PACKAGES.md). Concurrent writers require separate worktrees/clones and indexes. This is scaffold practice; application claims, fencing and durable receipts remain planned under K02.

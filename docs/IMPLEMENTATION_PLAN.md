@@ -97,6 +97,8 @@ Replacement evidence supersedes the earlier calculator counts:68 tooling,194 pla
 
 ## Queued A2UI prototype
 
+The offline approval write now also records one durable, exact-revision dispatch intent. The live consumer, assignment execution and recovery remain open.
+
 The offline plan-review harness evaluates a second surface using the same bounded envelope reader and existing form controls. The browser exercises application-owned actions against simulated approval authority. The offline DynamoDB adapter records one decision for an exact application-seeded plan and reviewer. Floci contracts verify fresh-session readback, denials, staleness and concurrent contention. A production identity binding, reviewer policy, route and dispatch remain open.
 
 The A2UI producer spike carries a bounded optional surface through the worker checkpoint and interrupted Job record. Floci exercises the scripted runtime, and Chromium consumes the same fixture through the mocked Jobs response. Live acceptance remains open.

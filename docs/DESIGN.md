@@ -1,5 +1,7 @@
 # Ambient Engineering Cell: technical design
 
+The offline plan approval write records an inert dispatch intent atomically with the approval receipt. Both carry the exact plan ID, revision and digest. Request changes creates no intent. A dispatcher still needs an approved route, idempotent execution and recovery semantics.
+
 [ADR 0017](adr/0017-bounded-agent-mediated-surfaces.md) records the proposed boundary. The offline plan-review feasibility harness reuses the bounded surface envelope parser and the Jobs form controls. An agent can supply bounded display text. The plan summary comes from the application record. The form owns the two decision actions and uses the revision from the application record. A simulated decision endpoint owns reviewer eligibility and the current revision. The harness is a Vite development entry backed by simulated state.
 
 A separate offline persistence spike uses one conditional DynamoDB update on an application-seeded plan. The lookup key is the plan ID. The write requires the stored revision, content digest and eligible reviewer to match and the decision receipt to be absent. It stores the decision, exact plan identity, reviewer identity and server-generated timestamp together. The adapter expects the caller to supply a verified principal and returns the same rejection for missing, stale, denied and already-decided records. The Floci fixture supplies that principal and uses an isolated test table. A production identity binding, reviewer policy, route and exact-version dispatch remain open.
