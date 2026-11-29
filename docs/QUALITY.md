@@ -29,6 +29,8 @@ The Floci Jobs delivery contract observes an actual queued message before the se
 
 `make check` runs the common engineering gate, including installed-wheel proof and UBS. `make runtime-check`, `make frontend-check` and `make contract-check` run the application gates. GitHub and GitLab wire the same commands; target GitLab execution remains unverified. Coverage is measured for the runtime; the new pure policy and job orchestration have both an 85% statement/branch-inclusive floor and a separately checked 85% branch-only floor. Critical ownership, retry and uncertainty branches also require explicit scenarios, regardless of the percentage.
 
+Pre-commit runs the staged documentation and OKF guards, unit tests, module size and dependency checks through the locked development environment. Hooks can run from an ordinary shell with `uv` on PATH, without first activating a virtual environment. Ruff uses its separately pinned hook environment.
+
 UBS now recursively scans src, scripts, infrastructure and Python agent deployment tooling, rather than the former six-file scaffold scope. It excludes tests, the TypeScript frontend and optional analyzers explicitly. ESLint owns native frontend lint. Source inventory hashes, raw scanner JSON/logs and finding dispositions are retained; accepted execution with reported findings must never be described as a clean scan. Review every critical finding and material warning; do not suppress findings to obtain green output.
 
 ## Acceptance and evidence

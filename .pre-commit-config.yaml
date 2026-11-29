@@ -15,31 +15,31 @@ repos:
         types: [python]
       - id: documentation-contract
         name: Check staged documentation contract
-        entry: python scripts/check_docs.py
+        entry: uv run --locked --extra dev python scripts/check_docs.py
         language: system
         pass_filenames: false
         always_run: true
       - id: unit-tests
         name: Run unit tests
-        entry: python -m unittest discover -s tests -v
+        entry: uv run --locked --extra dev python -m unittest discover -s tests -v
         language: system
         pass_filenames: false
         always_run: true
       - id: knowledge-contract
         name: Validate curated knowledge and graph freshness
-        entry: python scripts/check_knowledge.py --staged
+        entry: uv run --locked --extra dev python scripts/check_knowledge.py --staged
         language: system
         pass_filenames: false
         always_run: true
       - id: module-size
         name: Bound first-party module size
-        entry: python scripts/check_size.py
+        entry: uv run --locked --extra dev python scripts/check_size.py
         language: system
         pass_filenames: false
         always_run: true
       - id: dependency-boundaries
         name: Check maintained dependency directions
-        entry: python scripts/check_architecture.py
+        entry: uv run --locked --extra dev python scripts/check_architecture.py
         language: system
         pass_filenames: false
         always_run: true
