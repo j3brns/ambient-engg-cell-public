@@ -130,7 +130,8 @@ def test_sqs_to_interruption_to_conversation_continuation(platform):
     ]
 
 
-def test_full_conversation_stops_clarification_before_queue_send(platform):
+@pytest.mark.parametrize("open_slots", [0, 1])
+def test_conversation_without_reply_space_stops_clarification_before_send(platform, open_slots):
     from ambient_cell.platform.conversation_limits import MAX_MESSAGES
 
     p = platform
@@ -138,7 +139,8 @@ def test_full_conversation_stops_clarification_before_queue_send(platform):
     p["tables"]["TASK_REGISTRY_TABLE"].put_item(
         Item={**job, "status": "interrupted", "requiresAction": True, "updatedAt": "revision"}
     )
-    messages = [{"type": "human", "content": "Earlier"}] * MAX_MESSAGES
+    earlier = "Paris" if open_slots == 0 else "Earlier"
+    messages = [{"type": "human", "content": earlier}] * (MAX_MESSAGES - open_slots)
     p["tables"]["CONVERSATION_STORE_TABLE"].put_item(
         Item={"sessionId": job["sessionId"], "messages": messages}
     )
@@ -159,6 +161,37 @@ def test_full_conversation_stops_clarification_before_queue_send(platform):
         item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]})["messages"] == messages
     )
     assert receive(p) == []
+
+
+def test_clarification_with_two_slots_saves_equal_text_and_worker_reply(platform):
+    from ambient_cell.platform.conversation_limits import MAX_MESSAGES
+
+    p = platform
+    job = seed(p)
+    p["tables"]["TASK_REGISTRY_TABLE"].put_item(
+        Item={**job, "status": "interrupted", "requiresAction": True, "updatedAt": "revision"}
+    )
+    messages = [{"type": "human", "content": "Paris"}] * (MAX_MESSAGES - 2)
+    p["tables"]["CONVERSATION_STORE_TABLE"].put_item(
+        Item={"sessionId": job["sessionId"], "agentId": job["agentId"], "messages": messages}
+    )
+    request = event("Paris")
+    request["body"] = json.dumps({"humanResponse": "Paris", "expectedHandoverRevision": "revision"})
+    p["replies"].append({"status": "completed", "result": {"text": "Paris trip"}})
+
+    assert p["api"].handle_api_enqueue(request)["statusCode"] == 202
+    queued = receive(p)
+    assert len(queued) == 1
+    message = queued[0]
+    assert p["worker"].handle_sqs_batch(
+        {"Records": [{"messageId": message["MessageId"], "body": message["Body"]}]}, None
+    ) == {"batchItemFailures": []}
+    history = item(p, "CONVERSATION_STORE_TABLE", {"sessionId": job["sessionId"]})["messages"]
+    assert history[:-2] == messages
+    assert [(turn["type"], turn["content"]) for turn in history[-2:]] == [
+        ("human", "Paris"),
+        ("ai", "Paris trip"),
+    ]
 
 
 def test_late_queue_ack_preserves_worker_observation_and_newer_receipt(platform):

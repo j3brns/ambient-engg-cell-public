@@ -158,6 +158,19 @@ await page.route("**/*", async (route) => {
           : { jobs: [job], total: 1, page: 1, pageSize: 100 };
       break;
     case "/prod/jobs/job-1/execute":
+      if (route.request().postDataJSON()?.humanResponse === "Full approval") {
+        const hadEarlierAttempt = requests
+          .slice(0, -1)
+          .some(
+            (request) =>
+              request.path === u.pathname &&
+              JSON.parse(request.body)?.humanResponse === "Full approval",
+          );
+        return route.fulfill({
+          status: hadEarlierAttempt ? 409 : 422,
+          json: { error: "Conversation is full" },
+        });
+      }
       if (route.request().postDataJSON()?.humanResponse === "Stale approval") {
         return route.fulfill({
           status: 409,
@@ -325,6 +338,28 @@ try {
       ({ method, path }) =>
         method === "POST" && path === "/prod/jobs/job-1/execute",
     );
+  const beforeFull = executeRequests().length;
+  await page.getByRole("button", { name: "Provide Response" }).click();
+  const fullDraft = dialog.getByPlaceholder("Enter your response here...");
+  const fullSubmit = dialog.getByRole("button", { name: "Send Response" });
+  await fullDraft.fill("Full approval");
+  await fullSubmit.click();
+  await dialog
+    .getByText(
+      "Copy your draft, export the history, and start a new session.",
+      {
+        exact: false,
+      },
+    )
+    .waitFor();
+  assert.equal(await fullDraft.inputValue(), "Full approval");
+  assert.equal(await fullSubmit.isDisabled(), true);
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(executeRequests().length, beforeFull + 1);
+  checks.push(
+    "full clarification keeps its dialog draft and sends one request",
+  );
   const beforeDetail = executeRequests().length;
   await page.getByRole("button", { name: "Provide Response" }).click();
   const responseInput = dialog.getByPlaceholder("Enter your response here...");

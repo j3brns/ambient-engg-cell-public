@@ -185,6 +185,13 @@ await page.route("**/*", async (route) => {
         json: { error: "Clarification is no longer pending" },
       });
     }
+    if (route.request().postDataJSON().humanResponse === "Full clarification") {
+      jobStatus = "error";
+      return route.fulfill({
+        status: 422,
+        json: { error: "Conversation is full" },
+      });
+    }
     jobStatus = "completed";
     conversationMessages = [
       ...conversationMessages,
@@ -347,6 +354,31 @@ try {
   checks.push(
     "a stale inline clarification retains its draft, blocks resending and requires reopening",
     "interrupted job chat sends a revision and fresh job chat omits it",
+  );
+  jobStatus = "interrupted";
+  await page.reload();
+  await jobComposer.fill("Full clarification");
+  await jobComposer.press("Enter");
+  await page
+    .getByRole("alert")
+    .filter({
+      hasText: "Copy your draft, export the history, and start a new session.",
+    })
+    .waitFor();
+  assert.equal(await jobComposer.inputValue(), "Full clarification");
+  assert.equal(await jobComposer.isEnabled(), true);
+  assert.equal(
+    await page.getByRole("button", { name: "Send message" }).isDisabled(),
+    true,
+  );
+  await jobComposer.press("Enter");
+  assert.equal(
+    requests.filter((r) => r.body?.humanResponse === "Full clarification")
+      .length,
+    1,
+  );
+  checks.push(
+    "full inline clarification keeps its editable draft and blocks resending",
   );
   assert.deepEqual(errors, []);
   assert.deepEqual(blocked, []);

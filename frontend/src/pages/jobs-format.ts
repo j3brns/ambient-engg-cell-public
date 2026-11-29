@@ -18,6 +18,16 @@ export function jobStatusToChatStatus(job: Job): ChatPanelStatus {
   return "idle";
 }
 
+export function clarificationBlockedReason(error: Error): string | undefined {
+  if (!("status" in error)) return undefined;
+  if (error.status === 409) {
+    return "This clarification is no longer pending. Copy your draft, then reopen the job to review the latest state.";
+  }
+  if (error.status === 422) {
+    return "This conversation is full. Copy your draft, export the history, and start a new session.";
+  }
+}
+
 type JobType = Job["jobType"];
 
 export function jobTypeBadgeColor(

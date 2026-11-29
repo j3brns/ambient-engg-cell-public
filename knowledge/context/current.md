@@ -68,7 +68,7 @@ Contributor work uses a lightweight assignment contract and completion receipt w
 
 Contributor policy and scaffold tooling govern development and ongoing maintenance after v1. Application runtime contracts have separate implementation and evidence obligations; neither concern substitutes for the other.
 
-For the Jobs clarification capacity boundary and session recovery procedure, follow the implementation ledger and runbook.[^ledger]
+Jobs clarification capacity includes the worker reply. On a capacity rejection, the Jobs interface keeps the draft for session recovery. Follow the implementation ledger and runbook.[^ledger]
 
 ## Ingestion direction — 25 October 2026
 

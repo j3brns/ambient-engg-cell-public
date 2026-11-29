@@ -29,7 +29,7 @@ def test_admitted_status_and_human_turn_precede_unchanged_queue_message(monkeypa
     )
     effects.status.assert_called_once_with("j", "busy")
     if human:
-        effects.human.assert_called_once_with("s", "a", "Paris", user_id="u")
+        effects.human.assert_called_once_with("s", "a", "Paris", user_id="u", reserve_reply=False)
     assert effects.sqs.send_message.call_args.kwargs["QueueUrl"] == "test-queue"
     assert json.loads(effects.sqs.send_message.call_args.kwargs["MessageBody"]) == {
         "jobId": "j",
@@ -153,7 +153,7 @@ def test_clarification_admission_claims_exact_revision_before_side_effects(clari
     response = api.handle_api_enqueue(event)
     assert response["statusCode"] == 409
     assert json.loads(response["body"]) == {"error": "Clarification is no longer pending"}
-    effects.human.assert_called_once_with("s", "a", "Paris", user_id="u")
+    effects.human.assert_called_once_with("s", "a", "Paris", user_id="u", reserve_reply=True)
     effects.sqs.send_message.assert_called_once()
 
 
@@ -169,9 +169,6 @@ def test_full_clarification_conversation_records_recovery_without_sending(
     api, event, effects = clarification_request
     monkeypatch.setattr(api, "append_human_turn", conversation_store.append_human_turn)
     conversation = Mock()
-    conversation.get_item.return_value = {
-        "Item": {"messages": [{"type": "human", "content": "Earlier"}] * MAX_MESSAGES}
-    }
     conversation.update_item.side_effect = ClientError(
         {"Error": {"Code": "ConditionalCheckFailedException"}}, "UpdateItem"
     )
@@ -183,12 +180,13 @@ def test_full_clarification_conversation_records_recovery_without_sending(
     message = json.loads(response["body"])["error"]
     assert "start a new session" in message
     effects.sqs.send_message.assert_not_called()
+    conversation.get_item.assert_not_called()
     conversation.update_item.assert_called_once()
     assert (
         conversation.update_item.call_args.kwargs["ExpressionAttributeValues"][
             ":remaining_messages"
         ]
-        == MAX_MESSAGES - 1
+        == MAX_MESSAGES - 2
     )
     claim, failure = [call.kwargs for call in effects.table.update_item.call_args_list]
     receipt = claim["ExpressionAttributeValues"][":receipt"]
@@ -288,7 +286,7 @@ def test_clarification_checks_utf8_limit_before_claim(
             if call.kwargs.get("ReturnValues") == "ALL_OLD"
         ]
         assert len(claims) == 1
-        effects.human.assert_called_once_with("s", "a", text, user_id="u")
+        effects.human.assert_called_once_with("s", "a", text, user_id="u", reserve_reply=True)
         effects.sqs.send_message.assert_called_once()
     else:
         assert error in json.loads(response["body"])["error"]

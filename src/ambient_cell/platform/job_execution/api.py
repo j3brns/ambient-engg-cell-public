@@ -140,7 +140,11 @@ def _enqueue_once(
         if human_response and active_session_id and active_agent_id:
             try:
                 append_human_turn(
-                    active_session_id, active_agent_id, human_response, user_id=user_id
+                    active_session_id,
+                    active_agent_id,
+                    human_response,
+                    user_id=user_id,
+                    reserve_reply=admission_id is not None,
                 )
             except ConversationLimitError as exc:
                 if admission_id is None:

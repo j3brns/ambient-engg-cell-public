@@ -24,6 +24,7 @@ import { Job } from "../types/multi-agent";
 import { readClarificationSurface } from "./jobs-clarification-surface";
 import JobDeliveryReceipt from "./job-delivery-receipt";
 import {
+  clarificationBlockedReason,
   jobStatusToChatStatus,
   jobTypeBadgeColor,
   jobTypeLabel,
@@ -34,7 +35,7 @@ export default function JobDetail({
   handleBackToTasks,
   taskLogs,
   executeTaskMutation,
-  clarificationConflict,
+  clarificationBlocked,
   executionError,
   handleExecuteTask,
   handleRunExecution,
@@ -55,7 +56,7 @@ export default function JobDetail({
   | "handleBackToTasks"
   | "taskLogs"
   | "executeTaskMutation"
-  | "clarificationConflict"
+  | "clarificationBlocked"
   | "executionError"
   | "handleExecuteTask"
   | "handleRunExecution"
@@ -71,7 +72,10 @@ export default function JobDetail({
   | "setHumanResponse"
   | "specificTask"
 > & { specificTask: Job }) {
-  const [conflictedJobId, setConflictedJobId] = useState<string>();
+  const [blockedChat, setBlockedChat] = useState<{
+    jobId: string;
+    reason: string;
+  }>();
   const clarification = executingTask?.requiresAction
     ? readClarificationSurface()
     : undefined;
@@ -218,8 +222,8 @@ export default function JobDetail({
                       sessionId={specificTask.sessionId}
                       status={jobStatusToChatStatus(specificTask)}
                       sendBlockedReason={
-                        conflictedJobId === specificTask.jobId
-                          ? "This clarification is no longer pending. Copy your draft, then reopen the job to review the latest state."
+                        blockedChat?.jobId === specificTask.jobId
+                          ? blockedChat.reason
                           : undefined
                       }
                       onSendMessage={async (message) => {
@@ -244,13 +248,15 @@ export default function JobDetail({
                             }
                           );
                         } catch (error) {
-                          if (
-                            expectedHandoverRevision &&
-                            error instanceof Error &&
-                            "status" in error &&
-                            error.status === 409
-                          ) {
-                            setConflictedJobId(specificTask.jobId);
+                          const reason =
+                            expectedHandoverRevision && error instanceof Error
+                              ? clarificationBlockedReason(error)
+                              : undefined;
+                          if (reason) {
+                            setBlockedChat({
+                              jobId: specificTask.jobId,
+                              reason,
+                            });
                             void queryClient.invalidateQueries({
                               queryKey: ["job", specificTask.jobId],
                               refetchType: "none",
@@ -374,13 +380,13 @@ export default function JobDetail({
                     variant="link"
                     onClick={() => setShowExecuteModal(false)}
                   >
-                    {clarificationConflict ? "Close" : "Cancel"}
+                    {clarificationBlocked ? "Close" : "Cancel"}
                   </Button>
                   <Button
                     variant="primary"
                     onClick={handleRunExecution}
                     disabled={
-                      clarificationConflict ||
+                      clarificationBlocked ||
                       (executingTask?.requiresAction && !humanResponse.trim())
                     }
                     loading={executeTaskMutation.isPending}
