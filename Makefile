@@ -5,13 +5,20 @@ RUNTIME_ENV ?= .venv-runtime
 RUNTIME_PYTHON = $(RUNTIME_ENV)/bin/python
 MOCK_ENV = env AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1 AWS_EC2_METADATA_DISABLED=true AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_ENDPOINT_URL=http://127.0.0.1:9 OTEL_SDK_DISABLED=true
 
-.PHONY: sync setup check verify runtime-check frontend-check contract-check lint format format-check test docs-check knowledge-check size-check architecture-check package ubs-check
+.PHONY: sync setup tk-setup check verify runtime-check frontend-check contract-check lint format format-check test docs-check knowledge-check size-check architecture-check package ubs-check
 
 sync:
 	$(UV) sync --locked --extra dev
 
 setup: sync
 	$(UV) run --locked --extra dev pre-commit install --install-hooks
+
+tk-setup: sync
+	@set -eu; tmp=$$(mktemp); trap 'rm -f "$$tmp"' EXIT; \
+	  curl --fail --silent --show-error --location \
+	    https://raw.githubusercontent.com/wedow/ticket/266b9d38d5090f1af4e5184afd21b183b3bbe878/ticket -o "$$tmp"; \
+	  printf '%s  %s\n' 408f2c113ecc3bc071507593a78386f1b4cc743be6491c9e9f2627efd4d9902b "$$tmp" | sha256sum --check --status; \
+	  install -m 0755 "$$tmp" .venv/bin/tk
 
 check: lint format-check size-check architecture-check test docs-check knowledge-check package ubs-check
 
