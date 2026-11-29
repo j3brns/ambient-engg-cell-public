@@ -307,6 +307,7 @@ def add_conversation_message(session_id: str, user_id: str, body: Dict[str, Any]
                 },
                 ReturnValues="UPDATED_NEW",
             ),
+            reserve=1,
         )
 
         message_count = len(result.get("Attributes", {}).get("messages", []))

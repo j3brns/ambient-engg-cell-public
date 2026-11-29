@@ -163,8 +163,17 @@ def test_conversation_without_reply_space_stops_clarification_before_send(platfo
     assert receive(p) == []
 
 
-def test_clarification_with_two_slots_saves_equal_text_and_worker_reply(platform):
+def test_clarification_with_two_slots_saves_equal_text_and_worker_reply(platform, monkeypatch):
     from ambient_cell.platform.conversation_limits import MAX_MESSAGES
+
+    monkeypatch.setenv("REGION", "us-east-1")
+    from ambient_cell.platform import conversation_management
+
+    monkeypatch.setattr(
+        conversation_management,
+        "conversation_table",
+        platform["tables"]["CONVERSATION_STORE_TABLE"],
+    )
 
     p = platform
     job = seed(p)
@@ -173,13 +182,27 @@ def test_clarification_with_two_slots_saves_equal_text_and_worker_reply(platform
     )
     messages = [{"type": "human", "content": "Paris"}] * (MAX_MESSAGES - 2)
     p["tables"]["CONVERSATION_STORE_TABLE"].put_item(
-        Item={"sessionId": job["sessionId"], "agentId": job["agentId"], "messages": messages}
+        Item={
+            "sessionId": job["sessionId"],
+            "agentId": job["agentId"],
+            "userId": job["userId"],
+            "messages": messages,
+        }
     )
     request = event("Paris")
     request["body"] = json.dumps({"humanResponse": "Paris", "expectedHandoverRevision": "revision"})
     p["replies"].append({"status": "completed", "result": {"text": "Paris trip"}})
 
     assert p["api"].handle_api_enqueue(request)["statusCode"] == 202
+    direct_append = {
+        **event(),
+        "httpMethod": "POST",
+        "pathParameters": {"sessionId": job["sessionId"]},
+        "body": json.dumps({"type": "human", "content": "Competing turn"}),
+    }
+    rejection = conversation_management.handler(direct_append, None)
+    assert rejection["statusCode"] == 409
+    assert "Conversation is full" in json.loads(rejection["body"])["error"]
     queued = receive(p)
     assert len(queued) == 1
     message = queued[0]
