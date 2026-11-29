@@ -8,12 +8,14 @@ from boto3.dynamodb.types import TypeSerializer
 
 
 def materialize_plan_work(
-    client, *, plan_table: str, work_table: str, intent: dict[str, str]
+    client, *, plan_table: str, work_table: str, intent: dict[str, str], artifact: bytes
 ) -> dict[str, str] | None:
-    """Create exactly one pending work record and retain its consumption receipt."""
+    """Verify exact artifact bytes and create one pending work record with its receipt."""
     plan_id = intent["planId"]
     revision = intent["revision"]
     digest = intent["digest"]
+    if not isinstance(artifact, bytes) or not artifact or sha256(artifact).hexdigest() != digest:
+        raise ValueError("Plan artifact does not match the approved digest")
     identity = {"planId": plan_id, "revision": revision, "digest": digest}
     work_id = sha256(json.dumps([plan_id, revision, digest]).encode()).hexdigest()
     receipt = {
