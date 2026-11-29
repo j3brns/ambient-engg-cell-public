@@ -1,6 +1,7 @@
 """Classify recorded Kiro V3 failures without running a process."""
 
 import json
+import re
 from typing import Literal
 
 FailureEvidence = Literal[
@@ -12,6 +13,25 @@ FailureEvidence = Literal[
     "invalid_stream",
     "missing_terminal_evidence",
 ]
+
+
+_ERROR_IDENTIFIER = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
+
+
+def _valid_run_error(data: object) -> bool:
+    if not isinstance(data, dict) or "sessionId" not in data:
+        return False
+    session_id = data["sessionId"]
+    return (
+        (session_id is None or isinstance(session_id, str))
+        and isinstance(data.get("stage"), str)
+        and isinstance(data.get("message"), str)
+        and all(
+            isinstance(data[field], str) and _ERROR_IDENTIFIER.fullmatch(data[field])
+            for field in ("errorType", "retryErrorType")
+            if field in data
+        )
+    )
 
 
 def classify_failure_evidence(
@@ -30,7 +50,8 @@ def classify_failure_evidence(
         return "missing_terminal_evidence"
 
     # shortcut: recognise documented failure events only until a pinned successful capture is available.
-    for line in stdout.removesuffix("\n").split("\n"):
+    lines = stdout.removesuffix("\n").split("\n")
+    for index, line in enumerate(lines):
         try:
             event = json.loads(line)
         except json.JSONDecodeError:
@@ -38,5 +59,6 @@ def classify_failure_evidence(
         if not isinstance(event, dict) or not isinstance(event.get("type"), str):
             return "invalid_stream"
         if event["type"] == "runError":
-            return "run_error"
+            terminal_error = index == len(lines) - 1 and _valid_run_error(event.get("data"))
+            return "run_error" if terminal_error else "invalid_stream"
     return "missing_terminal_evidence"

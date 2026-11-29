@@ -14,6 +14,61 @@ class KiroFailureEvidenceTests(unittest.TestCase):
         )
         self.assertEqual(classify_failure_evidence(line + "\n", 0), "run_error")
 
+    def test_run_error_accepts_optional_classifications(self):
+        data = {
+            "sessionId": "session-1",
+            "stage": "backend",
+            "message": "Failed",
+            "errorType": "ThrottlingException",
+            "retryErrorType": "THROTTLING",
+        }
+        for fields in (data, {**data, "errorType": "X" * 128}):
+            with self.subTest(fields=fields):
+                stdout = json.dumps({"type": "runError", "data": fields})
+                self.assertEqual(classify_failure_evidence(stdout, 0), "run_error")
+
+    def test_malformed_run_error_is_invalid_stream(self):
+        required = {"sessionId": None, "stage": "futureStage", "message": "Failed"}
+        events = [
+            {"type": "runError"},
+            *(
+                {"type": "runError", "data": data}
+                for data in (
+                    [],
+                    {field: value for field, value in required.items() if field != "sessionId"},
+                    {**required, "sessionId": True},
+                    {**required, "stage": []},
+                    {"sessionId": None, "stage": "futureStage"},
+                    {**required, "message": 5},
+                    {**required, "errorType": None},
+                    {**required, "errorType": "has spaces"},
+                    {**required, "retryErrorType": "X" * 129},
+                )
+            ),
+        ]
+        for event in events:
+            with self.subTest(event=event):
+                stdout = json.dumps(event)
+                self.assertEqual(classify_failure_evidence(stdout, 0), "invalid_stream")
+
+    def test_run_error_must_be_the_last_line(self):
+        line = json.dumps(
+            {
+                "type": "runError",
+                "data": {"sessionId": None, "stage": "prompt", "message": "Failed"},
+            }
+        )
+        progress = json.dumps({"type": "syntheticProgress"})
+        self.assertEqual(classify_failure_evidence(f"{progress}\n{line}\n", 0), "run_error")
+        for extra_line in ("{", progress, line):
+            with self.subTest(extra_line=extra_line):
+                stdout = f"{line}\n{extra_line}\n"
+                self.assertEqual(classify_failure_evidence(stdout, 0), "invalid_stream")
+                self.assertEqual(classify_failure_evidence(stdout, 1), "process_failed")
+                self.assertEqual(
+                    classify_failure_evidence(stdout, 0, interruption_confirmed=True), "interrupted"
+                )
+
     def test_confirmed_interruption_needs_no_guessed_wire_event(self):
         self.assertEqual(
             classify_failure_evidence("", 0, interruption_confirmed=True), "interrupted"
