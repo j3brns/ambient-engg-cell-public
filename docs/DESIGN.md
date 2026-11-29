@@ -1,6 +1,6 @@
 # Ambient Engineering Cell: technical design
 
-The offline plan-review feasibility harness reuses the bounded surface envelope parser and the Jobs form controls. An agent can supply bounded display text. The plan summary comes from the application record. The form owns the two decision actions and uses the revision from the application record. A simulated decision endpoint owns reviewer eligibility and the current revision. The harness is a Vite development entry and does not implement plan storage, production approval, or dispatch.
+[ADR 0017](adr/0017-bounded-agent-mediated-surfaces.md) records the proposed boundary. The offline plan-review feasibility harness reuses the bounded surface envelope parser and the Jobs form controls. An agent can supply bounded display text. The plan summary comes from the application record. The form owns the two decision actions and uses the revision from the application record. A simulated decision endpoint owns reviewer eligibility and the current revision. The harness is a Vite development entry and does not implement plan storage, production approval, or dispatch.
 
 An interrupted runtime reply may supply two clarification messages within a 4096-character ASCII JSON encoding. The worker checkpoints the optional surface and publishes it with the interrupted job under the execution owner condition. A versioned claim consumes it. The opt-in detail form reads the surface only on the interrupted revision and validates the fixed component graph and action binding and uses the existing revision-bound submission API.
 

@@ -14,21 +14,14 @@ These records explain the selected methods, alternatives and consequences. Accep
 | [0005](0005-access-phases.md) | AWS credential helper for PoC; corporate IdP for MVP | Accepted phased requirement; federation configuration pending |
 | [0006](0006-pre-v1-quality.md) | Purpose-led rules and documentation enforced with code | Accepted; initial guard implemented |
 | [0007](0007-baseline-ambient.md) | Retain the baseline ambient application | Imported; derived reproduction under review |
-
 | [0008](0008-curated-okf.md) | Curated OKF knowledge with a derived graph | Accepted approach; human content review pending |
-
 | [0009](0009-coding-quality.md) | Complexity, module size and one quality path | Implemented scaffold and derived-source gates |
-
 | [0010](0010-git-provider-cli.md) | gh bootstrap, glab GitLab PoC, native Git transport | Accepted direction; adapters pending |
-
 | [0011](0011-reproduce-before-extracting.md) | Pinned reproduction, Floci contracts, incremental extraction before Kiro | G5 baseline merged; later candidate acceptance separately recorded |
-
 | [0012](0012-authenticated-import-runner.md) | Trusted runner imports upstream history and preserves a local bundle | Executed; original source verified |
-
 | [0013](0013-mocked-reproduction.md) | Unit mocks, offline synthesis and pinned Floci; no live AWS tests | Accepted; mocked baseline merged, no live verification |
-
 | [0014](0014-job-result-recovery.md) | Bounded result checkpoints and conditional turn ownership | Implemented; merged mocked baseline evidence retained |
-
 | [0015](0015-maintained-application.md) | Installed maintained package, pure domain and injected effects | Accepted; phase R verification |
 
-- [0016: Portable documentation publication](0016-documentation-publication.md)
+| [0016](0016-documentation-publication.md) | Portable documentation publication | Implemented on GitHub Pages |
+| [0017](0017-bounded-agent-mediated-surfaces.md) | Bounded agent-mediated surfaces with application-owned actions | Proposed; offline feasibility evidence |
