@@ -64,7 +64,7 @@ The offline plan-decision spike proves exact-revision persistence and leaves pro
 
 [^ledger]: The implementation ledger owns current progress, candidate evidence and outstanding activation gates.
 
-The offline plan decision stores an exact-revision dispatch intent with approval. The implementation ledger tracks consumer and live acceptance gates.[^ledger]
+The offline plan decision stores an exact-revision dispatch intent with approval. The offline consumer ties pending work and its receipt to that intent. The implementation ledger tracks the remaining execution handoff and live acceptance gates.[^ledger]
 
 ## Development delegation
 
