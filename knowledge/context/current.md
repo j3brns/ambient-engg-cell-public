@@ -68,6 +68,8 @@ Contributor work uses a lightweight assignment contract and completion receipt w
 
 Contributor policy and scaffold tooling govern development and ongoing maintenance after v1. Application runtime contracts have separate implementation and evidence obligations; neither concern substitutes for the other.
 
+For the Jobs clarification capacity boundary and session recovery procedure, follow the implementation ledger and runbook.[^ledger]
+
 ## Ingestion direction — 25 October 2026
 
 The full upstream pin `7b9e0f1b7d45ac4c704e6f40090d029323e43c79` is imported with authentic ancestry. G5 was accepted for merged PR #5: final head `83059e102ac0bc2a64407f1bc78e0d00d043c537` passed Quality `40149416374` and mocked reproduction `40149416424`. Phase R now maintains src/ambient_cell domain/platform/agent packages, root frontend/infrastructure and a single Python lock. Its implementation merged in PR #6. Its gates include installed-package and dependency checks, actual-source UBS with independent disposition, baseline-preservation CI and fresh reproduction. The [plan](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/AMBIENT_INGESTION_PLAN.md) owns closure; historical maintained-refactor receipts retain their candidate identities, while the ledger tracks current audit remediation separately from historical G5. G6 remains unexecuted and outside the no-AWS run. Kiro remains later.

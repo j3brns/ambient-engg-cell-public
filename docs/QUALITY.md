@@ -14,6 +14,8 @@ Jobs clarification admission tests cover the exact DynamoDB condition on user, i
 
 Delivery fault injection covers a failed conversation append, a lost pre-send receipt acknowledgement, an uncertain SQS send, and a late acknowledgement conditional conflict. The request sends only after the pre-send receipt update returns, retains the accepted response after a successful SQS send, and limits subsequent receipt writes to the original owner, admission ID and phase. Mocked checks cover worker observation before sender acknowledgement, an obsolete or missing receipt, legacy messages, and observation failure during normal execution. Live receipt reads and delivery reconciliation remain unverified.
 
+The full-history regression exercises the bounded DynamoDB append failure and verifies that recovery is written only for the matching busy admission. The emulator contract checks that the history and claimed receipt survive, a repeated revision is rejected, and the queue remains empty.
+
 The Floci Jobs delivery contract observes an actual queued message before the sender writes its acknowledgement. It verifies that both receipt fields and worker-owned status survive the late write, then verifies that stale receipt writes leave a newer admission intact.
 
 | Gate | Evidence | Limit |

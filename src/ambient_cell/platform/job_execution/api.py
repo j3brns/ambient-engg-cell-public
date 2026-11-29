@@ -42,6 +42,7 @@ from ambient_cell.platform.job_execution.conversation_store import append_human_
 from ambient_cell.platform.job_execution.response import api_response
 from ambient_cell.platform.job_execution.status import (
     claim_handover,
+    fail_handover_before_send,
     record_handover_delivery,
     update_task_status,
 )
@@ -52,6 +53,10 @@ metrics = Metrics(namespace="AmbientAgents", service="job-execution")
 
 class HandoverConflict(Exception):
     """The supplied job revision no longer awaits clarification."""
+
+
+class HandoverConversationFull(Exception):
+    """Conversation capacity prevented a claimed clarification from being sent."""
 
 
 # Build the idempotency persistence layer lazily: if the idempotency
@@ -133,7 +138,16 @@ def _enqueue_once(
             active_agent_id = claimed_job.get("agentId")
         # Persist the admitted human input before the worker consumes its message.
         if human_response and active_session_id and active_agent_id:
-            append_human_turn(active_session_id, active_agent_id, human_response, user_id=user_id)
+            try:
+                append_human_turn(
+                    active_session_id, active_agent_id, human_response, user_id=user_id
+                )
+            except ConversationLimitError as exc:
+                if admission_id is None:
+                    raise
+                message = "Conversation is full. Copy your response, export the history, and start a new session."
+                fail_handover_before_send(job_id, user_id, admission_id, message)
+                raise HandoverConversationFull(message) from exc
         envelope = {"jobId": job_id, "humanResponse": human_response, "userId": user_id}
         if admission_id is not None:
             envelope["handoverAdmissionId"] = admission_id
@@ -237,6 +251,8 @@ def handle_api_enqueue(event: Dict[str, Any]) -> Dict[str, Any]:
             expected_handover_revision=expected_revision,
         )
         return api_response(202, result)
+    except HandoverConversationFull as exc:
+        return api_response(422, {"error": str(exc)})
     except HandoverConflict:
         return api_response(409, {"error": "Clarification is no longer pending"})
     except InvalidRequestBody as exc:

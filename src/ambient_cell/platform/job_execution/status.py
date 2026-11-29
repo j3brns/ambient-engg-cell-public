@@ -80,6 +80,26 @@ def claim_handover(
     return result["Attributes"]
 
 
+def fail_handover_before_send(job_id: str, user_id: str, admission_id: str, message: str) -> None:
+    """Expose recovery guidance while retaining the receipt as pre-send evidence."""
+    task_table.update_item(
+        Key={"jobId": job_id},
+        UpdateExpression="SET #status = :error, errorMessage = :message, updatedAt = :now",
+        ConditionExpression=(
+            Attr("userId").eq(user_id)
+            & Attr("status").eq("busy")
+            & Attr("handoverDelivery.admissionId").eq(admission_id)
+            & Attr("handoverDelivery.phase").eq("claimed")
+        ),
+        ExpressionAttributeNames={"#status": "status"},
+        ExpressionAttributeValues={
+            ":error": "error",
+            ":message": message,
+            ":now": datetime.utcnow().isoformat(),
+        },
+    )
+
+
 def record_handover_delivery(
     job_id: str, user_id: str, admission_id: str, *, message_id: Optional[str] = None
 ) -> None:
