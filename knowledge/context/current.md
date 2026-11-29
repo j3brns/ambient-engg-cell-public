@@ -60,6 +60,8 @@ See [overview](../project/overview.md), [requirements](../project/requirements.m
 
 [^session]: Project session summary; explicit decisions distinguished from recommendations.
 [^provider]: Delivery adapter decision.
+The offline plan-decision spike proves exact-revision persistence and leaves production identity and dispatch as open milestones in the ledger.[^ledger]
+
 [^ledger]: The implementation ledger owns current progress, candidate evidence and outstanding activation gates.
 
 ## Development delegation

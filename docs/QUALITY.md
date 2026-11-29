@@ -43,6 +43,8 @@ UBS now recursively scans src, scripts, infrastructure and Python agent deployme
 
 ## Acceptance and evidence
 
+The offline plan-decision contracts use the real boto3 DynamoDB adapter against pinned Floci. They cover both outcomes, fresh-session receipt readback, rejection of unknown plans, stale revision or digest, an ineligible reviewer, invalid decision input, and one winner under concurrent writes. The seeded eligible reviewer stands in for an authenticated caller. These checks provide no production identity or dispatch evidence.
+
 Pre-commit docs/knowledge checks inspect the index; unstaged prose cannot satisfy a staged source change. CI checks project first-parent commits against their first parents, including merges, without imposing this project's rules on inherited upstream history. Real Git regressions cover these cases. Regenerate the knowledge graph after curated edits and verify both working and staged versions.
 
 The original 134-file import is verified historically, with retained notices; current runtime code is not an untouched upstream snapshot and has no special lint exemption. Historical G5 evidence belongs to PR #5. Phase R requires its own fixed-candidate receipts, independent clean reproduction and current CI. A merge or old green badge cannot substitute for these checks.
