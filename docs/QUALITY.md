@@ -43,6 +43,8 @@ UBS now recursively scans src, scripts, infrastructure and Python agent deployme
 
 ## Acceptance and evidence
 
+Floci verifies that missing, changed and differently serialized artifact bytes leave the approval intent unconsumed. The exact approved bytes can still materialize one pending record afterwards.
+
 Pinned Floci verifies that approval records one exact-revision dispatch intent alongside the decision. Request changes, stale requests and replays cannot create or replace it. Concurrent decisions leave an intent only when approval wins.
 
 The offline consumer Floci contracts verify atomic readback of a pending work item and matching plan receipt. They inject state mismatches, a conflicting work row, concurrent consumers and a lost acknowledgement after the real transaction commits. Replaying the intent never writes a second work row or changes its receipt. These checks cover stored identity and do not validate executable artifact bytes or establish dispatch to a live target.

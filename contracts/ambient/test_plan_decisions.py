@@ -10,6 +10,8 @@ import pytest
 from ambient_cell.platform.plan_decisions import record_plan_decision
 from ambient_cell.platform.plan_dispatch import materialize_plan_work
 
+PLAN_ARTIFACT = b'{"steps":["Verify the sandbox report"]}'
+
 
 def open_table(endpoint, name):
     return boto3.Session().resource("dynamodb", endpoint_url=endpoint).Table(name)
@@ -30,7 +32,7 @@ def pending_plan(local_only):
     request = {
         "plan_id": "plan-1",
         "revision": "revision-2",
-        "digest": sha256(summary.encode()).hexdigest(),
+        "digest": sha256(PLAN_ARTIFACT).hexdigest(),
         "reviewer_id": "eligible-reviewer",
     }
     table.put_item(
@@ -136,13 +138,27 @@ def plan_work(local_only, pending_plan):
     work.delete()
 
 
-def consume(client, plan, work, intent):
+def consume(client, plan, work, intent, artifact=PLAN_ARTIFACT):
     return materialize_plan_work(
         client,
         plan_table=plan.name,
         work_table=work.name,
         intent=intent,
+        artifact=artifact,
     )
+
+
+@pytest.mark.parametrize("artifact", [b"", PLAN_ARTIFACT + b"\n", b'{"steps":["Changed"]}'])
+def test_unapproved_artifact_bytes_leave_the_intent_unconsumed(plan_work, artifact):
+    plan, work, request, intent = plan_work
+    client = boto3.Session().client("dynamodb")
+    with pytest.raises(ValueError, match="artifact does not match"):
+        consume(client, plan, work, intent, artifact=artifact)
+    assert work.scan(ConsistentRead=True)["Count"] == 0
+    current = read_plan(plan, request)
+    assert current["dispatchIntent"] == intent
+    assert "dispatchReceipt" not in current
+    assert consume(client, plan, work, intent) is not None
 
 
 def test_materialization_records_one_pending_work_item_and_receipt(local_only, plan_work):

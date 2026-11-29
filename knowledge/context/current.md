@@ -66,6 +66,8 @@ The offline plan-decision spike proves exact-revision persistence and leaves pro
 
 The offline plan decision stores an exact-revision dispatch intent with approval. The offline consumer ties pending work and its receipt to that intent. The implementation ledger tracks the remaining execution handoff and live acceptance gates.[^ledger]
 
+Offline work materialization verifies artifact bytes against the approved plan digest. The execution route must independently verify the bytes it uses.[^ledger]
+
 ## Development delegation
 
 Contributor work uses a lightweight assignment contract and completion receipt with candidate-specific evidence; see [the convention](https://github.com/j3brns/ambient-engg-cell-public/blob/main/docs/WORK_PACKAGES.md). Concurrent writers require separate worktrees/clones and indexes. This is scaffold practice; application claims, fencing and durable receipts remain planned under K02.

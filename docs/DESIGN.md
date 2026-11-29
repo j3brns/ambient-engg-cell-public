@@ -108,6 +108,8 @@ The intended operating model keeps runtime, admission and evidence services shar
 
 ## 4. Records and invariants
 
+Offline plan work materialization verifies SHA-256 over the exact artifact bytes against the approved digest before creating work. The executable route must verify the bytes again at handoff and validate its plan schema.
+
 Use stable IDs and conditional version updates. Large content is stored by reference and digest.
 
 | Record | Minimum content |

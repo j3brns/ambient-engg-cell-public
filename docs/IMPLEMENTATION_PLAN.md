@@ -97,6 +97,8 @@ Replacement evidence supersedes the earlier calculator counts:68 tooling,194 pla
 
 ## Queued A2UI prototype
 
+The offline materializer now requires the exact approved artifact bytes. Immutable artifact retrieval, schema validation and execution remain open.
+
 The offline plan-review harness evaluates a second surface using the bounded reader and simulated approval authority. Floci verifies that approval records one exact-revision dispatch intent and that the offline consumer materializes one pending work record with a receipt. Denials, stale revisions, replay, contention and a lost acknowledgement are covered. Production identity, reviewer policy, artifact-byte verification, routing and execution remain open.
 
 The A2UI producer spike carries a bounded optional surface through the worker checkpoint and interrupted Job record. Floci exercises the scripted runtime, and Chromium consumes the same fixture through the mocked Jobs response. Live acceptance remains open.
